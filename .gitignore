@@ -1,0 +1,9 @@
+node_modules/
+dist/
+out/
+*.log
+.DS_Store
+# dữ liệu thật của cửa hàng / khách hàng — không đưa lên GitHub
+*.xlsx
+*.xls
+saoluu-*.json

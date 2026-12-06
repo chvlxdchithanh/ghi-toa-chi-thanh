@@ -1,0 +1,22 @@
+## Tải về — chọn đúng file cho máy của bạn
+
+| Máy tính | File cần tải |
+|---|---|
+| **Windows 10 / 11** | `GhiToa-ChiThanh-…-Windows-Setup.exe` |
+| **macOS (chip Intel)** | `GhiToa-ChiThanh-…-macOS-Intel.dmg` |
+| Không muốn cài đặt (chạy bằng trình duyệt) | `GhiToa-ChiThanh-…-BanChayNgay-KhongCanCai.zip` |
+
+### Cài trên Windows
+1. Bấm đúp file `.exe` vừa tải.
+2. Nếu hiện **"Windows protected your PC"**: bấm **More info** → **Run anyway** (do phần mềm chưa mua chữ ký số, không phải virus).
+3. Cài xong có biểu tượng **Ghi Toa Chí Thành** ngoài Desktop.
+
+### Cài trên macOS (Intel)
+1. Bấm đúp file `.dmg`, kéo biểu tượng **Ghi Toa Chi Thanh** vào thư mục **Applications**.
+2. Lần đầu mở: vào Applications, **bấm chuột phải** vào ứng dụng → **Open** → **Open**.
+   Nếu máy vẫn chặn: **System Settings → Privacy & Security** → kéo xuống bấm **Open Anyway**.
+   Nếu báo *"bị hỏng / damaged"*: mở Terminal, chạy `xattr -cr "/Applications/Ghi Toa Chi Thanh.app"` rồi mở lại.
+
+### Chuyển dữ liệu từ máy cũ
+Máy cũ: **Cài đặt → Tải file sao lưu**. Máy mới: **Cài đặt → Khôi phục từ file**.
+Bản cài đặt tự sao lưu mỗi ngày vào thư mục `Documents/Ghi toa Chi Thanh/Sao luu`.

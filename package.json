@@ -1,0 +1,45 @@
+{
+  "name": "ghi-toa-chi-thanh",
+  "productName": "Ghi Toa Chi Thanh",
+  "version": "1.1.0",
+  "description": "Phần mềm ghi toa cho cửa hàng vật liệu xây dựng Chí Thành",
+  "author": "VLXD Chi Thanh",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --x64 --publish never",
+    "dist:mac": "electron-builder --mac --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "vn.chithanh.ghitoa",
+    "productName": "Ghi Toa Chi Thanh",
+    "files": ["main.js", "preload.js", "app/**/*"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "artifactName": "GhiToa-ChiThanh-${version}-Windows-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Ghi Toa Chí Thành",
+      "uninstallDisplayName": "Ghi Toa Chí Thành"
+    },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["x64"] }, { "target": "zip", "arch": ["x64"] }],
+      "category": "public.app-category.business",
+      "identity": null,
+      "artifactName": "GhiToa-ChiThanh-${version}-macOS-Intel.${ext}"
+    },
+    "dmg": { "title": "Ghi Toa Chi Thanh" },
+    "publish": null
+  }
+}

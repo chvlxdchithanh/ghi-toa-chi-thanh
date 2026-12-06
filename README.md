@@ -1,0 +1,49 @@
+# Ghi Toa — VLXD Chí Thành
+
+Phần mềm ghi toa (hóa đơn bán hàng) cho cửa hàng vật liệu xây dựng Chí Thành. Chạy trên **Windows** và **macOS (chip Intel)**, không cần Internet (trừ phần Trợ lý AI).
+
+## ⬇️ Tải về
+
+👉 **[Trang tải bản mới nhất](https://github.com/nhuyng2701/ghi-toa-chi-thanh/releases/latest)**
+
+| Máy tính | File cần tải |
+|---|---|
+| Windows 10 / 11 | `…-Windows-Setup.exe` |
+| macOS (Intel) | `…-macOS-Intel.dmg` |
+| Không muốn cài (chạy bằng trình duyệt) | `…-BanChayNgay-KhongCanCai.zip` |
+
+Hướng dẫn cài chi tiết có ngay trên trang tải.
+
+## Chức năng
+
+- **Ghi toa** theo 2 hình thức **Giao xe / Giao ghe**, mỗi hình thức một bảng giá; tự điền ĐVT, đơn giá, công nợ toa trước, đọc tổng tiền bằng chữ; in toa khổ A5/A4 có địa chỉ cả 3 cửa hàng.
+- **Hồ sơ khách hàng**: nhập trước thông tin, nợ toa trước, hình thức giao thường dùng, **giá riêng cho từng khách**.
+- **Lưu đồ** từng khách: ghi hàng giao theo ngày, thu/chi, số nợ chạy theo từng dòng; **in toa tổng hợp** theo khoảng ngày (giống sheet "Toa" trong Excel).
+- **Nhập từ file Excel** dạng lưu đồ cũ (sheet "Lưu đồ" + "Báo giá") — không phải gõ lại.
+- Danh sách toa, lọc theo ngày / hình thức / trạng thái giao; công nợ toàn bộ khách.
+- Bảng giá sửa trực tiếp, in báo giá giao xe / giao ghe.
+- **Chế độ tối**.
+- **Trợ lý AI** (dùng API key Gemini, Groq hoặc OpenAI của bạn): ghi toa bằng lời / dán tin nhắn Zalo, hỏi đáp về doanh thu, công nợ, soạn tin nhắc nợ.
+- Sao lưu / khôi phục bằng file; bản cài đặt tự sao lưu mỗi ngày vào `Documents/Ghi toa Chi Thanh/Sao luu`.
+
+## Cấu trúc mã nguồn
+
+```
+app/index.html      Toàn bộ giao diện + xử lý (HTML/CSS/JS, không thư viện ngoài)
+main.js, preload.js Vỏ ứng dụng máy tính (Electron)
+portable/           File khởi động cho bản "chạy ngay không cần cài"
+build/icon.png      Biểu tượng ứng dụng
+.github/workflows/  Tự động đóng gói Windows + macOS và đăng lên Releases
+```
+
+## Phát hành bản mới
+
+1. Sửa `version` trong `package.json` (vd `1.2.0`).
+2. Commit rồi tạo tag và đẩy lên:
+   ```
+   git tag v1.2.0
+   git push origin main --tags
+   ```
+3. GitHub Actions tự build và đăng bản cài lên trang Releases (~10 phút).
+
+Chạy thử trên máy có Node.js: `npm install` rồi `npm start`.

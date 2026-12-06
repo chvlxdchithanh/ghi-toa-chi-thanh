@@ -1,0 +1,67 @@
+﻿PHẦN MỀM GHI TOA - VẬT LIỆU XÂY DỰNG CHÍ THÀNH
+==============================================
+
+Không cần cài đặt, không cần mạng Internet. Chạy trên Windows 10/11 và macOS (Intel lẫn chip M).
+
+----------------------------------------------
+1. CÀI ĐẶT TRÊN MÁY TÍNH MỚI
+----------------------------------------------
+- Giải nén file ZIP ra một thư mục CỐ ĐỊNH, ví dụ:
+    Windows:  C:\Ghi-toa-Chi-Thanh   hoặc  Documents
+    macOS:    thư mục Documents (Tài liệu)
+- Sau khi đã dùng thì KHÔNG đổi chỗ / đổi tên thư mục nữa.
+
+WINDOWS
+  * Bấm đúp "Mo-Ghi-Toa (Windows).bat" để mở phần mềm
+    (mở bằng Microsoft Edge dạng cửa sổ riêng, giống phần mềm thường).
+  * Muốn có biểu tượng ngoài màn hình: bấm đúp
+    "Tao-bieu-tuong-Desktop (Windows).bat" một lần duy nhất.
+  * Nếu Windows hiện "Windows protected your PC": bấm "More info" -> "Run anyway".
+
+macOS (Intel)
+  * Lần đầu: bấm CHUỘT PHẢI vào "Mo-Ghi-Toa (macOS).command" -> chọn "Open" -> "Open".
+    (Nếu máy báo không mở được: vào System Settings -> Privacy & Security,
+     kéo xuống bấm "Open Anyway", rồi mở lại.)
+  * Từ lần sau chỉ cần bấm đúp.
+  * Nên cài Google Chrome: phần mềm sẽ mở thành cửa sổ riêng. Không có Chrome thì mở bằng Safari.
+  * Cách khác luôn dùng được: bấm chuột phải "Ghi-toa-Chi-Thanh.html" -> Open With -> Chrome/Safari.
+  * Muốn để trên Dock: kéo file "Mo-Ghi-Toa (macOS).command" vào phần bên phải Dock.
+
+QUAN TRỌNG: mỗi máy luôn mở bằng CÙNG MỘT cách (cùng một trình duyệt),
+vì dữ liệu được lưu riêng trong trình duyệt đó.
+
+----------------------------------------------
+2. CÁCH GHI TOA
+----------------------------------------------
+1. Chọn GIAO XE hoặc GIAO GHE (giá tự đổi theo hình thức).
+2. Gõ tên khách -> chọn khách cũ trong danh sách gợi ý (tự điền SĐT, địa chỉ, công nợ toa trước).
+   Khách mới: cứ gõ tên, SĐT, địa chỉ -> khi lưu toa sẽ tự thêm vào danh sách khách.
+3. Ô "Hàng hóa": gõ vài chữ (vd: "sat 10", "xi mang") -> chọn -> nhập số lượng -> Enter.
+   Đơn giá, ĐVT tự điền; có thể sửa giá riêng cho từng toa.
+   Số lẻ dùng dấu phẩy, vd: 2,5 khối cát.
+4. Nhập "Khách trả" nếu khách trả tiền ngay.
+5. Bấm "Lưu & In toa".
+
+Các mục khác:
+- Danh sách toa: tìm, in lại, sửa, xóa toa; bấm vào trạng thái để đổi "Chưa giao" <-> "Đã giao".
+- Khách hàng & công nợ: xem ai còn nợ, "Thu tiền" khi khách trả nợ, "Sổ nợ" xem chi tiết.
+  Khách có nợ cũ từ trước: bấm "Sửa" -> nhập vào ô "Nợ cũ".
+- Bảng giá: sửa giá giao xe / giao ghe, thêm / xóa mặt hàng, in báo giá.
+- Cài đặt: sửa tên, địa chỉ, SĐT cửa hàng in trên toa; chọn khổ giấy A5/A4.
+
+----------------------------------------------
+3. SAO LƯU & CHUYỂN DỮ LIỆU SANG MÁY KHÁC
+----------------------------------------------
+- Vào "Cài đặt" -> "Tải file sao lưu" (nên làm mỗi tuần, cất file vào USB / Zalo / Google Drive).
+- Sang máy khác: mở phần mềm -> "Cài đặt" -> "Khôi phục từ file" -> chọn file sao lưu.
+  (Khôi phục sẽ thay toàn bộ dữ liệu trên máy đó bằng dữ liệu trong file.)
+- Mỗi máy có dữ liệu riêng, KHÔNG tự đồng bộ. Nếu ghi toa trên 2 máy cùng lúc,
+  dữ liệu sẽ tách thành 2 nơi.
+- KHÔNG dùng chức năng "Xóa dữ liệu duyệt web / Clear browsing data" của trình duyệt
+  (sẽ mất dữ liệu nếu chưa sao lưu).
+
+----------------------------------------------
+4. IN TOA
+----------------------------------------------
+- Cửa sổ in hiện ra: chọn máy in, khổ giấy (A5 hoặc A4 tùy cài đặt).
+- Bỏ chọn "Headers and footers" (Đầu trang và chân trang) để toa gọn đẹp.

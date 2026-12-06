@@ -1,0 +1,75 @@
+name: Đóng gói & phát hành
+
+# Chạy khi đẩy tag dạng v1.2.3 → build bản cài Windows + macOS (Intel) và đăng lên Releases.
+# Có thể chạy tay (workflow_dispatch) để chỉ build thử, không đăng.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            script: dist:win
+          - os: macos-latest
+            script: dist:mac
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run ${{ matrix.script }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.os }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*-macOS-Intel.zip
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Bản chạy ngay không cần cài (HTML)
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          [ "$GITHUB_REF_TYPE" = "tag" ] || VER="test"
+          D="pk/Ghi-toa-Chi-Thanh"
+          mkdir -p "$D"
+          cp app/index.html "$D/Ghi-toa-Chi-Thanh.html"
+          cp portable/* "$D/"
+          chmod +x "$D/Mo-Ghi-Toa (macOS).command"
+          (cd pk && zip -qr "../out/GhiToa-ChiThanh-${VER}-BanChayNgay-KhongCanCai.zip" Ghi-toa-Chi-Thanh)
+          ls -la out
+      - name: Đăng lên GitHub Releases
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/* \
+            --title "Ghi Toa Chí Thành ${GITHUB_REF_NAME}" \
+            --notes-file RELEASE_NOTES.md
+      - name: Lưu bản build thử
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ban-build-thu
+          path: out/*
