@@ -37,6 +37,9 @@
       "target": [{ "target": "dmg", "arch": ["x64"] }, { "target": "zip", "arch": ["x64"] }],
       "category": "public.app-category.business",
       "identity": null,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Dùng micro để ghi âm đơn hàng khi bạn bấm nút Nói để ghi toa."
+      },
       "artifactName": "GhiToa-ChiThanh-${version}-macOS-Intel.${ext}"
     },
     "dmg": { "title": "Ghi Toa Chi Thanh" },

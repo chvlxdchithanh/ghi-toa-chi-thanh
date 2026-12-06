@@ -215,7 +215,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </table>
       </div>
       <datalist id="prodList"></datalist>
-      <div class="btns" style="margin-top:10px"><button class="btn sm" id="addRow">+ Thêm dòng</button><button class="btn sm" id="aiToaBtn">🤖 Ghi toa bằng lời (AI)</button></div>
+      <div class="btns" style="margin-top:10px"><button class="btn sm" id="addRow">+ Thêm dòng</button><button class="btn sm ok" id="voiceToaBtn">🎤 Nói để ghi toa</button><button class="btn sm" id="aiToaBtn">⌨️ Gõ / dán đơn hàng</button></div>
       <div style="margin-top:12px"><label>Ghi chú</label><input id="fGhiChu" placeholder="(không bắt buộc)"></div>
     </div>
     <div class="card sum" style="position:sticky;top:76px">
@@ -373,7 +373,8 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>🤖 Trợ lý AI</h2>
-        <p class="note" style="margin-top:-4px">Dán API key của một trong ba nhà cung cấp. Key chỉ lưu trên máy này, không nằm trong file sao lưu.</p>
+        <p class="note" style="margin-top:-4px">Không bắt buộc: không có key vẫn ghi toa bằng lời / giọng nói được nhờ bộ đọc trong máy. Có key thì AI đọc đơn chính xác hơn, chép giọng nói trong bản cài đặt và trả lời câu hỏi.
+          <b>Gemini và Groq có key miễn phí</b> (chỉ cần tài khoản Google / email). Key chỉ lưu trên máy này, không nằm trong file sao lưu.</p>
         <div class="row">
           <div class="row r2">
             <div><label>Nhà cung cấp đang dùng</label><select id="aiProv"><option value="gemini">Google Gemini</option><option value="groq">Groq</option><option value="openai">OpenAI (ChatGPT)</option></select></div>
@@ -419,9 +420,10 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 <!-- AI drawer -->
 <aside id="ai">
   <div class="ai-head"><b>🤖 Trợ lý AI <span class="muted" id="aiProvLbl" style="font-weight:400;font-size:13px"></span></b><button class="del" id="aiClose" style="font-size:24px">×</button></div>
-  <div class="ai-tabs"><button data-ai="toa" class="on">Ghi toa bằng lời</button><button data-ai="chat">Hỏi đáp</button></div>
+  <div class="ai-tabs"><button data-ai="toa" class="on">Ghi toa bằng lời / giọng nói</button><button data-ai="chat">Hỏi đáp</button></div>
   <div class="ai-body" id="aiToaPane">
-    <div class="note">Gõ (hoặc dán tin nhắn Zalo) nội dung đơn hàng như khi nói chuyện, AI sẽ điền sẵn vào toa để bạn kiểm tra rồi lưu.</div>
+    <div class="note">Bấm 🎤 rồi <b>nói</b> đơn hàng, hoặc <b>gõ / dán tin nhắn Zalo</b>. Phần mềm tự điền vào toa để bạn kiểm tra rồi lưu. Không có API key vẫn dùng được (bộ đọc trong máy); có key thì AI đọc chính xác hơn.</div>
+    <div class="btns"><button class="btn ok" id="micBtn" style="padding:12px 18px;font-size:16px">🎤 Bấm để nói</button><span class="note" id="micStat"></span></div>
     <textarea id="aiToaText" rows="6" placeholder="VD: Anh Tư lấy 3 khối 6 đá 1 2, 40 bao hà tiên với 2 khối rưỡi cát vàng, giao ghe"></textarea>
     <button class="btn pri" id="aiToaGo">✨ Điền vào toa</button>
     <div id="aiToaOut"></div>
@@ -1234,11 +1236,101 @@ function aiTab(t){ document.querySelectorAll('.ai-tabs button').forEach(b=>b.cla
 document.querySelectorAll('.ai-tabs button').forEach(b=>b.onclick=()=>aiTab(b.dataset.ai));
 function needKeyMsg(e){ return `<div class="msg err">${esc(e.message)}${/API key/.test(e.message)?' <button class="linkbtn" onclick="showTab(\'cd\');$(\'#ai\').classList.remove(\'open\')">Mở Cài đặt</button>':''}</div>`; }
 
-// --- ghi toa bằng lời ---
-$('#aiToaGo').onclick=async()=>{
-  const text=$('#aiToaText').value.trim(); if(!text){ toast('Nhập nội dung đơn hàng'); return; }
-  const out=$('#aiToaOut'),btn=$('#aiToaGo'); btn.disabled=true; out.innerHTML='<div class="note"><span class="spin"></span> AI đang đọc đơn hàng…</div>';
-  const sys=`Bạn là trợ lý ghi toa (hóa đơn) cho cửa hàng vật liệu xây dựng ở miền Tây Việt Nam. Đọc nội dung đơn hàng và trả về DUY NHẤT một JSON:
+// --- ghi toa bằng lời / giọng nói ---
+const hasAIKey=()=>{ const c=aiCfg(); return !!c.keys[c.prov]; };
+/* Bộ đọc đơn hàng trong máy (không cần AI / Internet) */
+const NUMW={khong:0,mot:1,mốt:1,hai:2,ba:3,bon:4,tu:4,nam:5,lam:5,sau:6,bay:7,tam:8,chin:9,muoi:10};
+const UNITW=['bao','khoi','m3','cay','kg','ky','ki','lo','kilo','thung','met','m','vien','tam','cai','cuon','chai','hop','bich','lon','mieng','o','hu','tan','xe','ghe','cuc','bo','chiec','chuc'];
+const compact=s=>norm(s).replace(/[^a-z0-9]/g,'');
+function wordsToNum(t){
+  // "2 khoi ruoi" -> "2.5 khoi", "khoi ruoi" -> "1.5 khoi", "3 khoi 6" -> "3.6 khoi", "2 chuc" -> 20
+  t=' '+t+' ';
+  t=t.replace(/ (mot|hai|ba|bon|tu|nam|sau|bay|tam|chin) muoi (mot|mốt|hai|ba|bon|tu|nam|lam|sau|bay|tam|chin) /g,(m,a,b)=>` ${NUMW[a]*10+NUMW[b]} `);
+  t=t.replace(/ (mot|hai|ba|bon|tu|nam|sau|bay|tam|chin) muoi /g,(m,a)=>` ${NUMW[a]*10} `);
+  t=t.replace(/ muoi (mot|hai|ba|bon|nam|lam|sau|bay|tam|chin) /g,(m,b)=>` ${10+NUMW[b]} `);
+  t=t.replace(/ (mot|hai|ba|bon|nam|sau|bay|tam|chin|muoi) (?=(bao|khoi|cay|kg|ky|ki|thung|met|vien|tam|cai|cuon|chai|hop|bich|lon|mieng|chuc|tram|ruoi|nua) )/g,(m,a)=>` ${NUMW[a]} `);
+  t=t.replace(/ (\d+) chuc /g,(m,a)=>` ${a*10} `).replace(/ (\d+) tram /g,(m,a)=>` ${a*100} `);
+  t=t.replace(/ (\d+)[.,](\d+) /g,' $1.$2 ');
+  t=t.replace(/ (\d+) (khoi|m3|met|tan|ky|kg) (\d) (?!\/)/g,' $1.$3 $2 ');           // 3 khoi 6 -> 3.6 khoi
+  t=t.replace(/ (\d+) (khoi|m3|met|tan|ky|kg|bao|cay|thung) (ruoi|nua) /g,' $1.5 $2 ');
+  t=t.replace(/ (khoi|m3|met) (ruoi|nua) /g,' 1.5 $1 ');
+  // số đọc bằng chữ nằm trong tên hàng: "da bon sau" -> "da 4 6", "da khong bon" -> "da 0 4"
+  const NW='khong|mot|hai|ba|bon|tu|nam|sau|bay|tam|chin';
+  for(let k=0;k<3;k++){
+    t=t.replace(new RegExp(` (${NW}) (?=(${NW}|\\d+) )`,'g'),(m,a)=>` ${NUMW[a]} `);
+    t=t.replace(new RegExp(` (\\d+) (${NW.replace('|tam','')}) `,'g'),(m,a,b)=>` ${a} ${NUMW[b]} `);
+  }
+  return t.trim();
+}
+function matchProduct(q){
+  const qt=q.split(' ').filter(Boolean); if(!qt.length) return null;
+  const qc=qt.join(''); let best=null,bs=0;
+  DB.products.forEach(p=>{
+    const pc=compact(p.ten),pt=norm(p.ten).replace(/[^a-z0-9/. ]/g,' ').split(/\s+/).map(x=>x.replace(/^\.+|\.+$/g,'')).filter(Boolean);
+    let s;
+    if(pc===qc) s=3;
+    else{
+      const ps=new Set(pt.flatMap(x=>[x,x.replace(/\//g,''),...(x.includes('/')?x.split('/'):[])]));
+      const hits=qt.filter(t=>ps.has(t)||(t.length>=3&&pc.includes(t))).length;
+      if(!hits||hits/qt.length<0.5) return;
+      s=hits/qt.length*0.7+hits/pt.length*0.3+(pc.includes(qc)?0.5:0);
+    }
+    if(s>bs){bs=s;best=p;}
+  });
+  return best;
+}
+function parseOrderLocal(text){
+  let t=' '+norm(text).replace(/(\d),(\d)/g,'$1.$2').replace(/[^a-z0-9./\n,;]/g,' ')+' ';
+  const res={khach:null,hinhThuc:null,items:[],ghiChu:'',canhBao:''};
+  if(/ (ghe|xuong|ghe tau|duong song) /.test(t)) res.hinhThuc='ghe'; else if(/ (giao xe|xe tai|bang xe|cho xe|xe ben) /.test(t)) res.hinhThuc='xe';
+  t=t.replace(/\b(giao|cho toi|cho|bang|di|xe tai|xe ben|xe|ghe tau|ghe|xuong|duong song)\b/g,' ');
+  const cs=[...DB.customers].sort((a,b)=>b.ten.length-a.ten.length).find(c=>norm(c.ten).length>1&&t.includes(' '+norm(c.ten)+' '));
+  if(cs){ res.khach={ten:cs.ten}; t=t.replace(' '+norm(cs.ten)+' ',' '); }
+  const segs=t.split(/[\n,;]| va | voi | them | roi | con | them nua /).map(s=>s.trim()).filter(Boolean);
+  const unk=[];
+  segs.forEach(seg=>{
+    // giữ lại các tên hàng trùng với từ xưng hô: "gạch ống" (≠ ông), "cọ lăn / cọ quét" (≠ cô)
+    seg=seg.replace(/\bgach ong\b/g,'gach_ong').replace(/\bco (lan|quet)\b/g,'co_$1');
+    seg=wordsToNum(seg.replace(/\b(lay|mua|can|dat|anh|chi|em|chu|co|ong|cua|nha|nhe|di|toi|cho|minh|giup|ghi|toa)\b/g,' ').replace(/_/g,' ').replace(/\s+/g,' ').trim());
+    if(!seg) return;
+    // tách số lượng: số đầu tiên KHÔNG thuộc tên hàng dạng "1/2", "4/6"
+    let sl=null,rest=seg;
+    const m=seg.match(/(^| )(\d+(\.\d+)?)(?!\/| ?\/)( |$)/);
+    if(m){
+      // nếu số này đứng ngay trước đơn vị hoặc ở đầu cụm -> là số lượng
+      const cand=+m[2],after=seg.slice(m.index+m[0].length).split(' ')[0];
+      if(m.index===0||UNITW.includes(after)){ sl=cand; rest=(seg.slice(0,m.index)+' '+seg.slice(m.index+m[0].length)).trim(); }
+    }
+    rest=' '+rest+' '; UNITW.filter(u=>!['tam','ba','ghe','xe'].includes(u)).forEach(u=>rest=rest.replace(new RegExp(' '+u+' ','g'),' '));
+    rest=rest.replace(/(^| )(\d+) (\d+)(?= |$)/g,'$1$2/$3').replace(/\s+/g,' ').trim();   // "da 1 2" -> "da 1/2"
+    if(!rest) return;
+    const p=matchProduct(rest.replace(/\//g,' ').replace(/\s+/g,' '))||matchProduct(rest);
+    if(p) res.items.push({ten:p.ten,sl:sl??1,gia:null});
+    else if(rest.length>1){ res.items.push({ten:rest,sl:sl??1,gia:null}); unk.push(rest); }
+  });
+  if(unk.length) res.canhBao='Không nhận ra: '+unk.join(', ')+' — sửa lại tên hàng trong toa.';
+  return res;
+}
+function applyOrder(j,src){
+  showTab('toa');
+  if(cur.id||itemsClean().length){ if(confirm('Bắt đầu toa mới cho đơn này? (Bấm Cancel để thêm vào toa đang mở)')) newToa(); }
+  if(j.khach&&j.khach.ten){ const c=findCustomer(j.khach.ten,j.khach.sdt)||DB.customers.find(c=>norm(c.ten)===norm(j.khach.ten));
+    if(c) pickCust(c.id); else { $('#fTen').value=j.khach.ten; $('#fSdt').value=j.khach.sdt||''; $('#fDiaChi').value=j.khach.diachi||''; updateDebt(); } }
+  if(j.hinhThuc==='xe'||j.hinhThuc==='ghe') setMode(j.hinhThuc);
+  cur.items=cur.items.filter(x=>x.ten); const c=custById(cur.khachId),added=[];
+  (j.items||[]).forEach(it=>{ const p=prodByName(it.ten),sl=+it.sl||1,gia=it.gia?+it.gia:(p?priceFor(p,cur.mode,c):0);
+    cur.items.push({ten:p?p.ten:it.ten,sl,dvt:p?p.dvt:'',gia,auto:!!p&&!it.gia});
+    added.push(`${p?'✓':'⚠'} ${p?p.ten:it.ten}: ${fmtQ(sl)} ${p?p.dvt:''}${p?'':' (không có trong bảng giá — sửa tên hoặc nhập giá tay)'}`); });
+  if(j.ghiChu) $('#fGhiChu').value=j.ghiChu;
+  renderItems(); recalc();
+  $('#aiToaOut').innerHTML=`<div class="msg a">${esc(src)}\nĐã điền ${added.length} dòng vào toa${j.hinhThuc?' ('+modeName(j.hinhThuc).toLowerCase()+')':''}${j.khach?' cho '+esc(j.khach.ten):''}:\n${esc(added.join('\n'))||'(không nhận ra mặt hàng nào)'}${j.canhBao?'\n\n⚠ '+esc(j.canhBao):''}\n\nKiểm tra lại rồi bấm Lưu toa.</div>`;
+}
+async function fillFromText(){
+  const text=$('#aiToaText').value.trim(); if(!text){ toast('Nói hoặc gõ nội dung đơn hàng'); return; }
+  const out=$('#aiToaOut'),btn=$('#aiToaGo');
+  if(!hasAIKey()){ applyOrder(parseOrderLocal(text),'📋 Bộ đọc trong máy (không dùng AI).'); return; }
+  btn.disabled=true; out.innerHTML='<div class="note"><span class="spin"></span> AI đang đọc đơn hàng…</div>';
+  const sys=`Bạn là trợ lý ghi toa (hóa đơn) cho cửa hàng vật liệu xây dựng ở miền Tây Việt Nam. Đọc nội dung đơn hàng (có thể là lời nói được chép lại, sai chính tả) và trả về DUY NHẤT một JSON:
 {"khach":{"ten":"","sdt":"","diachi":""} hoặc null,"hinhThuc":"xe"|"ghe"|null,"items":[{"ten":"","sl":0,"gia":null}],"ghiChu":"","canhBao":""}
 Quy tắc:
 - "ten" của hàng PHẢI chép đúng y nguyên một tên trong DANH SÁCH HÀNG nếu có hàng tương ứng (hiểu tiếng địa phương: "khối"=M³, "bao hà tiên"=Xi Măng Hà Tiên, "đá 1 2"=Đá 1/2, "sắt phi 10"/"sắt 10"=Sắt 10 VAS, "rưỡi"=0.5, "3 khối 6"=3.6...). Không có trong danh sách thì giữ tên như người nói và ghi vào canhBao.
@@ -1251,22 +1343,92 @@ DANH SÁCH KHÁCH (tên | SĐT):
 ${DB.customers.slice(0,400).map(c=>c.ten+' | '+(c.sdt||'')).join('\n')||'(chưa có)'}`;
   try{
     let t=await callAI([{role:'system',content:sys},{role:'user',content:text}],{json:true});
-    t=t.replace(/^```(json)?|```$/gm,'').trim(); const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
-    showTab('toa');
-    if(cur.id||itemsClean().length){ if(confirm('Bắt đầu toa mới cho đơn này? (Bấm Cancel để thêm vào toa đang mở)')) newToa(); }
-    if(j.khach&&j.khach.ten){ const c=findCustomer(j.khach.ten,j.khach.sdt)||DB.customers.find(c=>norm(c.ten)===norm(j.khach.ten));
-      if(c) pickCust(c.id); else { $('#fTen').value=j.khach.ten; $('#fSdt').value=j.khach.sdt||''; $('#fDiaChi').value=j.khach.diachi||''; updateDebt(); } }
-    if(j.hinhThuc==='xe'||j.hinhThuc==='ghe') setMode(j.hinhThuc);
-    cur.items=cur.items.filter(x=>x.ten); const c=custById(cur.khachId),added=[];
-    (j.items||[]).forEach(it=>{ const p=prodByName(it.ten),sl=+it.sl||1;
-      const gia=it.gia?+it.gia:(p?priceFor(p,cur.mode,c):0);
-      cur.items.push({ten:p?p.ten:it.ten,sl,dvt:p?p.dvt:'',gia,auto:!!p&&!it.gia}); added.push(`${p?'✓':'⚠'} ${p?p.ten:it.ten}: ${fmtQ(sl)} ${p?p.dvt:''}${p?'':' (không có trong bảng giá — nhập giá tay)'}`); });
-    if(j.ghiChu) $('#fGhiChu').value=j.ghiChu;
-    renderItems(); recalc();
-    out.innerHTML=`<div class="msg a">Đã điền ${added.length} dòng vào toa:\n${esc(added.join('\n'))}${j.canhBao?'\n\n⚠ '+esc(j.canhBao):''}\n\nKiểm tra lại rồi bấm Lưu toa.</div>`;
-  }catch(e){ out.innerHTML=needKeyMsg(e); }
+    t=t.replace(/^```(json)?|```$/gm,'').trim();
+    applyOrder(JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)),`🤖 AI ${AI_NAME[aiCfg().prov]} đã đọc đơn.`);
+  }catch(e){
+    applyOrder(parseOrderLocal(text),'📋 AI lỗi ('+e.message.slice(0,120)+') — đã dùng bộ đọc trong máy.');
+  }
   btn.disabled=false;
-};
+}
+$('#aiToaGo').onclick=fillFromText;
+
+/* Ghi âm giọng nói */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,mediaRec=null,micChunks=[],micStream=null;
+function micUI(on,msg){ const b=$('#micBtn'); b.textContent=on?'⏹ Bấm để dừng':'🎤 Bấm để nói'; b.classList.toggle('ok',!on); b.classList.toggle('danger',on); $('#micStat').innerHTML=msg||''; }
+function voiceEngine(){
+  if(SR&&!window.native) return 'web';
+  const c=aiCfg(); if(c.keys[c.prov]) return c.prov;
+  const k=['groq','openai','gemini'].find(p=>c.keys[p]); if(k) return k;
+  return 'os';
+}
+function osDictationTip(){
+  const mac=/Mac/i.test(navigator.platform);
+  $('#aiToaText').focus();
+  micUI(false,`Chưa có API key để chép giọng nói. Dùng <b>đọc chính tả có sẵn của máy</b> (miễn phí): ${mac?'bấm phím <b>Fn</b> hai lần':'bấm <b>Windows + H</b>'} rồi nói vào ô bên dưới, xong bấm "Điền vào toa".`);
+}
+async function startMic(){
+  const eng=voiceEngine();
+  if(eng==='os') return osDictationTip();
+  if(eng==='web'){
+    rec=new SR(); rec.lang='vi-VN'; rec.continuous=true; rec.interimResults=true;
+    const base=$('#aiToaText').value.trim(); let finalT='';
+    rec.onresult=e=>{ let interim=''; for(let i=e.resultIndex;i<e.results.length;i++){ const r=e.results[i]; if(r.isFinal) finalT+=r[0].transcript+', '; else interim+=r[0].transcript; }
+      $('#aiToaText').value=(base?base+'\n':'')+finalT+interim; };
+    rec.onerror=e=>{ micUI(false,e.error==='not-allowed'?'Chưa cho phép dùng micro. Bấm biểu tượng 🔒 trên thanh địa chỉ để cho phép.':e.error==='network'?'Nhận giọng nói cần Internet.':'Lỗi micro: '+e.error); rec=null; };
+    rec.onend=()=>{ const had=!!rec; rec=null; micUI(false,''); if(had&&$('#aiToaText').value.trim()) fillFromText(); };
+    rec.start(); micUI(true,'<span class="spin"></span> Đang nghe… nói xong bấm Dừng'); return;
+  }
+  try{
+    if(window.native?.askMic) await window.native.askMic();
+    micStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  }catch(e){ return micUI(false,'Không mở được micro: '+esc(e.message)+'. Kiểm tra quyền micro của máy.'); }
+  micChunks=[]; mediaRec=new MediaRecorder(micStream);
+  mediaRec.ondataavailable=e=>e.data.size&&micChunks.push(e.data);
+  mediaRec.onstop=async()=>{
+    micStream.getTracks().forEach(t=>t.stop()); micUI(false,'<span class="spin"></span> Đang chép lời nói thành chữ…'); $('#micBtn').disabled=true;
+    try{ const text=await transcribe(new Blob(micChunks,{type:mediaRec.mimeType}),eng);
+      const prev=$('#aiToaText').value.trim(); $('#aiToaText').value=(prev?prev+'\n':'')+text.trim(); micUI(false,''); if(text.trim()) await fillFromText(); }
+    catch(e){ micUI(false,'❌ '+esc(e.message)); }
+    $('#micBtn').disabled=false; mediaRec=null;
+  };
+  mediaRec.start(); micUI(true,`<span class="spin"></span> Đang ghi âm (${AI_NAME[eng]} sẽ chép lại)… nói xong bấm Dừng`);
+}
+function stopMic(){ if(rec){ rec.stop(); } else if(mediaRec&&mediaRec.state==='recording') mediaRec.stop(); }
+$('#micBtn').onclick=()=>(rec||mediaRec)?stopMic():startMic();
+$('#voiceToaBtn').onclick=()=>{ openAI('toa'); $('#aiToaText').value=''; startMic(); };
+// đổi âm thanh ghi được sang WAV 16kHz (định dạng mọi nhà cung cấp đều nhận)
+async function toWav(blob){
+  const ac=new (window.AudioContext||window.webkitAudioContext)();
+  const buf=await ac.decodeAudioData(await blob.arrayBuffer()); ac.close();
+  const rate=16000,len=Math.ceil(buf.duration*rate),off=new OfflineAudioContext(1,len,rate),src=off.createBufferSource();
+  src.buffer=buf; src.connect(off.destination); src.start(); const r=await off.startRendering(),d=r.getChannelData(0);
+  const ab=new ArrayBuffer(44+d.length*2),v=new DataView(ab),w=(o,s)=>[...s].forEach((ch,i)=>v.setUint8(o+i,ch.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+d.length*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,d.length*2,true);
+  for(let i=0;i<d.length;i++){ const s=Math.max(-1,Math.min(1,d[i])); v.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true); }
+  return new Uint8Array(ab);
+}
+const b64=u8=>{ let s=''; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(s); };
+async function transcribe(blob,prov){
+  const key=aiCfg().keys[prov]; if(!key) throw new Error('Chưa có API key '+AI_NAME[prov]);
+  const wav=await toWav(blob);
+  if(prov==='gemini'){
+    const model=aiCfg().models.gemini||AI_DEF.gemini;
+    const r=await httpReq(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify({contents:[{role:'user',parts:[{text:'Chép lại nguyên văn lời nói tiếng Việt trong đoạn ghi âm (đơn đặt hàng vật liệu xây dựng). Chỉ trả về văn bản đã chép, không giải thích.'},{inline_data:{mime_type:'audio/wav',data:b64(wav)}}]}],generationConfig:{temperature:0}})});
+    if(!r.ok) throw new Error(aiErr(r));
+    return (JSON.parse(r.text).candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join('');
+  }
+  const url=prov==='groq'?'https://api.groq.com/openai/v1/audio/transcriptions':'https://api.openai.com/v1/audio/transcriptions';
+  const model=prov==='groq'?'whisper-large-v3-turbo':'whisper-1';
+  let r;
+  if(window.native?.transcribe) r=await window.native.transcribe({url,key,model,b64:b64(wav)});
+  else{ const fd=new FormData(); fd.append('file',new Blob([wav],{type:'audio/wav'}),'giong-noi.wav'); fd.append('model',model); fd.append('language','vi');
+    const x=await fetch(url,{method:'POST',headers:{'Authorization':'Bearer '+key},body:fd}); r={ok:x.ok,status:x.status,text:await x.text()}; }
+  if(!r.ok) throw new Error(aiErr(r));
+  return JSON.parse(r.text).text||'';
+}
 // --- hỏi đáp ---
 let chat=[];
 function aiContext(){

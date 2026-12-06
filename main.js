@@ -1,5 +1,5 @@
 // Ứng dụng máy tính (Electron) bọc quanh app/index.html
-const { app, BrowserWindow, ipcMain, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, session, systemPreferences } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -84,6 +84,24 @@ ipcMain.handle('ai:fetch', async (_e, { url, method, headers, body }) => {
   return { ok: r.ok, status: r.status, text: await r.text() };
 });
 
+// Gửi file ghi âm (WAV) để chép thành chữ — Groq / OpenAI cần multipart/form-data
+ipcMain.handle('ai:transcribe', async (_e, { url, key, model, b64 }) => {
+  const u = new URL(url);
+  if (u.protocol !== 'https:' || !AI_HOSTS.includes(u.hostname)) throw new Error('Địa chỉ không được phép: ' + u.hostname);
+  const fd = new FormData();
+  fd.append('file', new Blob([Buffer.from(b64, 'base64')], { type: 'audio/wav' }), 'giong-noi.wav');
+  fd.append('model', model);
+  fd.append('language', 'vi');
+  const r = await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd });
+  return { ok: r.ok, status: r.status, text: await r.text() };
+});
+
+// Xin quyền micro (macOS hiện hộp thoại hệ thống lần đầu)
+ipcMain.handle('mic:ask', async () => {
+  if (process.platform === 'darwin') return systemPreferences.askForMediaAccess('microphone');
+  return true;
+});
+
 // Tự sao lưu mỗi ngày một file vào Documents/Ghi toa Chi Thanh/Sao luu
 ipcMain.handle('backup:write', async (_e, json) => {
   if (typeof json !== 'string' || json.length < 2) return null;
@@ -102,6 +120,11 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => {
+    // Chỉ cho phép trang của ứng dụng dùng micro (ghi âm đơn hàng); từ chối mọi quyền khác
+    const allow = (wc, perm, details) => perm === 'media' && (wc?.getURL() || details?.requestingUrl || '').startsWith('file:')
+      && (!details?.mediaTypes || details.mediaTypes.every(t => t === 'audio'));
+    session.defaultSession.setPermissionRequestHandler((wc, perm, cb, details) => cb(allow(wc, perm, details)));
+    session.defaultSession.setPermissionCheckHandler((wc, perm, origin, details) => perm === 'media' && String(origin || details?.requestingUrl || '').startsWith('file:'));
     buildMenu();
     createWindow();
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

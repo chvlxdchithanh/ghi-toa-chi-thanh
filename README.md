@@ -23,7 +23,9 @@ Hướng dẫn cài chi tiết có ngay trên trang tải.
 - Danh sách toa, lọc theo ngày / hình thức / trạng thái giao; công nợ toàn bộ khách.
 - Bảng giá sửa trực tiếp, in báo giá giao xe / giao ghe.
 - **Chế độ tối**.
-- **Trợ lý AI** (dùng API key Gemini, Groq hoặc OpenAI của bạn): ghi toa bằng lời / dán tin nhắn Zalo, hỏi đáp về doanh thu, công nợ, soạn tin nhắc nợ.
+- **🎤 Nói để ghi toa / dán tin nhắn Zalo**: phần mềm tự điền khách, giao xe/ghe, hàng và số lượng vào toa ("3 khối 6 đá 1 2", "hai chục bao hà tiên", "khối rưỡi cát vàng"…).
+  - **Không cần API key**: bộ đọc đơn hàng chạy ngay trong máy; nhận giọng nói miễn phí khi mở bằng Chrome/Edge, hoặc dùng đọc chính tả của máy (Windows + H / macOS bấm Fn hai lần).
+  - **Có API key** (Gemini, Groq miễn phí; hoặc OpenAI): AI đọc đơn chính xác hơn, ghi âm ngay trong bản cài đặt, hỏi đáp về doanh thu, công nợ, soạn tin nhắc nợ.
 - Sao lưu / khôi phục bằng file; bản cài đặt tự sao lưu mỗi ngày vào `Documents/Ghi toa Chi Thanh/Sao luu`.
 
 ## Cấu trúc mã nguồn
