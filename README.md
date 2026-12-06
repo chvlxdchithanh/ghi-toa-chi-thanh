@@ -16,7 +16,7 @@ Hướng dẫn cài chi tiết có ngay trên trang tải.
 
 ## Chức năng
 
-- **Ghi toa** theo 2 hình thức **Giao xe / Giao ghe**, mỗi hình thức một bảng giá; tự điền ĐVT, đơn giá, công nợ toa trước, đọc tổng tiền bằng chữ; in toa khổ A5/A4 có địa chỉ cả 3 cửa hàng.
+- **Ghi toa** theo 2 hình thức **Giao xe / Giao ghe**, mỗi hình thức một bảng giá; tự điền ĐVT, đơn giá, công nợ toa trước, đọc tổng tiền bằng chữ; in toa khổ A4 (chữ to, kín trang) hoặc A5 — chọn ngay cạnh nút In có địa chỉ cả 3 cửa hàng.
 - **Hồ sơ khách hàng**: nhập trước thông tin, nợ toa trước, hình thức giao thường dùng, **giá riêng cho từng khách**.
 - **Lưu đồ** từng khách: ghi hàng giao theo ngày, thu/chi, số nợ chạy theo từng dòng; **in toa tổng hợp** theo khoảng ngày (giống sheet "Toa" trong Excel).
 - **Nhập từ file Excel** dạng lưu đồ cũ (sheet "Lưu đồ" + "Báo giá") — không phải gõ lại.
