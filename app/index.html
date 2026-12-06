@@ -90,6 +90,7 @@ hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:700;white-space:nowrap}
 .b-xe{background:var(--xe-soft);color:var(--xe)}.b-ghe{background:var(--ghe-soft);color:var(--ghe)}
 .b-no{background:var(--warn-soft);color:var(--warn)}.b-ok{background:var(--ghe-soft);color:var(--ghe)}
+.payst{font-weight:700;font-size:13px;padding:6px 10px;border-radius:8px;text-align:center}.payst.p-ok,.b-pok{background:var(--ghe-soft);color:var(--ghe)}.payst.p-thieu,.b-pthieu{background:var(--warn-soft);color:var(--warn)}.payst.p-no,.b-pno{background:var(--line);color:var(--muted)}
 .muted{color:var(--muted)}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
 .toolbar>div{min-width:150px}
@@ -107,6 +108,7 @@ hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .toast.show{opacity:1}
 dialog{border:0;border-radius:14px;padding:0;width:min(600px,94vw);box-shadow:0 20px 60px var(--shadow);background:var(--card);color:var(--text)}
 dialog.wide{width:min(860px,96vw)}
+dialog.pv{width:min(1000px,97vw)}
 dialog::backdrop{background:rgba(10,15,25,.5)}
 .dlg{padding:18px}
 .dlg h3{margin:0 0 14px}
@@ -152,28 +154,45 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 #printArea{display:none}
 /* Khổ giấy chọn trong phần mềm (A4 / A5) được ép cho hộp thoại in:
    A4 chữ to, kẻ kín trang; A5 chữ gọn, ít dòng trống hơn */
-@media print{
-  #printArea{--fs:13pt;--fs-shop:19pt;--fs-line:11.5pt;--fs-title:22pt;--fs-tbl:12.5pt;--pad:6px 8px;--gap:10px}
-  #printArea.a5{--fs:10pt;--fs-shop:12pt;--fs-line:8.5pt;--fs-title:13.5pt;--fs-tbl:9.5pt;--pad:3px 5px;--gap:6px}
-  #printArea.a5 .fillA4{display:none}
-}
+/* .pdoc = trang in, dùng chung cho bản in thật (#printArea) và khung xem trước */
+.pdoc{--fs:13pt;--fs-shop:19pt;--fs-line:11.5pt;--fs-title:22pt;--fs-tbl:12.5pt;--pad:6px 8px;--gap:10px;color:#000;background:#fff;font-size:var(--fs)}
+.pdoc.a5{--fs:10pt;--fs-shop:12pt;--fs-line:8.5pt;--fs-title:13.5pt;--fs-tbl:9.5pt;--pad:3px 5px;--gap:6px}
+.pdoc.a5 .fillA4{display:none}
+.pdoc.khung{font-family:"Times New Roman",Times,serif}
+.pdoc .p-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #000;padding-bottom:var(--gap);margin-bottom:var(--gap);gap:12px}
+.pdoc .p-shop b{font-size:var(--fs-shop);display:block;margin-bottom:3px;white-space:nowrap}
+.pdoc .p-shop div{font-size:var(--fs-line);line-height:1.5;white-space:nowrap}
+.pdoc .p-title{text-align:right;font-size:var(--fs-line);line-height:1.5}
+.pdoc .p-title b{font-size:var(--fs-title);display:block;margin-bottom:2px;white-space:nowrap}
+.pdoc .p-info{margin:var(--gap) 0;line-height:1.8}
+/* mẫu khung giống toa Excel */
+.pdoc .p-box{width:100%;border-collapse:collapse;margin-bottom:var(--gap)}
+.pdoc .p-box td{border:1.5px solid #000;vertical-align:top;padding:var(--pad);font-size:var(--fs-line);line-height:1.55;color:#000}
+.pdoc .p-box .bl{width:58%;text-align:center}
+.pdoc .p-box .bl .n1{font-weight:700;font-size:calc(var(--fs-shop)*.78)}
+.pdoc .p-box .bl .n2{font-weight:700;font-size:var(--fs-shop)}
+.pdoc .p-box .bl .ad{text-align:left;font-weight:700}
+.pdoc .p-box .br .tt{font-weight:700;font-size:calc(var(--fs-title)*.8);text-align:center;margin-bottom:2px}
+.pdoc .p-box .br div{font-weight:700}
+.pdoc .p-box .br .sm{font-weight:400}
+.pdoc .p-tbl{width:100%;border-collapse:collapse}
+.pdoc .p-tbl th,.pdoc .p-tbl td{border:1px solid #000;padding:var(--pad);font-size:var(--fs-tbl);color:#000;background:#fff;text-transform:none}
+.pdoc .p-tbl th{text-align:center;font-weight:700}
+.pdoc .p-tbl td.num{text-align:right;white-space:nowrap}
+.pdoc .p-tbl tr.tot td{font-weight:700}
+.pdoc .p-words{font-style:italic;margin-top:var(--gap)}
+.pdoc .p-pay{margin-top:4px;font-weight:700}
+.pdoc .p-grp td{font-weight:700;background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+/* khung xem trước */
+.pv-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.pv-wrap{background:#8a8f98;border-radius:10px;padding:16px;max-height:70vh;overflow:auto}
+.pv-page{margin:0 auto;box-shadow:0 4px 18px rgba(0,0,0,.35);padding:8mm;box-sizing:border-box}
+.pv-page.a4{width:210mm;min-height:297mm}
+.pv-page.a5{width:148mm;min-height:210mm}
 @media print{
   html,body{background:#fff!important;color:#000!important;margin:0!important;padding:0!important}
   header,main,.toast,dialog,#ai,.acbox{display:none!important}
-  #printArea{display:block;color:#000;width:100%;font-size:var(--fs)}
-  .p-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #000;padding-bottom:var(--gap);margin-bottom:var(--gap);gap:12px}
-  .p-shop b{font-size:var(--fs-shop);display:block;margin-bottom:3px;white-space:nowrap}
-  .p-shop div{font-size:var(--fs-line);line-height:1.5;white-space:nowrap}
-  .p-title{text-align:right;font-size:var(--fs-line);line-height:1.5}
-  .p-title b{font-size:var(--fs-title);display:block;margin-bottom:2px;white-space:nowrap}
-  .p-info{margin:var(--gap) 0;line-height:1.8}
-  .p-tbl{width:100%;border-collapse:collapse}
-  .p-tbl th,.p-tbl td{border:1px solid #000;padding:var(--pad);font-size:var(--fs-tbl);color:#000;background:#fff;text-transform:none}
-  .p-tbl th{text-align:center;font-weight:700}
-  .p-tbl td.num{text-align:right;white-space:nowrap}
-  .p-tbl tr.tot td{font-weight:700}
-  .p-words{font-style:italic;margin-top:var(--gap)}
-  .p-grp td{font-weight:700;background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printArea{display:block;width:100%}
 }
 </style>
 </head>
@@ -238,10 +257,13 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       <div class="words" id="sWords"></div>
       <hr>
       <div class="sumline"><span>Khách trả</span><input id="fDaTra" class="num" value="0"></div>
+      <div class="btns" style="gap:6px"><button class="btn sm" id="payToa" title="Khách trả đúng tiền hàng của toa này">✔ Trả đủ toa này</button><button class="btn sm" id="payAll" title="Khách trả hết cả nợ cũ">✔✔ Trả hết nợ</button><button class="btn sm" id="payNone">Chưa trả</button></div>
       <div class="sumline"><span>Còn nợ</span><b id="sConNo" style="color:var(--warn)">0</b></div>
+      <div id="sPay" class="payst"></div>
       <hr>
       <button class="btn pri" id="btnSave" style="padding:12px">💾 Lưu toa</button>
       <div style="display:flex;gap:6px"><button class="btn ok" id="btnSavePrint" style="padding:12px;flex:1">🖨️ Lưu &amp; In toa</button><select id="qPaper" title="Khổ giấy in" style="width:auto"><option value="A4">A4</option><option value="A5">A5</option></select></div>
+      <button class="btn" id="btnPreview">👁️ Xem trước toa in</button>
       <button class="btn" id="btnNew">➕ Toa mới</button>
       <div class="muted" style="font-size:12px" id="editNote"></div>
     </div>
@@ -258,9 +280,10 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       <div><label>Đến ngày</label><input type="date" id="dsTo"></div>
       <div><label>Hình thức</label><select id="dsMode"><option value="">Tất cả</option><option value="xe">Giao xe</option><option value="ghe">Giao ghe</option></select></div>
       <div><label>Trạng thái</label><select id="dsTT"><option value="">Tất cả</option><option>Chưa giao</option><option>Đã giao</option></select></div>
+      <div><label>Thanh toán</label><select id="dsPay"><option value="">Tất cả</option><option value="ok">Đã nhận đủ tiền</option><option value="thieu">Trả thiếu</option><option value="no">Chưa trả</option></select></div>
     </div>
     <div class="tablewrap"><table>
-      <thead><tr><th>Số toa</th><th>Ngày</th><th>Khách hàng</th><th>Hình thức</th><th class="num">Tiền hàng</th><th class="num">Khách trả</th><th>Giao hàng</th><th></th></tr></thead>
+      <thead><tr><th>Số toa</th><th>Ngày</th><th>Khách hàng</th><th>Hình thức</th><th class="num">Tiền hàng</th><th class="num">Khách trả</th><th>Thanh toán</th><th>Giao hàng</th><th></th></tr></thead>
       <tbody id="dsBody"></tbody>
     </table></div>
   </div>
@@ -310,7 +333,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
         </div>
       </div>
       <div class="card" id="kdPriceCard">
-        <h2>Giá riêng cho khách này</h2>
+        <h2 style="display:flex;justify-content:space-between;align-items:center">Giá riêng cho khách này <button class="btn sm pri" id="grOpen">📋 Mở bảng giá riêng đầy đủ</button></h2>
         <p class="note" style="margin-top:-6px">Mặt hàng có giá riêng sẽ tự dùng giá này khi ghi toa cho khách, thay cho giá giao xe / giao ghe chung.</p>
         <div class="quick2" style="grid-template-columns:1fr 130px auto">
           <div><label>Hàng hóa</label><input id="grTen" data-ac="gr" autocomplete="off" placeholder="Gõ vài chữ để chọn hàng"></div>
@@ -351,13 +374,14 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 <section id="tab-gia" class="hide">
   <div class="card">
     <div class="toolbar">
+      <div><label>Bảng giá của</label><select id="giaKhach" style="min-width:220px"></select></div>
       <div class="grow"><label>Tìm hàng</label><input id="giaQ" placeholder="Tên hàng…"></div>
       <div><label>Nhóm</label><select id="giaNhom"></select></div>
       <div class="btns"><button class="btn pri" id="giaAdd">+ Thêm hàng</button>
         <button class="btn" id="giaPrintXe">🖨️ In báo giá xe</button>
         <button class="btn" id="giaPrintGhe">🖨️ In báo giá ghe</button></div>
     </div>
-    <p class="note" style="margin:0 0 10px">Sửa giá trực tiếp trong ô — tự lưu khi rời khỏi ô. Toa đã lưu không bị đổi giá.</p>
+    <div id="giaNote" class="note" style="margin:0 0 10px"></div>
     <div class="tablewrap"><table>
       <thead><tr><th>Tên hàng</th><th>ĐVT</th><th class="num">Giá giao xe</th><th class="num">Giá giao ghe</th><th></th></tr></thead>
       <tbody id="giaBody"></tbody>
@@ -372,12 +396,20 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       <div class="card">
         <h2>Thông tin cửa hàng (in trên toa)</h2>
         <div class="row">
-          <div><label>Tên cửa hàng</label><input id="cTen"></div>
+          <div class="row r2">
+            <div><label>Tên cửa hàng — dòng 1</label><input id="cTen" placeholder="CỬA HÀNG VẬT LIỆU XÂY DỰNG"></div>
+            <div><label>Tên cửa hàng — dòng 2 (chữ to)</label><input id="cTen2" placeholder="CHÍ THÀNH"></div>
+          </div>
           <div><label>Các cửa hàng — mỗi dòng: Địa chỉ | Số điện thoại</label><textarea id="cStores" rows="4" placeholder="Ấp 2 - Phong Thạnh Tây | 0855.788.995"></textarea></div>
           <div class="row r2">
             <div><label>Khổ giấy in</label><select id="cPaper"><option value="A4">A4 (chữ to, kín trang)</option><option value="A5">A5 (nửa tờ A4)</option></select></div>
+            <div><label>Mẫu toa in</label><select id="cMau"><option value="khung">Khung (giống toa Excel)</option><option value="don">Đơn giản</option></select></div>
+          </div>
+          <div class="row r2">
+            <div><label>Địa chỉ in trên toa</label><select id="cInCH"></select></div>
             <div><label>Giao diện</label><select id="cTheme"><option value="light">Sáng</option><option value="dark">Tối</option></select></div>
           </div>
+          <div><button class="btn" id="cPreview">👁️ Xem thử mẫu toa</button></div>
           <div><button class="btn pri" id="cSave">Lưu thông tin</button></div>
         </div>
       </div>
@@ -419,7 +451,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.1.2</p>
+        <p class="note" id="verInfo">Phiên bản 1.2.0</p>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/nhuyng2701/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/nhuyng2701/ghi-toa-chi-thanh/releases</a></p>
       </div>
     </div>
@@ -457,7 +489,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.1.2';
+const APP_VERSION='1.2.0';
 const DEFAULT_PRODUCTS = [{"n":"Sắt thép và Phụ kiện kẽm","t":"Sắt 6 VAS","d":"Kg","x":18000,"g":18000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Sắt 8 VAS","d":"Kg","x":18000,"g":18000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Sắt 10 VAS","d":"Cây","x":110000,"g":112000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Sắt 10 Thường","d":"Cây","x":82000,"g":82000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Sắt 12 VAS","d":"Cây","x":168000,"g":170000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Sắt 14 VAS","d":"Cây","x":230000,"g":230000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Sắt 16 VAS","d":"Cây","x":290000,"g":290000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Tai Dê","d":"Kg","x":20000,"g":20000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 2/4 (1.1)","d":"Cây","x":135000,"g":135000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 2/4 (1.2)","d":"Cây","x":150000,"g":150000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 75 vuông","d":"Cây","x":450000,"g":450000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 4/8 (1.2)","d":"Cây","x":295000,"g":295000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 4/8 (1.4)","d":"Cây","x":355000,"g":350000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 3/6 (1.2)","d":"Cây","x":230000,"g":230000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 3/6 (1.4)","d":"Cây","x":265000,"g":265000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 2/4 (1.4)","d":"Cây","x":170000,"g":170000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 5/10 (1.4)","d":"Cây","x":440000,"g":440000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm V5","d":"Cây","x":380000,"g":380000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm V4","d":"Cây","x":280000,"g":280000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm V3","d":"Cây","x":180000,"g":180000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 14 vuông","d":"Cây","x":70000,"g":70000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 13/26","d":"Cây","x":90000,"g":90000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 25/50 (1.4)","d":"Cây","x":225000,"g":230000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Ống kẽm 60","d":"Cây","x":280000,"g":280000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Đầu giáo 13/26","d":"Cái","x":25000,"g":25000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm","d":"Kg","x":20000,"g":22000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Xi Măng Insee","d":"Bao","x":95000,"g":98000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Xi Măng Hà Tiên","d":"Bao","x":86000,"g":85000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Xi măng trắng (lẻ)","d":"Kg","x":7000,"g":7000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Xi măng trắng","d":"Bao","x":280000,"g":280000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Cát Vàng","d":"M³","x":440000,"g":450000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Cát Lấp","d":"M³","x":360000,"g":360000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Đá 1/2","d":"M³","x":1100000,"g":1100000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Đá 4/6","d":"M³","x":1000000,"g":1000000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Đá 0/4","d":"M³","x":800000,"g":800000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Đá Bụi","d":"M³","x":800000,"g":800000},{"n":"Gạch","t":"Gạch 25/40","d":"Thùng","x":90000,"g":90000},{"n":"Gạch","t":"Gạch 3 Tất (v)","d":"Viên","x":10000,"g":10000},{"n":"Gạch","t":"Gạch 3 Tất (m)","d":"Mét","x":110000,"g":110000},{"n":"Gạch","t":"Gạch 3 Tất","d":"Mét","x":110000,"g":100000},{"n":"Gạch","t":"Gạch 5 Tất Nước","d":"Mét","x":110000,"g":110000},{"n":"Gạch","t":"Gạch 5 Tất Bóng","d":"Mét","x":100000,"g":100000},{"n":"Gạch","t":"Gạch 4 Tất nước","d":"Thùng","x":95000,"g":95000},{"n":"Gạch","t":"Gạch 6 Tất","d":"Mét","x":115000,"g":115000},{"n":"Gạch","t":"Gạch 6 Tất Đá (v)","d":"Viên","x":60000,"g":60000},{"n":"Gạch","t":"Gạch 6 Tất Men","d":"Mét","x":110000,"g":110000},{"n":"Gạch","t":"Gạch 6 Tất Nước","d":"Mét","x":130000,"g":130000},{"n":"Gạch","t":"Gạch 30/60 (m)","d":"Mét","x":110000,"g":110000},{"n":"Gạch","t":"Gạch 30/60 (v)","d":"Viên","x":20000,"g":20000},{"n":"Gạch","t":"Gạch 25/40 (m)","d":"Mét","x":130000,"g":130000},{"n":"Gạch","t":"Gạch 25/40 (v)","d":"Viên","x":13000,"g":13000},{"n":"Gạch","t":"Gạch 20/40 (m)","d":"Mét","x":130000,"g":130000},{"n":"Gạch","t":"Gạch 20/40 (v)","d":"Viên","x":11000,"g":11000},{"n":"Gạch","t":"Gạch Dalu","d":"Viên","x":1700,"g":1700},{"n":"Gạch","t":"Gạch Mi","d":"Viên","x":1500,"g":1500},{"n":"Gạch","t":"Gạch Ống","d":"Viên","x":1700,"g":1800},{"n":"Gạch","t":"Gạch Thẻ","d":"Viên","x":1700,"g":1800},{"n":"Tol","t":"Tol lạnh lợp 3D","d":"Mét","x":85000,"g":85000},{"n":"Tol","t":"Tol lạnh lợp 4D","d":"Mét","x":110000,"g":110000},{"n":"Tol","t":"Tol lạnh lợp 4D5","d":"Mét","x":120000,"g":120000},{"n":"Tol","t":"Tol lạnh lợp 5D","d":"Mét","x":130000,"g":130000},{"n":"Tol","t":"Tol lạnh lợp","d":"Mét","x":120000,"g":120000},{"n":"Tol","t":"Tol lạnh vừng 3D","d":"Mét","x":80000,"g":70000},{"n":"Tol","t":"Tol lạnh bằng 4D","d":"Mét","x":110000,"g":110000},{"n":"Tol","t":"Tol xi măng Đồng Nai","d":"Tấm","x":90000,"g":90000},{"n":"Tol","t":"Tol xi măng Hoa Mai","d":"Tấm","x":75000,"g":75000},{"n":"Tol","t":"Tol màu dập dìm","d":"Mét","x":160000,"g":160000},{"n":"Tol","t":"Tol lạnh bằng","d":"Mét","x":80000,"g":80000},{"n":"Tol","t":"Tol xi măng sóng","d":"Miếng","x":75000,"g":75000},{"n":"Tol","t":"Tol xi măng bằng","d":"Miếng","x":90000,"g":90000},{"n":"Vật tư","t":"Dây điện 2.5","d":"Mét","x":13000,"g":13000},{"n":"Vật tư","t":"Dây dẫn điện","d":"Cái","x":35000,"g":35000},{"n":"Vật tư","t":"Ổ ghim","d":"Ổ","x":40000,"g":40000},{"n":"Vật tư","t":"Chui","d":"Cái","x":12000,"g":12000},{"n":"Vật tư","t":"Bảng điện 75","d":"Cái","x":75000,"g":75000},{"n":"Vật tư","t":"Bảng điện 85","d":"Cái","x":85000,"g":85000},{"n":"Vật tư","t":"Tắc kê mủ + L","d":"Cái","x":25000,"g":25000},{"n":"Vật tư","t":"Kiếng sáng","d":"Cái","x":55000,"g":55000},{"n":"Vật tư","t":"La phong","d":"Mét","x":100000,"g":100000},{"n":"Vật tư","t":"Cửa nhôm","d":"Cái","x":1550000,"g":1550000},{"n":"Sơn","t":"Cọ lăn","d":"Cây","x":30000,"g":30000},{"n":"Sơn","t":"Cọ quét","d":"Cây","x":10000,"g":10000},{"n":"Sơn","t":"Sơn","d":"Thùng","x":2000000,"g":2000000},{"n":"Sơn","t":"Sơn xám","d":"Lon","x":160000,"g":160000},{"n":"Sơn","t":"Sơn xịt","d":"Chai","x":35000,"g":35000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Keo dán gạch","d":"Bao","x":250000,"g":250000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Ống mủ 2T","d":"Cây","x":350000,"g":350000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Ống mủ 2T5","d":"Cây","x":480000,"g":480000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Ống mủ 3T","d":"Cây","x":680000,"g":680000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Đầu mủ 3/6","d":"Cái","x":1500,"g":1500},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Đầu mủ 5/10","d":"Cái","x":3000,"g":3000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Ống 114 (QT)","d":"Cây","x":110000,"g":110000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Ống 90 (QT)","d":"Cây","x":85000,"g":90000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Ống 90 (ĐH)","d":"Cây","x":180000,"g":180000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Ống 60 (QT)","d":"Mét","x":20000,"g":20000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Co 90","d":"Cái","x":25000,"g":25000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Co 60","d":"Cái","x":10000,"g":10000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Phiễu 60 (inox)","d":"Cái","x":100000,"g":100000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Phiễu 90 (inox)","d":"Cái","x":100000,"g":100000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Phiễu inox","d":"Cái","x":120000,"g":120000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Bồn cầu","d":"Cái","x":1000000,"g":1000000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Vòi sen","d":"Cái","x":120000,"g":120000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Cao su đen (Khổ 1m2)","d":"Cuộn","x":450000,"g":450000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Cao su đen (Khổ 1m L)","d":"Cuộn","x":520000,"g":520000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Keo dán mũ","d":"Hũ","x":70000,"g":70000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Đầu bít 90","d":"Cái","x":15000,"g":15000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Silicon","d":"Chai","x":30000,"g":30000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Silicon (tốt)","d":"Chai","x":75000,"g":75000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Lưỡi cắt nhỏ","d":"Cái","x":6000,"g":6000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Lưỡi cắt lớn","d":"Cái","x":45000,"g":45000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Băng keo","d":"Cuộn","x":10000,"g":10000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Đinh 5 phân","d":"Bịch","x":45000,"g":45000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Đinh 1 phân 3","d":"Bịch","x":90000,"g":90000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Đinh tol","d":"Bịch","x":45000,"g":45000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Que hàn","d":"Hộp","x":85000,"g":85000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Pát đòn tay (lớn)","d":"Cái","x":4500,"g":4500},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Pát đòn tay (nhỏ)","d":"Cái","x":3500,"g":3500},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Trụ đá 1m","d":"Cây","x":60000,"g":60000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Đá mài","d":"Cái","x":10000,"g":10000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Keo ron","d":"Bịch","x":30000,"g":30000},{"n":"Tiền công","t":"Cát chở","d":"Ghe","x":600000,"g":600000},{"n":"Tiền công","t":"Cát gánh","d":"K","x":60000,"g":60000},{"n":"Tiền công","t":"Tiền cạp","d":"K","x":20000,"g":20000},{"n":"Tiền công","t":"Đá chở","d":"Ghe","x":600000,"g":600000},{"n":"Tiền công","t":"Tiền gánh","d":"Ghe","x":1000000,"g":1000000}];
 const DEFAULT_STORES = [
   {dc:'Ấp 2 - Phong Thạnh Tây', sdt:'0855.788.995 (Zalo)'},
@@ -469,7 +501,7 @@ let DB = load();
 function load(){
   try{ const d=JSON.parse(localStorage.getItem(KEY)); if(d&&d.products) return migrate(d); }catch(e){}
   return migrate({
-    shop:{ten:'VẬT LIỆU XÂY DỰNG CHÍ THÀNH',stores:DEFAULT_STORES,paper:'A4',paperV2:1},
+    shop:{ten:'CỬA HÀNG VẬT LIỆU XÂY DỰNG',ten2:'CHÍ THÀNH',stores:DEFAULT_STORES,paper:'A4',paperV2:1},
     products:DEFAULT_PRODUCTS.map((p,i)=>({id:'p'+(i+1),nhom:p.n,ten:p.t,dvt:p.d,giaXe:p.x,giaGhe:p.g})),
     customers:[],invoices:[],payments:[],nextSo:1,seq:1000,lastBackup:null
   });
@@ -477,6 +509,10 @@ function load(){
 function migrate(d){
   d.payments=d.payments||[]; d.seq=d.seq||1000; d.shop=d.shop||{};
   if(!d.shop.paperV2){ d.shop.paper='A4'; d.shop.paperV2=1; } // bản 1.1.2: mặc định in A4 (A5 cũ in bị nhỏ trên giấy A4)
+  if(d.shop.ten2===undefined){ // bản 1.2: tên cửa hàng 2 dòng như toa Excel
+    if(!d.shop.ten||/^(CỬA HÀNG )?VẬT LIỆU XÂY DỰNG CHÍ THÀNH$/i.test(d.shop.ten.trim())){ d.shop.ten='CỬA HÀNG VẬT LIỆU XÂY DỰNG'; d.shop.ten2='CHÍ THÀNH'; }
+    else d.shop.ten2='';
+  }
   if(!d.shop.stores){ // bản 1.0: diachi/sdt là chuỗi nhiều dòng
     const dc=(d.shop.diachi||'').split('\n').filter(Boolean), sd=(d.shop.sdt||'').split('\n').filter(Boolean);
     d.shop.stores = dc.length? dc.map((x,i)=>({dc:x,sdt:sd[i]||''})) : DEFAULT_STORES;
@@ -543,7 +579,13 @@ $('#cTheme').onchange=e=>setTheme(e.target.value);
 const prodByName=n=>DB.products.find(p=>norm(p.ten)===norm(n));
 const priceOf=(p,m)=>m==='ghe'?(+p.giaGhe||0):(+p.giaXe||0);
 const custById=id=>DB.customers.find(c=>c.id===id);
-function priceFor(p,m,c){ if(c&&c.giaRieng&&c.giaRieng[p.id]!=null) return +c.giaRieng[p.id]; return priceOf(p,m); }
+// giá riêng của khách: giaRieng[id] = số (dùng cho cả xe & ghe, bản cũ) hoặc {x:giá xe, g:giá ghe}
+function riengOf(c,p,m){
+  const v=c&&c.giaRieng&&c.giaRieng[p.id]; if(v==null) return null;
+  if(typeof v==='object'){ const r=v[m==='ghe'?'g':'x']; return r==null?null:+r; }
+  return +v;
+}
+function priceFor(p,m,c){ const r=riengOf(c,p,m); return r!=null?r:priceOf(p,m); }
 const invTotal=inv=>inv.items.reduce((a,it)=>a+Math.round(it.sl*it.gia),0);
 function custBalance(cid,exceptInvId,beforeDate){
   const c=custById(cid); if(!c) return 0;
@@ -591,7 +633,7 @@ function renderItems(){
   if(!cur.items.length||cur.items[cur.items.length-1].ten) cur.items.push({ten:'',sl:'',dvt:'',gia:0,auto:true});
   const c=custById(cur.khachId);
   $('#itemBody').innerHTML=cur.items.map((it,i)=>{
-    const p=it.ten&&prodByName(it.ten), rieng=p&&c&&c.giaRieng[p.id]!=null&&it.auto;
+    const p=it.ten&&prodByName(it.ten), rieng=p&&c&&riengOf(c,p,cur.mode)!=null&&it.auto;
     return `<tr data-i="${i}">
       <td class="stt">${it.ten?i+1:''}</td>
       <td><input class="i-ten" data-ac="toa" autocomplete="off" value="${esc(it.ten)}" placeholder="Gõ vài chữ, VD: 40 ha tien"></td>
@@ -694,6 +736,7 @@ function recalc(){
   const nt=parseNum($('#fNoTruoc').value),dt=parseNum($('#fDaTra').value);
   $('#sTienHang').textContent=fmt(th); $('#sTong').textContent=fmt(th+nt);
   $('#sWords').textContent=docSo(th+nt); $('#sConNo').textContent=fmt(th+nt-dt);
+  const ps=payState(th,nt,dt); $('#sPay').className='payst p-'+ps.k; $('#sPay').textContent=ps.t;
   $('#sSo').textContent=cur.so?soToa(cur.so):soToa(DB.nextSo)+' (mới)';
   $('#sMode').innerHTML=modeBadge(cur.mode);
 }
@@ -702,6 +745,11 @@ function recalc(){
   $(s).addEventListener('change',e=>{ e.target.value=fmt(parseNum(e.target.value)); if(s==='#fNoTruoc') cur.noTruocManual=true; recalc(); });
   $(s).addEventListener('focus',e=>e.target.select());
 });
+// nút nhanh: đã nhận đủ tiền / trả hết nợ / chưa trả
+function setDaTra(v){ $('#fDaTra').value=fmt(Math.max(0,v)); recalc(); }
+$('#payToa').onclick=()=>setDaTra(itemsClean().reduce((a,it)=>a+Math.round(it.sl*it.gia),0));
+$('#payAll').onclick=()=>setDaTra(itemsClean().reduce((a,it)=>a+Math.round(it.sl*it.gia),0)+parseNum($('#fNoTruoc').value));
+$('#payNone').onclick=()=>setDaTra(0);
 
 /* gợi ý khách */
 let suggIdx=-1;
@@ -754,7 +802,7 @@ function saveToa(){
   let khachId=null;
   if(ten){
     let c=cur.khachId?custById(cur.khachId):findCustomer(ten,sdt);
-    if(!c){ c={id:uid('c'),ten,sdt,diachi:dc,noDau:0,hinhThuc:cur.mode,giaRieng:{},ghiChu:''}; DB.customers.push(c); }
+    if(!c){ c={id:uid('c'),ten,sdt,diachi:dc,noDau:0,hinhThuc:cur.mode,giaRieng:{},ghiChu:''}; initCustPrices(c); DB.customers.push(c); }
     else{ c.ten=ten; if(sdt) c.sdt=sdt; if(dc) c.diachi=dc; }
     khachId=c.id;
     const calc=custBalance(c.id,cur.id),nt=parseNum($('#fNoTruoc').value);
@@ -769,6 +817,8 @@ function saveToa(){
   recalc(); toast('Đã lưu toa số '+soToa(inv.so)); return inv;
 }
 $('#btnSave').onclick=saveToa;
+// xem trước toa đang ghi (chưa lưu)
+$('#btnPreview').onclick=()=>{ const items=itemsClean(); if(!items.length){ toast('Chưa có hàng hóa nào trong toa'); return; }  printToa({so:cur.so||DB.nextSo,ngay:$('#fNgay').value||today(),mode:cur.mode,ten:$('#fTen').value.trim(),sdt:$('#fSdt').value.trim(),diachi:$('#fDiaChi').value.trim(),    items,noTruoc:parseNum($('#fNoTruoc').value),daTra:parseNum($('#fDaTra').value),ghiChu:$('#fGhiChu').value.trim()}); };
 $('#qPaper').value=paper(); $('#qPaper').onchange=e=>setPaper(e.target.value);
 $('#btnSavePrint').onclick=()=>{ const inv=saveToa(); if(inv) printToa(inv); };
 $('#btnNew').onclick=()=>{ newToa(); $('#fTen').focus(); };
@@ -788,18 +838,67 @@ function editToa(id){
 }
 
 /* ================= IN ================= */
-function printHead(title,sub){
-  const st=DB.shop.stores||[];
+function mau(){ return DB.shop.mau==='don'?'don':'khung'; }
+function printStores(){ const st=DB.shop.stores||[], k=DB.shop.inCH; return (k===undefined||k==='all'||!st[+k])?st:[st[+k]]; }
+// cust = {ten,sdt,dc} khi là toa của khách (mẫu khung in thông tin khách ở ô bên phải)
+function printHead(title,sub,cust){
+  const st=printStores(), t1=DB.shop.ten||'', t2=DB.shop.ten2||'';
+  if(mau()==='khung'){
+    const one=st.length===1;
+    const ad=st.map(s=>one?`<div class="ad">📍 Địa chỉ: ${esc(s.dc).toUpperCase()}</div>${s.sdt?`<div class="ad">📞 SĐT: ${esc(s.sdt).toUpperCase()}</div>`:''}`
+      :`<div class="ad">📍 ${esc(s.dc).toUpperCase()}${s.sdt?' &nbsp;📞 '+esc(s.sdt):''}</div>`).join('');
+    const dots='..............................';
+    return `<table class="p-box"><tr>
+      <td class="bl"><div class="n1">${esc(t1).toUpperCase()}</div>${t2?`<div class="n2">${esc(t2).toUpperCase()}</div>`:''}${ad}</td>
+      <td class="br"><div class="tt">${title}</div>
+        ${cust?`<div>KHÁCH: ${esc(cust.ten).toUpperCase()||dots}</div><div>SĐT: ${esc(cust.sdt)||dots}</div><div>ĐỊA CHỈ: ${esc(cust.dc).toUpperCase()||dots}</div>`:''}
+        <div class="sm">${sub}</div></td></tr></table>`;
+  }
   return `<div class="p-head">
-    <div class="p-shop"><b>${esc(DB.shop.ten)}</b>${st.map(s=>`<div>📍 ${esc(s.dc)}${s.sdt?' &nbsp;📞 '+esc(s.sdt):''}</div>`).join('')}</div>
-    <div class="p-title"><b>${title}</b>${sub}</div></div>`;
+    <div class="p-shop"><b>${esc((t1+' '+t2).trim())}</b>${st.map(s=>`<div>📍 ${esc(s.dc)}${s.sdt?' &nbsp;📞 '+esc(s.sdt):''}</div>`).join('')}</div>
+    <div class="p-title"><b>${title}</b>${sub}</div></div>`+(cust?custInfo(cust.ten,cust.sdt,cust.dc):'');
 }
 function paper(){ return DB.shop.paper==='A5'?'A5':'A4'; }
 function setPaper(p){ DB.shop.paper=p; save(); $('#qPaper').value=p; $('#cPaper').value=p; }
-function doPrint(html){
+function pdocClass(){ return 'pdoc '+(paper()==='A5'?'a5':'a4')+(mau()==='khung'?' khung':''); }
+// build = hàm tạo HTML bản in (tạo lại khi đổi khổ giấy / mẫu trong khung xem trước)
+let pvBuild=null;
+function doPrint(build){ pvBuild=build; openPreview(); }
+function openPreview(){
+  const st=DB.shop.stores||[];
+  openDlg(`<h3>👁️ Xem trước bản in</h3>
+    <div class="pv-bar">
+      <label style="margin:0">Khổ giấy</label><select id="pvPaper" style="width:auto"><option value="A4">A4</option><option value="A5">A5</option></select>
+      <label style="margin:0">Mẫu</label><select id="pvMau" style="width:auto"><option value="khung">Khung (giống toa Excel)</option><option value="don">Đơn giản</option></select>
+      <label style="margin:0">Địa chỉ in</label><select id="pvCH" style="width:auto"><option value="all">Tất cả ${st.length} cửa hàng</option>${st.map((s,i)=>`<option value="${i}">${esc(s.dc)}</option>`).join('')}</select>
+      <span style="flex:1"></span><button class="btn" onclick="closeDlg()">Đóng</button><button class="btn ok" id="pvPrint">🖨️ In ngay</button>
+    </div>
+    <div class="pv-wrap" id="pvWrap"><div id="pvPage"></div></div>`,true);
+  $('#dlg').classList.add('pv');
+  $('#pvPaper').value=paper(); $('#pvMau').value=mau(); $('#pvCH').value=(DB.shop.inCH===undefined||!st[+DB.shop.inCH])?'all':String(DB.shop.inCH);
+  $('#pvPaper').onchange=e=>{ setPaper(e.target.value); renderPreview(); };
+  $('#pvMau').onchange=e=>{ DB.shop.mau=e.target.value; save(); renderPreview(); };
+  $('#pvCH').onchange=e=>{ DB.shop.inCH=e.target.value; save(); renderPreview(); };
+  $('#pvPrint').onclick=realPrint;
+  renderPreview(); $('#pvPrint').focus();
+}
+function renderPreview(){
+  const pg=$('#pvPage'); if(!pg) return;
+  pg.className=pdocClass()+' pv-page '+(paper()==='A5'?'a5':'a4'); pg.style.zoom=1; pg.innerHTML=pvBuild();
+  const w=$('#pvWrap').clientWidth-34; if(pg.offsetWidth>w) pg.style.zoom=(w/pg.offsetWidth).toFixed(3);
+}
+function realPrint(){
   let st=document.getElementById('pageStyle'); if(!st){st=document.createElement('style');st.id='pageStyle';document.head.appendChild(st);}
-  const p=paper(); st.textContent=`@media print{@page{size:${p};margin:8mm}}`;   // ép đúng khổ giấy đã chọn
-  $('#printArea').className=p==='A5'?'a5':'a4'; $('#printArea').innerHTML=html; setTimeout(()=>window.print(),60);
+  st.textContent=`@media print{@page{size:${paper()};margin:8mm}}`;   // ép đúng khổ giấy đã chọn
+  $('#printArea').className=pdocClass(); $('#printArea').innerHTML=pvBuild(); closeDlg(); setTimeout(()=>window.print(),60);
+}
+// tình trạng thanh toán của 1 toa: th = tiền hàng, nt = nợ toa trước, dt = khách trả
+function payState(th,nt,dt){
+  th=+th||0; nt=+nt||0; dt=+dt||0;
+  if(dt<=0) return {k:'no',t:th+nt>0?'Chưa trả tiền':'—'};
+  if(dt>=th+nt) return {k:'ok',t:dt>th+nt?`Đã nhận đủ tiền (dư ${fmt(dt-th-nt)} đ)`:'Đã nhận đủ tiền'};
+  if(dt>=th) return {k:'ok',t:`Đủ tiền toa này — còn nợ cũ ${fmt(th+nt-dt)} đ`};
+  return {k:'thieu',t:`Trả thiếu ${fmt(th-dt)} đ`};
 }
 // dòng trống cho đẹp toa: khổ A5 đủ 10 dòng, khổ A4 đủ 16 dòng (6 dòng cuối chỉ hiện trên A4)
 function emptyRows(have,cols){ let s=''; for(let k=have;k<16;k++) s+=`<tr${k>=10?' class="fillA4"':''}>${'<td>&nbsp;</td>'.repeat(cols)}</tr>`; return s; }
@@ -808,9 +907,9 @@ function custInfo(ten,sdt,dc){
     <div>SĐT: ${esc(sdt)||'..........................'} &nbsp;&nbsp; Địa chỉ: ${esc(dc)||'............................................'}</div></div>`;
 }
 function printToa(inv){
-  const th=invTotal(inv),tong=th+(+inv.noTruoc||0),conNo=tong-(+inv.daTra||0);
-  doPrint(printHead('HÓA ĐƠN BÁN HÀNG',`<div>Số: ${soToa(inv.so)} · ${modeName(inv.mode).toUpperCase()}</div><div>Ngày ${dvn(inv.ngay)}</div>`)
-  +custInfo(inv.ten,inv.sdt,inv.diachi)+`
+  const th=invTotal(inv),tong=th+(+inv.noTruoc||0),conNo=tong-(+inv.daTra||0),ps=payState(th,inv.noTruoc,inv.daTra);
+  doPrint(()=>printHead('HÓA ĐƠN BÁN HÀNG',mau()==='khung'?`Số ${soToa(inv.so)} · ${modeName(inv.mode).toUpperCase()} · Ngày ${dvn(inv.ngay)}`:`<div>Số: ${soToa(inv.so)} · ${modeName(inv.mode).toUpperCase()}</div><div>Ngày ${dvn(inv.ngay)}</div>`,{ten:inv.ten,sdt:inv.sdt,dc:inv.diachi})
+  +`
   <table class="p-tbl"><thead><tr><th style="width:7%">STT</th><th>Hàng hóa / Chi tiết</th><th style="width:10%">SL</th><th style="width:9%">ĐVT</th><th style="width:15%">Đơn giá</th><th style="width:18%">Thành tiền</th></tr></thead><tbody>
     ${inv.items.map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.ten)}</td><td class="num">${fmtQ(it.sl)}</td><td style="text-align:center">${esc(it.dvt)}</td><td class="num">${fmt(it.gia)}</td><td class="num">${fmt(it.sl*it.gia)}</td></tr>`).join('')}
     ${emptyRows(inv.items.length,6)}
@@ -820,6 +919,7 @@ function printToa(inv){
     ${inv.daTra?`<tr><td colspan="5" style="text-align:right">Khách trả</td><td class="num">${fmt(inv.daTra)}</td></tr><tr class="tot"><td colspan="5" style="text-align:right">Còn nợ</td><td class="num">${fmt(conNo)}</td></tr>`:''}
   </tbody></table>
   <div class="p-words">Bằng chữ: ${docSo(inv.daTra?conNo:tong)}${inv.daTra?' (còn nợ)':''}</div>
+  ${+inv.daTra?`<div class="p-pay">Thanh toán: ${ps.t.toUpperCase()}</div>`:''}
   ${inv.ghiChu?`<div>Ghi chú: ${esc(inv.ghiChu)}</div>`:''}`);
 }
 /* toa tổng hợp theo khách (giống sheet "Toa 1" trong Excel) */
@@ -830,8 +930,8 @@ function printStatement(cid,from,to){
     rows+=`<tr><td style="text-align:center">${i.ngay!==lastD?dvn(i.ngay).slice(0,5):''}</td><td style="text-align:center">${stt}</td><td>${esc(it.ten)}</td><td class="num">${fmtQ(it.sl)}</td><td style="text-align:center">${esc(it.dvt)}</td><td class="num">${fmt(it.gia)}</td><td class="num">${fmt(it.sl*it.gia)}</td></tr>`; lastD=i.ngay; }));
   const paid=invs.reduce((a,i)=>a+(+i.daTra||0),0)+DB.payments.filter(p=>p.khachId===cid&&p.ngay>=from&&p.ngay<=to).reduce((a,p)=>a+(+p.soTien||0),0);
   const tong=open+th,conNo=tong-paid;
-  doPrint(printHead('HÓA ĐƠN BÁN HÀNG',`<div>Từ ${dvn(from)} đến ${dvn(to)}</div><div>${modeName(c.hinhThuc).toUpperCase()}</div>`)
-  +custInfo(c.ten,c.sdt,c.diachi)+`
+  doPrint(()=>printHead('HÓA ĐƠN BÁN HÀNG',mau()==='khung'?`${modeName(c.hinhThuc).toUpperCase()} · Từ ${dvn(from)} đến ${dvn(to)}`:`<div>Từ ${dvn(from)} đến ${dvn(to)}</div><div>${modeName(c.hinhThuc).toUpperCase()}</div>`,{ten:c.ten,sdt:c.sdt,dc:c.diachi})
+  +`
   <table class="p-tbl"><thead><tr><th style="width:9%">Ngày</th><th style="width:6%">STT</th><th>Hàng hóa / Chi tiết</th><th style="width:9%">SL</th><th style="width:8%">ĐVT</th><th style="width:14%">Đơn giá</th><th style="width:17%">Thành tiền</th></tr></thead><tbody>
     ${rows}${emptyRows(stt,7)}
     <tr class="tot"><td colspan="6" style="text-align:right">Cộng tiền hàng</td><td class="num">${fmt(th)}</td></tr>
@@ -841,19 +941,21 @@ function printStatement(cid,from,to){
   </tbody></table>
   <div class="p-words">Bằng chữ: ${docSo(paid?conNo:tong)}</div>`);
 }
-function printBaoGia(mode){
-  let rows='',g=null;
-  DB.products.forEach(p=>{ if(p.nhom!==g){g=p.nhom; rows+=`<tr class="p-grp"><td colspan="3">${esc(g)}</td></tr>`;} rows+=`<tr><td>${esc(p.ten)}</td><td style="text-align:center">${esc(p.dvt)}</td><td class="num">${fmt(priceOf(p,mode))}</td></tr>`; });
-  doPrint(printHead('BẢNG BÁO GIÁ',`<div>${modeName(mode).toUpperCase()}</div><div>Ngày ${dvn(today())}</div>`)
+function printBaoGia(mode,cid){
+  const c=cid&&custById(cid); let rows='',g=null;
+  DB.products.forEach(p=>{ if(p.nhom!==g){g=p.nhom; rows+=`<tr class="p-grp"><td colspan="3">${esc(g)}</td></tr>`;} rows+=`<tr><td>${esc(p.ten)}</td><td style="text-align:center">${esc(p.dvt)}</td><td class="num">${fmt(priceFor(p,mode,c))}</td></tr>`; });
+  doPrint(()=>printHead('BẢNG BÁO GIÁ',mau()==='khung'?`${modeName(mode).toUpperCase()} · Ngày ${dvn(today())}`:`<div>${modeName(mode).toUpperCase()}</div><div>Ngày ${dvn(today())}</div>`,c?{ten:c.ten,sdt:c.sdt,dc:c.diachi}:null)
    +`<table class="p-tbl"><thead><tr><th>Tên hàng</th><th style="width:14%">ĐVT</th><th style="width:22%">Đơn giá</th></tr></thead><tbody>${rows}</tbody></table>`);
 }
 
 /* ================= DANH SÁCH TOA ================= */
-['#dsQ','#dsFrom','#dsTo','#dsMode','#dsTT'].forEach(s=>$(s).addEventListener('input',renderDS));
+['#dsQ','#dsFrom','#dsTo','#dsMode','#dsTT','#dsPay'].forEach(s=>$(s).addEventListener('input',renderDS));
+const invPay=i=>payState(invTotal(i),i.noTruoc,i.daTra);
 function renderDS(){
-  const q=norm($('#dsQ').value),f=$('#dsFrom').value,t=$('#dsTo').value,m=$('#dsMode').value,tt=$('#dsTT').value;
+  const q=norm($('#dsQ').value),f=$('#dsFrom').value,t=$('#dsTo').value,m=$('#dsMode').value,tt=$('#dsTT').value,pf=$('#dsPay').value;
   const list=DB.invoices.filter(i=>{
     if(f&&i.ngay<f) return false; if(t&&i.ngay>t) return false; if(m&&i.mode!==m) return false; if(tt&&i.trangThai!==tt) return false;
+    if(pf&&invPay(i).k!==pf) return false;
     if(q&&!norm([soToa(i.so),i.ten,i.sdt,i.diachi,i.items.map(x=>x.ten).join(' ')].join(' ')).includes(q)) return false;
     return true;
   }).sort((a,b)=>b.ngay.localeCompare(a.ngay)||b.so-a.so);
@@ -868,10 +970,11 @@ function renderDS(){
     <td><b>${soToa(i.so)}</b></td><td>${dvn(i.ngay)}</td>
     <td>${i.khachId?`<button class="linkbtn" data-cust="${i.khachId}">${esc(i.ten)}</button>`:(esc(i.ten)||'<span class="muted">Khách lẻ</span>')}<br><small class="muted">${esc(i.sdt||'')}</small></td>
     <td>${modeBadge(i.mode)}</td><td class="num"><b>${fmt(invTotal(i))}</b></td><td class="num">${fmt(i.daTra)}</td>
+    <td>${(ps=>`<span class="badge b-p${ps.k}" title="${esc(ps.t)}">${ps.k==='ok'?'Đã nhận đủ':ps.k==='thieu'?'Thiếu '+fmt(invTotal(i)-(+i.daTra||0)):'Chưa trả'}</span>`)(invPay(i))}</td>
     <td><button class="btn sm" data-tt="${i.id}"><span class="badge ${i.trangThai==='Đã giao'?'b-ok':'b-no'}">${esc(i.trangThai||'Chưa giao')}</span></button></td>
     <td class="btns" style="justify-content:flex-end"><button class="btn sm" data-print="${i.id}">In</button><button class="btn sm" data-edit="${i.id}">Sửa</button><button class="btn sm danger" data-del="${i.id}">Xóa</button></td></tr>`).join('')
-    +(list.length>500?`<tr><td colspan="8" class="empty">Đang hiện 500 / ${list.length} toa — hãy lọc theo ngày hoặc tìm kiếm</td></tr>`:'')
-    :`<tr><td colspan="8" class="empty">Chưa có toa nào</td></tr>`;
+    +(list.length>500?`<tr><td colspan="9" class="empty">Đang hiện 500 / ${list.length} toa — hãy lọc theo ngày hoặc tìm kiếm</td></tr>`:'')
+    :`<tr><td colspan="9" class="empty">Chưa có toa nào</td></tr>`;
 }
 $('#dsBody').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
@@ -927,7 +1030,7 @@ $('#kSave').onclick=()=>{
   const ten=$('#kTen').value.trim(); if(!ten){ toast('Nhập tên khách'); $('#kTen').focus(); return; }
   let c=kd?custById(kd):null;
   if(!c){ const dup=findCustomer(ten,$('#kSdt').value); if(dup&&!confirm(`Đã có khách "${dup.ten}". Vẫn tạo khách mới trùng tên?`)) return;
-    c={id:uid('c'),giaRieng:{}}; DB.customers.push(c); }
+    c={id:uid('c'),giaRieng:{}}; initCustPrices(c); DB.customers.push(c); }
   Object.assign(c,{ten,sdt:$('#kSdt').value.trim(),diachi:$('#kDc').value.trim(),hinhThuc:$('#kMode').value,noDau:parseNum($('#kNo').value),ghiChu:$('#kNote').value.trim()});
   DB.invoices.forEach(i=>{ if(i.khachId===c.id){ i.ten=c.ten; } });
   save(); toast('Đã lưu thông tin khách'); openCust(c.id);
@@ -1004,10 +1107,11 @@ $('#tcAdd').onclick=()=>{
   save(); $('#tcTien').value=$('#tcNote').value=''; renderKD(); toast('Đã ghi nhận '+fmt(v)+' đ');
 };
 // giá riêng
+$('#grOpen').onclick=()=>openCustPrices(kd);
 function renderGR(){
   const c=custById(kd),ids=Object.keys(c.giaRieng||{});
   $('#grBody').innerHTML=ids.length?ids.map(id=>{const p=DB.products.find(x=>x.id===id); if(!p) return '';
-    return `<tr><td>${esc(p.ten)} <small class="muted">${esc(p.dvt)}</small></td><td class="num muted">${fmt(priceOf(p,c.hinhThuc))}</td><td class="num"><b>${fmt(c.giaRieng[id])}</b></td><td><button class="del" data-gr="${id}">×</button></td></tr>`}).join('')
+    return `<tr><td>${esc(p.ten)} <small class="muted">${esc(p.dvt)}</small></td><td class="num muted">${fmt(priceOf(p,c.hinhThuc))}</td><td class="num"><b>${typeof c.giaRieng[id]==='object'?`xe ${fmt(priceFor(p,'xe',c))} · ghe ${fmt(priceFor(p,'ghe',c))}`:fmt(c.giaRieng[id])}</b></td><td><button class="del" data-gr="${id}">×</button></td></tr>`}).join('')
     :`<tr><td colspan="4" class="empty" style="padding:14px">Khách dùng giá chung</td></tr>`;
 }
 $('#grTen').addEventListener('change',()=>{ const p=prodByName($('#grTen').value),c=custById(kd); if(p){ $('#grTen').value=p.ten; $('#grGia').value=fmt(priceOf(p,c.hinhThuc)); $('#grGia').select(); } });
@@ -1018,7 +1122,7 @@ $('#grAdd').onclick=()=>{
 };
 $('#grBody').addEventListener('click',e=>{ const id=e.target.dataset.gr; if(id){ delete custById(kd).giaRieng[id]; save(); renderGR(); } });
 
-function openDlg(html,wide){ $('#dlg').classList.toggle('wide',!!wide); $('#dlgBody').innerHTML=html; $('#dlg').showModal(); }
+function openDlg(html,wide){ $('#dlg').className=wide?'wide':''; $('#dlgBody').innerHTML=html; $('#dlg').showModal(); }
 function closeDlg(){ $('#dlg').close(); }
 function dlgPay(id,after){
   const c=custById(id),b=custBalance(id);
@@ -1152,6 +1256,7 @@ function dlgImport(parsed){
     parsed.forEach((p,i)=>{ if(p.err) return; const d=p.d,mode=document.querySelector(`[data-imode="${i}"]`).value;
       const c={id:uid('c'),ten:d.ten,sdt:d.sdt,diachi:d.diachi,noDau:d.noDau,hinhThuc:mode,giaRieng:{},ghiChu:''};
       Object.entries(d.prices).forEach(([t,v])=>{ const pr=prodByName(t); if(pr&&+v!==priceOf(pr,mode)) c.giaRieng[pr.id]=+v; });
+      initCustPrices(c);
       DB.customers.push(c);
       const byDate={}; d.items.forEach(it=>{ const k=it.ngay||today(); (byDate[k]=byDate[k]||[]).push(it); });
       Object.keys(byDate).sort().forEach(ngay=>{
@@ -1170,15 +1275,38 @@ function dlgImport(parsed){
 }
 
 /* ================= BẢNG GIÁ ================= */
-['#giaQ','#giaNhom'].forEach(s=>$(s).addEventListener('input',renderGia));
+['#giaQ','#giaNhom','#giaKhach'].forEach(s=>$(s).addEventListener('input',renderGia));
 const groups=()=>[...new Set(DB.products.map(p=>p.nhom))];
+// tách bảng giá riêng: chép toàn bộ giá hiện tại (chung hoặc riêng đã có) thành bảng giá của riêng khách
+function splitPrices(c){ DB.products.forEach(p=>{ c.giaRieng[p.id]={x:priceFor(p,'xe',c),g:priceFor(p,'ghe',c)}; }); }
+function isSplit(c){ return DB.products.length>0&&DB.products.every(p=>c.giaRieng&&c.giaRieng[p.id]!=null); }
+function initCustPrices(c){ if(DB.shop.tachGia) splitPrices(c); }   // khách mới: tự có bảng giá riêng nếu đã bật
 function renderGia(){
+  const ks=$('#giaKhach'),kv=ks.value, custs=[...DB.customers].sort((a,b)=>a.ten.localeCompare(b.ten,'vi'));
+  ks.innerHTML=`<option value="">📋 Bảng giá chung</option>`+custs.map(c=>`<option value="${c.id}">👤 ${esc(c.ten)}${isSplit(c)?' (bảng riêng)':Object.keys(c.giaRieng||{}).length?' (có giá riêng)':''}</option>`).join('');
+  ks.value=custById(kv)?kv:'';
+  const c=custById(ks.value);
   const sel=$('#giaNhom'),cv=sel.value;
   sel.innerHTML='<option value="">Tất cả nhóm</option>'+groups().map(g=>`<option ${g===cv?'selected':''}>${esc(g)}</option>`).join('');
+  $('#giaAdd').classList.toggle('hide',!!c);
+  $('#giaNote').innerHTML=c
+    ?`Đang sửa <b>bảng giá riêng của ${esc(c.ten)}</b> — chỉ khách này bị đổi, khách khác và bảng giá chung giữ nguyên. Ô <b style="color:var(--warn)">viền cam</b> là giá riêng; ô mờ là đang theo giá chung.
+      <div class="btns" style="margin-top:8px"><button class="btn sm pri" id="giaSplit">📋 Tách riêng toàn bộ bảng giá cho khách này</button><button class="btn sm" id="giaUnsplit">↩ Bỏ giá riêng, dùng lại giá chung</button></div>`
+    :`Sửa giá trực tiếp trong ô — tự lưu khi rời khỏi ô. Toa đã lưu không bị đổi giá. Khách đã <b>tách bảng giá riêng</b> sẽ không bị ảnh hưởng khi sửa bảng giá chung.
+      <div class="btns" style="margin-top:8px"><button class="btn sm" id="giaSplitAll">📋 Tách bảng giá riêng cho tất cả khách</button>
+      <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="giaAuto" style="width:auto" ${DB.shop.tachGia?'checked':''}> Khách mới tự có bảng giá riêng</label></div>`;
   const q=norm($('#giaQ').value); let html='',g=null;
   DB.products.forEach(p=>{
     if(cv&&p.nhom!==cv) return; if(q&&!norm(p.ten).includes(q)) return;
     if(p.nhom!==g){ g=p.nhom; html+=`<tr class="grp"><td colspan="5">${esc(g)}</td></tr>`; }
+    if(c){
+      const st=m=>riengOf(c,p,m)!=null?'border-color:var(--warn);font-weight:700':'opacity:.55';
+      html+=`<tr data-id="${p.id}"><td>${esc(p.ten)}</td><td>${esc(p.dvt)}</td>
+        <td class="num"><input class="pricein" data-f="giaXe" value="${fmt(priceFor(p,'xe',c))}" style="${st('xe')}"></td>
+        <td class="num"><input class="pricein" data-f="giaGhe" value="${fmt(priceFor(p,'ghe',c))}" style="${st('ghe')}"></td>
+        <td class="num muted" style="font-size:12px">chung: ${fmt(p.giaXe)} / ${fmt(p.giaGhe)}</td></tr>`;
+      return;
+    }
     const diff=+p.giaXe!==+p.giaGhe;
     html+=`<tr data-id="${p.id}"><td>${esc(p.ten)}</td><td>${esc(p.dvt)}</td>
       <td class="num"><input class="pricein" data-f="giaXe" value="${fmt(p.giaXe)}"></td>
@@ -1189,14 +1317,30 @@ function renderGia(){
 }
 $('#giaBody').addEventListener('change',e=>{
   const inp=e.target.closest('.pricein'); if(!inp) return;
-  const p=DB.products.find(x=>x.id===inp.closest('tr').dataset.id); p[inp.dataset.f]=parseNum(inp.value); inp.value=fmt(p[inp.dataset.f]);
-  save(); fillProdList(); toast('Đã cập nhật giá '+p.ten);
+  const p=DB.products.find(x=>x.id===inp.closest('tr').dataset.id), val=parseNum(inp.value), c=custById($('#giaKhach').value);
+  if(c){ // chỉ đổi giá của khách này
+    const v=c.giaRieng[p.id], o=v==null?{}:typeof v==='object'?{...v}:{x:+v,g:+v};
+    o[inp.dataset.f==='giaXe'?'x':'g']=val; c.giaRieng[p.id]=o;
+    inp.value=fmt(val); inp.style.cssText='border-color:var(--warn);font-weight:700';
+    save(); toast(`Đã đổi giá ${p.ten} cho riêng ${c.ten}`); return;
+  }
+  p[inp.dataset.f]=val; inp.value=fmt(val);
+  save(); fillProdList(); toast('Đã cập nhật giá chung '+p.ten);
 });
+$('#giaNote').addEventListener('click',e=>{
+  const id=e.target.id, c=custById($('#giaKhach').value);
+  if(id==='giaSplit'&&c){ splitPrices(c); save(); renderGia(); toast('Đã tách bảng giá riêng cho '+c.ten); }
+  if(id==='giaUnsplit'&&c&&confirm(`Xóa toàn bộ giá riêng của ${c.ten}? Khách sẽ dùng lại bảng giá chung.`)){ c.giaRieng={}; save(); renderGia(); }
+  if(id==='giaSplitAll'&&DB.customers.length&&confirm(`Tách bảng giá riêng cho ${DB.customers.length} khách?\nMỗi khách nhận một bản sao bảng giá hiện tại (giữ giá riêng đã có). Sau đó sửa giá của khách nào chỉ ảnh hưởng khách đó, sửa bảng giá chung không đổi giá các khách này.`)){
+    DB.customers.forEach(splitPrices); DB.shop.tachGia=true; save(); renderGia(); toast('Đã tách bảng giá riêng cho tất cả khách'); }
+});
+$('#giaNote').addEventListener('change',e=>{ if(e.target.id==='giaAuto'){ DB.shop.tachGia=e.target.checked; save(); } });
 $('#giaBody').addEventListener('focusin',e=>{ if(e.target.classList.contains('pricein')) e.target.select(); });
 $('#giaBody').addEventListener('click',e=>{ const b=e.target.closest('[data-ped]'); if(b) dlgProd(b.dataset.ped); });
 $('#giaAdd').onclick=()=>dlgProd(null);
-$('#giaPrintXe').onclick=()=>printBaoGia('xe');
-$('#giaPrintGhe').onclick=()=>printBaoGia('ghe');
+$('#giaPrintXe').onclick=()=>printBaoGia('xe',$('#giaKhach').value);
+$('#giaPrintGhe').onclick=()=>printBaoGia('ghe',$('#giaKhach').value);
+function openCustPrices(cid){ showTab('gia'); $('#giaKhach').value=cid; renderGia(); }
 function dlgProd(id){
   const p=id?DB.products.find(x=>x.id===id):{nhom:$('#giaNhom').value||groups()[0]||'',ten:'',dvt:'',giaXe:0,giaGhe:0};
   openDlg(`<h3>${id?'Sửa mặt hàng':'Thêm mặt hàng'}</h3><div class="row">
@@ -1208,6 +1352,7 @@ function dlgProd(id){
     const ten=$('#gTen').value.trim(); if(!ten){toast('Nhập tên hàng');return;}
     if(DB.products.find(x=>norm(x.ten)===norm(ten)&&x.id!==id)){toast('Tên hàng đã có trong bảng giá');return;}
     const o=id?p:{id:uid('p')}; o.nhom=$('#gNhom').value.trim()||'Khác'; o.ten=ten; o.dvt=$('#gDvt').value.trim(); o.giaXe=parseNum($('#gXe').value); o.giaGhe=parseNum($('#gGhe').value);
+    if(!id&&DB.shop.tachGia) DB.customers.forEach(c=>{ if(c.giaRieng) c.giaRieng[o.id]={x:o.giaXe,g:o.giaGhe}; });
     if(!id){ let k=-1; DB.products.forEach((x,i)=>{if(x.nhom===o.nhom)k=i;}); if(k<0) DB.products.push(o); else DB.products.splice(k+1,0,o); }
     save(); fillProdList(); closeDlg(); renderGia(); toast('Đã lưu');
   };
@@ -1216,8 +1361,8 @@ function dlgProd(id){
 
 /* ================= CÀI ĐẶT ================= */
 function renderCD(){
-  $('#cTen').value=DB.shop.ten; $('#cStores').value=(DB.shop.stores||[]).map(s=>s.dc+(s.sdt?' | '+s.sdt:'')).join('\n');
-  $('#cTheme').value=document.documentElement.dataset.theme; $('#cPaper').value=paper();
+  $('#cTen').value=DB.shop.ten||''; $('#cTen2').value=DB.shop.ten2||''; $('#cStores').value=(DB.shop.stores||[]).map(s=>s.dc+(s.sdt?' | '+s.sdt:'')).join('\n');
+  $('#cTheme').value=document.documentElement.dataset.theme; $('#cPaper').value=paper(); $('#cMau').value=mau(); fillInCH();
   $('#bkLast').textContent=(DB.lastBackup?'Lần tải file sao lưu gần nhất: '+new Date(DB.lastBackup).toLocaleString('vi-VN'):'Chưa tải file sao lưu lần nào.')
     +(window.native?' · Bản cài đặt tự sao lưu mỗi ngày vào thư mục Documents/Ghi toa Chi Thanh/Sao luu (giữ 60 bản gần nhất).':'');
   $('#bkFolder').classList.toggle('hide',!window.native);
@@ -1225,7 +1370,20 @@ function renderCD(){
 }
 $('#cSave').onclick=()=>{
   const stores=$('#cStores').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const [dc,...r]=l.split('|');return {dc:dc.trim(),sdt:r.join('|').trim()};});
-  DB.shop={...DB.shop,ten:$('#cTen').value.trim(),stores,paper:$('#cPaper').value}; $('#qPaper').value=paper(); save(); setBrand(); toast('Đã lưu thông tin cửa hàng');
+  DB.shop={...DB.shop,ten:$('#cTen').value.trim(),ten2:$('#cTen2').value.trim(),stores,paper:$('#cPaper').value,mau:$('#cMau').value,inCH:$('#cInCH').value};
+  if(DB.shop.inCH!=='all'&&!stores[+DB.shop.inCH]) DB.shop.inCH='all';
+  $('#qPaper').value=paper(); save(); setBrand(); fillInCH(); toast('Đã lưu thông tin cửa hàng');
+};
+function fillInCH(){
+  const st=DB.shop.stores||[], k=(DB.shop.inCH===undefined||!st[+DB.shop.inCH])?'all':String(DB.shop.inCH);
+  $('#cInCH').innerHTML=`<option value="all">Tất cả ${st.length} cửa hàng</option>`+st.map((s,i)=>`<option value="${i}">Chỉ ${esc(s.dc)}</option>`).join('');
+  $('#cInCH').value=k;
+}
+// xem thử mẫu toa bằng 1 toa mẫu (không lưu)
+$('#cPreview').onclick=()=>{
+  $('#cSave').click();
+  printToa({so:DB.nextSo,ngay:today(),mode:'xe',ten:'Anh Ba',sdt:'0901 234 567',diachi:'Ấp 2 - Phong Thạnh Tây',noTruoc:1245000,daTra:0,ghiChu:'',
+    items:DB.products.slice(0,4).map((p,i)=>({ten:p.ten,dvt:p.dvt,sl:[40,2.5,10,3.6][i],gia:priceOf(p,'xe')}))});
 };
 function download(name,content,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
 $('#bkExport').onclick=()=>{ DB.lastBackup=Date.now(); save(); download(`saoluu-chithanh-${today()}.json`,JSON.stringify(DB,null,1),'application/json'); renderCD(); };
@@ -1245,7 +1403,8 @@ $('#xlToa').onclick=()=>{ const rows=[['Số toa','Ngày','Khách','SĐT','Đị
   download(`toa-${today()}.csv`,csv(rows),'text/csv'); };
 $('#xlKh').onclick=()=>{ const rows=[['Khách','SĐT','Địa chỉ','Hình thức','Còn nợ']]; DB.customers.forEach(c=>rows.push([c.ten,c.sdt,c.diachi,modeName(c.hinhThuc),custBalance(c.id)])); download(`congno-${today()}.csv`,csv(rows),'text/csv'); };
 $('#xlGia').onclick=()=>{ const rows=[['Nhóm','Tên hàng','ĐVT','Giá giao xe','Giá giao ghe']]; DB.products.forEach(p=>rows.push([p.nhom,p.ten,p.dvt,p.giaXe,p.giaGhe])); download(`banggia-${today()}.csv`,csv(rows),'text/csv'); };
-function setBrand(){ $('#brandName').innerHTML=esc((DB.shop.ten||'').replace(/^VẬT LIỆU XÂY DỰNG/i,'VLXD'))+'<small>Phần mềm ghi toa</small>'; }
+function shopName(){ return ((DB.shop.ten||'')+' '+(DB.shop.ten2||'')).trim(); }
+function setBrand(){ $('#brandName').innerHTML=esc(shopName().replace(/^(CỬA HÀNG )?VẬT LIỆU XÂY DỰNG/i,'VLXD'))+'<small>Phần mềm ghi toa</small>'; }
 
 /* ================= TRỢ LÝ AI ================= */
 const AI_DEF={gemini:'gemini-2.5-flash',groq:'llama-3.3-70b-versatile',openai:'gpt-4.1-mini'};
@@ -1511,7 +1670,7 @@ function aiContext(){
   const from=addDays(today(),-120);
   const inv=DB.invoices.filter(i=>i.ngay>=from).sort((a,b)=>a.ngay.localeCompare(b.ngay)).slice(-400)
     .map(i=>`${i.ngay}|toa ${i.so}|${i.ten||'khách lẻ'}|${i.mode}|${invTotal(i)}|${i.trangThai}|`+i.items.map(it=>`${it.ten} x${it.sl}`).join('; '));
-  return `Hôm nay: ${today()}. Cửa hàng: ${DB.shop.ten}. Tiền tệ VNĐ.
+  return `Hôm nay: ${today()}. Cửa hàng: ${shopName()}. Tiền tệ VNĐ.
 BẢNG GIÁ (tên|ĐVT|giá giao xe|giá giao ghe):
 ${DB.products.map(p=>`${p.ten}|${p.dvt}|${p.giaXe}|${p.giaGhe}`).join('\n')}
 KHÁCH HÀNG (tên|SĐT|địa chỉ|hình thức|còn nợ):
