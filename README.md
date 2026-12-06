@@ -1,6 +1,6 @@
 # Ghi Toa — VLXD Chí Thành
 
-Phần mềm ghi toa (hóa đơn bán hàng) cho cửa hàng vật liệu xây dựng Chí Thành. Chạy trên **Windows** và **macOS (chip Intel)**, không cần Internet (trừ phần Trợ lý AI).
+Phần mềm ghi toa (hóa đơn bán hàng) cho cửa hàng vật liệu xây dựng Chí Thành. Chạy trên **Windows**, **macOS (chip Intel)** và **điện thoại / iPad** (bản web cài lên màn hình chính), không cần Internet (trừ phần Trợ lý AI).
 
 ## ⬇️ Tải về
 
@@ -11,12 +11,14 @@ Phần mềm ghi toa (hóa đơn bán hàng) cho cửa hàng vật liệu xây d
 | Windows 10 / 11 | `…-Windows-Setup.exe` |
 | macOS (Intel) | `…-macOS-Intel.dmg` |
 | Không muốn cài (chạy bằng trình duyệt) | `…-BanChayNgay-KhongCanCai.zip` |
+| 📱 iPhone, iPad, Android | Mở **https://nhuyng2701.github.io/ghi-toa-chi-thanh/** → Chia sẻ → *Thêm vào MH chính* (Android: ⋮ → *Cài đặt ứng dụng*) |
 
 Hướng dẫn cài chi tiết có ngay trên trang tải.
 
 ## Chức năng
 
 - **Ghi toa** theo 2 hình thức **Giao xe / Giao ghe**, mỗi hình thức một bảng giá; tự điền ĐVT, đơn giá, công nợ toa trước, đọc tổng tiền bằng chữ; in toa khổ A4 (chữ to, kín trang) hoặc A5 — chọn ngay cạnh nút In có địa chỉ cả 3 cửa hàng.
+- **Trang chính hiện tên từng khách**: bấm vào tên mở màn hình riêng của khách, chia **Giao xe / Giao ghe**, theo dõi (1) đồ đã kêu chưa giao, (2) đồ đã giao, (3) toa đã in / chưa in, (4) toa chưa trả tiền.
 - **Hồ sơ khách hàng**: nhập trước thông tin, nợ toa trước, hình thức giao thường dùng.
 - **Bảng giá riêng cho từng khách**: tách riêng cả bảng giá (giao xe + giao ghe) cho mỗi khách — sửa giá của khách này không ảnh hưởng khách khác hay bảng giá chung.
 - **Tình trạng thanh toán**: nút "Trả đủ toa này" / "Trả hết nợ", tự báo *Đã nhận đủ tiền* hoặc *Trả thiếu …đ*, lọc toa trả thiếu trong danh sách.
