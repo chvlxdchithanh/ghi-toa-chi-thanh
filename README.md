@@ -18,6 +18,7 @@ Hướng dẫn cài chi tiết có ngay trên trang tải.
 ## Chức năng
 
 - **Ghi toa** theo 2 hình thức **Giao xe / Giao ghe**, mỗi hình thức một bảng giá; tự điền ĐVT, đơn giá, công nợ toa trước, đọc tổng tiền bằng chữ; in toa khổ A4 (chữ to, kín trang) hoặc A5 — chọn ngay cạnh nút In có địa chỉ cả 3 cửa hàng.
+- **☁️ Tài khoản — dùng chung dữ liệu nhiều máy**: đăng nhập cùng một tài khoản trên máy tính, điện thoại, iPad thì tất cả dùng chung dữ liệu, sửa ở máy này máy kia thấy ngay; mất mạng vẫn dùng, có mạng tự gửi (Firebase).
 - **Trang chính hiện tên từng khách**: bấm vào tên mở màn hình riêng của khách, chia **Giao xe / Giao ghe**, theo dõi (1) đồ đã kêu chưa giao, (2) đồ đã giao, (3) toa đã in / chưa in, (4) toa chưa trả tiền.
 - **Hồ sơ khách hàng**: nhập trước thông tin, nợ toa trước, hình thức giao thường dùng.
 - **Bảng giá riêng cho từng khách**: tách riêng cả bảng giá (giao xe + giao ghe) cho mỗi khách — sửa giá của khách này không ảnh hưởng khách khác hay bảng giá chung.
