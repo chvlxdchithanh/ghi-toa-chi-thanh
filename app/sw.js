@@ -1,6 +1,6 @@
 // Bộ nhớ đệm để bản web (PWA) mở được cả khi mất mạng.
 // Đổi VERSION mỗi lần phát hành để điện thoại tải bản mới.
-const VERSION = 'ghitoa-1.3.0';
+const VERSION = 'ghitoa-1.4.0';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -17,7 +17,13 @@ self.addEventListener('activate', e => {
 // Ảnh / biểu tượng: dùng bản đã lưu trước. Không đụng tới yêu cầu gửi ra ngoài (AI…).
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  if (req.method !== 'GET') return;
+  // thư viện Firebase (đăng nhập / đồng bộ): lưu lại để mất mạng vẫn mở được
+  if (req.url.startsWith('https://www.gstatic.com/firebasejs/')) {
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return r; })));
+    return;
+  }
+  if (new URL(req.url).origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req)
       .then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); return r; })

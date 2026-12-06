@@ -248,6 +248,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       <button data-tab="gia">💲 Bảng giá</button>
       <button data-tab="cd">⚙️ Cài đặt</button>
     </nav>
+    <button class="iconbtn hide" id="syncChip" title="Tài khoản &amp; đồng bộ">☁️</button>
     <button class="iconbtn" id="aiBtn" title="Trợ lý AI">🤖 Trợ lý AI</button>
     <button class="iconbtn" id="themeBtn" title="Đổi giao diện sáng / tối">🌙</button>
   </div>
@@ -473,6 +474,10 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
           <div><button class="btn pri" id="cSave">Lưu thông tin</button></div>
         </div>
       </div>
+      <div class="card" id="acctCard">
+        <h2>☁️ Tài khoản — dùng chung dữ liệu nhiều máy</h2>
+        <div id="acctBody"></div>
+      </div>
       <div class="card">
         <h2>📱 Dùng trên điện thoại / iPad</h2>
         <p class="note" style="margin-top:-4px">Mở địa chỉ <b><a href="https://nhuyng2701.github.io/ghi-toa-chi-thanh/" target="_blank" rel="noopener">nhuyng2701.github.io/ghi-toa-chi-thanh</a></b> trên điện thoại rồi cài lên màn hình chính:</p>
@@ -593,10 +598,10 @@ function migrate(d){
 }
 let bkTimer;
 function save(){
-  localStorage.setItem(KEY, JSON.stringify(DB));
+  localStorage.setItem(KEY, JSON.stringify(DB)); schedulePush();   // tự gửi lên tài khoản nếu đã đăng nhập
   if(window.native?.backup){ clearTimeout(bkTimer); bkTimer=setTimeout(()=>window.native.backup(JSON.stringify(DB)).catch(()=>{}),4000); }
 }
-function uid(p){ DB.seq++; return p+DB.seq+'_'+Date.now().toString(36); }
+function uid(p){ DB.seq++; return p+DB.seq+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
 
 /* ================= TIỆN ÍCH ================= */
 const $=s=>document.querySelector(s);
@@ -1518,7 +1523,7 @@ function renderCD(){
   $('#bkLast').textContent=(DB.lastBackup?'Lần tải file sao lưu gần nhất: '+new Date(DB.lastBackup).toLocaleString('vi-VN'):'Chưa tải file sao lưu lần nào.')
     +(window.native?' · Bản cài đặt tự sao lưu mỗi ngày vào thư mục Documents/Ghi toa Chi Thanh/Sao luu (giữ 60 bản gần nhất).':'');
   $('#bkFolder').classList.toggle('hide',!window.native);
-  loadAICfgToForm();
+  loadAICfgToForm(); renderAcct();
 }
 $('#cSave').onclick=()=>{
   const stores=$('#cStores').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const [dc,...r]=l.split('|');return {dc:dc.trim(),sdt:r.join('|').trim()};});
@@ -1847,8 +1852,186 @@ $('#aiSend').onclick=()=>ask($('#aiQ').value.trim());
 $('#aiQ').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); ask($('#aiQ').value.trim()); } });
 $('#aiChips').addEventListener('click',e=>{ if(e.target.classList.contains('chip')) ask(e.target.textContent); });
 
+/* ================= TÀI KHOẢN & ĐỒNG BỘ NHIỀU MÁY (Firebase) =================
+   Mỗi khách / toa / phiếu thu / mặt hàng là 1 bản ghi riêng trong users/{uid}/... ; chỉ gửi bản ghi đã đổi.
+   Máy vẫn lưu đầy đủ dữ liệu trên máy (localStorage) nên mất mạng vẫn dùng bình thường, có mạng lại tự gửi. */
+const FIREBASE_CONFIG = null;   // ← cấu hình Firebase của cửa hàng (dán vào đây)
+const FB_VER='10.12.2', COLS=['products','customers','invoices','payments'];
+var SYNC={fb:null,inited:false,user:null,state:'off',unsub:[],synced:{},ready:false,pushing:false,again:false,last:0,err:''};
+const sjs=o=>JSON.stringify(o===undefined?null:o);
+function shash(s){ let h1=0xdeadbeef,h2=0x41c6ce57; for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); h1=Math.imul(h1^c,2654435761); h2=Math.imul(h2^c,1597334677); }
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909); h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (h2>>>0).toString(36)+(h1>>>0).toString(36); }
+function metaOf(d){ const m={}; for(const k in d){ if(!COLS.includes(k)&&k!=='lastBackup') m[k]=d[k]; } return m; }
+function saveSynced(){ if(SYNC.user) localStorage.setItem('chithanh_sync_'+SYNC.user.uid,sjs(SYNC.synced)); }
+function setSync(s,e){
+  SYNC.state=s; if(s==='ok') SYNC.last=Date.now(); SYNC.err=e?(e.code||e.message||String(e)):'';
+  const chip=$('#syncChip'); if(!chip) return;
+  chip.classList.toggle('hide',!FIREBASE_CONFIG);
+  chip.textContent={out:'☁️ Đăng nhập',busy:'☁️ Đang đồng bộ…',ok:'☁️ Đã đồng bộ',offline:'☁️ Mất mạng',err:'☁️ Lỗi đồng bộ',off:'☁️'}[s]||'☁️';
+  chip.style.color=s==='err'||s==='offline'?'var(--warn)':s==='ok'?'var(--ghe)':'';
+  chip.title=s==='offline'?'Đang mất mạng: dữ liệu vẫn lưu trên máy, có mạng sẽ tự gửi lên':s==='err'?'Lỗi: '+SYNC.err:'Tài khoản & đồng bộ';
+  if(!$('#tab-cd').classList.contains('hide')) renderAcct();
+}
+async function fbLoad(){
+  if(SYNC.fb) return SYNC.fb;
+  const base=`https://www.gstatic.com/firebasejs/${FB_VER}/`;
+  const [app,auth,fs]=await Promise.all(['firebase-app','firebase-auth','firebase-firestore'].map(n=>import(base+n+'.js')));
+  const a=app.initializeApp(FIREBASE_CONFIG);
+  let db; try{ db=fs.initializeFirestore(a,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})}); }catch(e){ db=fs.getFirestore(a); }
+  const au=auth.getAuth(a); try{ await auth.setPersistence(au,auth.browserLocalPersistence); }catch(e){}
+  SYNC.fb={app,auth,fs,a,db,au}; return SYNC.fb;
+}
+async function fbInit(){
+  if(!FIREBASE_CONFIG||SYNC.inited){ renderAcct(); return; }
+  try{ await fbLoad(); }catch(e){ setSync('offline'); addEventListener('online',fbInit,{once:true}); return; }
+  SYNC.inited=true;
+  SYNC.fb.auth.onAuthStateChanged(SYNC.fb.au,async u=>{ stopSync(); SYNC.user=u; if(u) await firstSync(); else setSync('out'); renderAcct(); });
+}
+function stopSync(){ SYNC.unsub.forEach(f=>{ try{f();}catch(e){} }); SYNC.unsub=[]; SYNC.ready=false; clearTimeout(SYNC.pushT); }
+const docRef=k=>SYNC.fb.fs.doc(SYNC.fb.db,'users',SYNC.user.uid,...k.split('/'));
+// lần đầu máy này đăng nhập tài khoản: chọn dùng dữ liệu tài khoản hay gộp
+async function firstSync(){
+  const {fs,db}=SYNC.fb, uid=SYNC.user.uid, ALL=[...COLS,'meta'];
+  setSync('busy');
+  SYNC.synced=JSON.parse(localStorage.getItem('chithanh_sync_'+uid)||'{}');
+  if(localStorage.getItem('chithanh_sync_uid')!==uid){
+    let snaps; try{ snaps=await Promise.all(ALL.map(c=>fs.getDocs(fs.collection(db,'users',uid,c)))); }catch(e){ setSync('err',e); return; }
+    const cloud={}; let n=0; ALL.forEach((c,i)=>{ cloud[c]=snaps[i].docs.map(d=>({k:c+'/'+d.id,j:d.data().j})); n+=snaps[i].size; });
+    const localHas=DB.invoices.length||DB.customers.length||DB.payments.length;
+    let mode='upload';
+    if(n>0) mode=localHas?await askMerge(cloud):'cloud';
+    if(mode==='cancel'){ await SYNC.fb.auth.signOut(SYNC.fb.au); return; }
+    SYNC.synced={};
+    if(mode!=='upload'){
+      localStorage.setItem(KEY+'_truoc_dang_nhap',sjs(DB));   // giữ bản sao dữ liệu cũ của máy này
+      const nd={...DB}; COLS.forEach(c=>nd[c]=[]);
+      const m=cloud.meta.find(x=>x.k==='meta/shop'); if(m) Object.assign(nd,JSON.parse(m.j));
+      COLS.forEach(c=>cloud[c].forEach(x=>nd[c].push(JSON.parse(x.j))));
+      ALL.forEach(c=>cloud[c].forEach(x=>SYNC.synced[x.k]=shash(x.j)));
+      if(mode==='merge') COLS.forEach(c=>DB[c].forEach(r=>{ if(!nd[c].some(x=>x.id===r.id)) nd[c].push(r); }));
+      if(!nd.products.length) nd.products=DB.products;
+      nd.nextSo=Math.max(+nd.nextSo||1,mode==='merge'?+DB.nextSo||1:1); nd.seq=Math.max(+nd.seq||0,+DB.seq||0);
+      DB=migrate(nd); localStorage.setItem(KEY,sjs(DB)); fillProdList(); setBrand(); newToa(); remoteRefresh();
+    }
+    localStorage.setItem('chithanh_sync_uid',uid); saveSynced();
+  }
+  SYNC.ready=true; startListeners(); cloudPush();
+}
+function askMerge(cloud){
+  return new Promise(res=>{
+    const cnt=c=>cloud[c].length;
+    openDlg(`<h3>☁️ Tài khoản này đã có dữ liệu</h3>
+      <p>Trên tài khoản: <b>${cnt('customers')} khách, ${cnt('invoices')} toa</b>. Trên máy này: <b>${DB.customers.length} khách, ${DB.invoices.length} toa</b>.</p>
+      <p class="note">Dữ liệu cũ của máy này luôn được giữ một bản sao trên máy, không bị mất.</p>
+      <div class="row">
+        <button class="btn pri" data-m="cloud" style="padding:12px">☁️ Dùng dữ liệu của tài khoản (khuyên dùng cho máy mới)</button>
+        <button class="btn" data-m="merge" style="padding:12px">🔀 Gộp: thêm dữ liệu máy này vào tài khoản</button>
+        <button class="btn" data-m="cancel">Hủy, đăng xuất</button></div>`);
+    let done=false; const fin=m=>{ if(done) return; done=true; closeDlg(); res(m); };
+    $('#dlgBody').onclick=e=>{ const b=e.target.closest('[data-m]'); if(b){ $('#dlgBody').onclick=null; fin(b.dataset.m); } };
+    $('#dlg').addEventListener('close',()=>fin('cancel'),{once:true});
+  });
+}
+// gửi những bản ghi đã đổi (và xóa bản ghi đã xóa) lên tài khoản
+function schedulePush(){ if(!SYNC||!SYNC.ready) return; clearTimeout(SYNC.pushT); SYNC.pushT=setTimeout(cloudPush,700); }
+async function cloudPush(){
+  if(!SYNC.ready) return; if(SYNC.pushing){ SYNC.again=true; return; }
+  const {fs,db}=SYNC.fb, cur={}, ops=[];
+  COLS.forEach(c=>DB[c].forEach(r=>cur[c+'/'+r.id]=sjs(r))); cur['meta/shop']=sjs(metaOf(DB));
+  for(const k in cur){ const h=shash(cur[k]); if(SYNC.synced[k]!==h) ops.push({k,h,j:cur[k]}); }
+  for(const k in SYNC.synced) if(!(k in cur)) ops.push({k,del:true});
+  if(!ops.length){ setSync(navigator.onLine?'ok':'offline'); return; }
+  SYNC.pushing=true; setSync(navigator.onLine?'busy':'offline');
+  try{
+    for(let i=0;i<ops.length;i+=400){
+      const part=ops.slice(i,i+400), b=fs.writeBatch(db);
+      part.forEach(o=>o.del?b.delete(docRef(o.k)):b.set(docRef(o.k),{j:o.j,t:Date.now()}));
+      await b.commit();
+      part.forEach(o=>{ if(o.del) delete SYNC.synced[o.k]; else SYNC.synced[o.k]=o.h; }); saveSynced();
+    }
+    setSync('ok');
+  }catch(e){ setSync(navigator.onLine?'err':'offline',e); }
+  SYNC.pushing=false; if(SYNC.again){ SYNC.again=false; schedulePush(); }
+}
+// nhận thay đổi từ máy khác
+function startListeners(){
+  const {fs,db}=SYNC.fb, uid=SYNC.user.uid;
+  [...COLS,'meta'].forEach(col=>SYNC.unsub.push(fs.onSnapshot(fs.collection(db,'users',uid,col),snap=>{
+    let changed=false;
+    snap.docChanges().forEach(ch=>{
+      if(ch.doc.metadata.hasPendingWrites) return;
+      const k=col+'/'+ch.doc.id, prev=SYNC.synced[k];
+      const localJ=col==='meta'?sjs(metaOf(DB)):(r=>r?sjs(r):null)(DB[col].find(r=>r.id===ch.doc.id));
+      const localDirty=localJ!==null&&prev!==undefined&&shash(localJ)!==prev;   // máy này đang sửa dở bản ghi này
+      if(ch.type==='removed'){ delete SYNC.synced[k]; if(col!=='meta'&&!localDirty&&localJ!==null){ DB[col]=DB[col].filter(r=>r.id!==ch.doc.id); changed=true; } return; }
+      const j=ch.doc.data().j, h=shash(j);
+      if(prev===h) return;
+      SYNC.synced[k]=h;
+      if(localDirty||localJ===j) return;   // bản trên máy mới hơn → sẽ được gửi lên
+      const v=JSON.parse(j);
+      if(col==='meta'){ const nx=Math.max(+DB.nextSo||1,+v.nextSo||1), sq=Math.max(+DB.seq||0,+v.seq||0); Object.assign(DB,v); DB.nextSo=nx; DB.seq=sq; }
+      else{ const i=DB[col].findIndex(r=>r.id===v.id); if(i>=0) DB[col][i]=v; else DB[col].push(v); }
+      changed=true;
+    });
+    saveSynced();
+    if(changed){ localStorage.setItem(KEY,sjs(DB)); remoteRefresh(); }
+    if(!SYNC.pushing) setSync('ok');
+    schedulePush();
+  },e=>setSync('err',e))));
+}
+function remoteRefresh(){
+  clearTimeout(SYNC.rT);
+  SYNC.rT=setTimeout(()=>{
+    fillProdList(); setBrand();
+    const t=document.querySelector('#nav button.on')?.dataset.tab;
+    if(t==='home') renderHome(); else if(t==='ds') renderDS();
+    else if(t==='kh'){ if($('#khDetail').classList.contains('hide')) renderKH(); else if(kd&&custById(kd)) renderKD(); }
+    else if(t==='gia'&&!document.activeElement?.classList.contains('pricein')) renderGia();
+  },300);
+}
+addEventListener('online',()=>{ if(SYNC.ready) cloudPush(); });
+addEventListener('offline',()=>{ if(SYNC.ready) setSync('offline'); });
+// giao diện tài khoản (trong Cài đặt)
+const AUTH_ERR={'auth/invalid-credential':'Sai email hoặc mật khẩu','auth/wrong-password':'Sai mật khẩu','auth/user-not-found':'Chưa có tài khoản với email này',
+  'auth/email-already-in-use':'Email này đã có tài khoản — hãy bấm Đăng nhập','auth/weak-password':'Mật khẩu cần ít nhất 6 ký tự','auth/invalid-email':'Email không hợp lệ',
+  'auth/network-request-failed':'Không có mạng','auth/too-many-requests':'Thử sai nhiều lần, đợi vài phút rồi thử lại','auth/missing-password':'Nhập mật khẩu'};
+const authMsg=e=>AUTH_ERR[e?.code]||('Lỗi: '+(e?.code||e?.message||e));
+function renderAcct(){
+  const box=$('#acctBody'); if(!box) return;
+  if(!FIREBASE_CONFIG){ box.innerHTML=`<p class="note">Chưa kết nối máy chủ đồng bộ. Hiện mỗi máy lưu dữ liệu riêng.</p>`; return; }
+  if(!SYNC.fb){ box.innerHTML=`<p class="note">Đang kết nối… (cần có mạng lần đầu)</p>`; return; }
+  const u=SYNC.user;
+  if(!u){ box.innerHTML=`<p class="note" style="margin-top:-4px">Đăng nhập cùng một tài khoản trên máy tính, điện thoại, iPad… thì <b>tất cả dùng chung một dữ liệu</b>, sửa ở máy này máy kia thấy ngay. Mất mạng vẫn ghi toa bình thường, có mạng tự gửi lên.</p>
+    <div class="row"><div class="row r2"><div><label>Email</label><input id="acEmail" type="email" autocomplete="username" placeholder="vd: chithanh@gmail.com"></div>
+      <div><label>Mật khẩu</label><input id="acPass" type="password" autocomplete="current-password"></div></div>
+      <div class="hide" id="acPass2Box"><label>Nhập lại mật khẩu (tạo tài khoản mới)</label><input id="acPass2" type="password" autocomplete="new-password"></div>
+      <div class="btns"><button class="btn pri" id="acLogin">🔐 Đăng nhập</button><button class="btn" id="acNew">➕ Tạo tài khoản mới</button><button class="btn" id="acForgot" style="margin-left:auto">Quên mật khẩu</button></div>
+      <div id="acMsg" class="note"></div></div>`; return; }
+  box.innerHTML=`<p>Đang dùng tài khoản: <b>${esc(u.email)}</b></p>
+    <p class="note">Tình trạng: <b>${{busy:'đang đồng bộ…',ok:'đã đồng bộ',offline:'mất mạng — dữ liệu vẫn lưu trên máy, có mạng sẽ tự gửi',err:'lỗi đồng bộ ('+esc(SYNC.err)+')'}[SYNC.state]||SYNC.state}</b>${SYNC.last?' · lần cuối '+new Date(SYNC.last).toLocaleTimeString('vi-VN'):''}</p>
+    <div class="btns"><button class="btn" id="acNow">🔄 Đồng bộ ngay</button><button class="btn danger" id="acOut" style="margin-left:auto">Đăng xuất</button></div>`;
+}
+$('#tab-cd').addEventListener('click',async e=>{
+  const id=e.target.id; if(!['acLogin','acNew','acForgot','acNow','acOut'].includes(id)) return;
+  const {auth,au}=SYNC.fb, msg=t=>{ const m=$('#acMsg'); if(m) m.textContent=t; };
+  const email=$('#acEmail')?.value.trim(), pass=$('#acPass')?.value;
+  try{
+    if(id==='acLogin'){ msg('Đang đăng nhập…'); await auth.signInWithEmailAndPassword(au,email,pass); toast('Đã đăng nhập'); }
+    if(id==='acNew'){ if(!email||!pass){ msg('Nhập email và mật khẩu (ít nhất 6 ký tự)'); return; }
+      if($('#acPass2Box').classList.contains('hide')){ $('#acPass2Box').classList.remove('hide'); $('#acPass2').focus(); msg('Nhập lại mật khẩu rồi bấm Tạo tài khoản mới lần nữa'); return; }
+      if($('#acPass2').value!==pass){ msg('Hai lần nhập mật khẩu không khớp'); return; }
+      msg('Đang tạo tài khoản…'); await auth.createUserWithEmailAndPassword(au,email,pass); toast('Đã tạo tài khoản và đăng nhập'); }
+    if(id==='acForgot'){ if(!email){ msg('Nhập email trước'); return; } await auth.sendPasswordResetEmail(au,email); msg('Đã gửi thư đặt lại mật khẩu tới '+email); }
+    if(id==='acNow'){ SYNC.synced={...SYNC.synced}; cloudPush(); toast('Đang đồng bộ…'); }
+    if(id==='acOut'&&confirm('Đăng xuất tài khoản trên máy này? Dữ liệu vẫn còn trên máy và trên tài khoản.')){ await auth.signOut(au); toast('Đã đăng xuất'); }
+  }catch(err){ msg(authMsg(err)); }
+});
+$('#syncChip').onclick=()=>{ showTab('cd'); setTimeout(()=>$('#acctCard').scrollIntoView({behavior:'smooth'}),50); };
+
 /* ================= KHỞI ĐỘNG ================= */
 setTheme(document.documentElement.dataset.theme); setBrand(); fillProdList(); newToa(); save(); showTab('home');
+setSync(FIREBASE_CONFIG?'out':'off'); fbInit();
 // bản web (PWA): cài lên màn hình chính điện thoại, mở được cả khi mất mạng
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!window.native) navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.native?.version) window.native.version().then(v=>$('#verInfo').textContent='Phiên bản '+v+' (bản cài đặt)');
