@@ -542,7 +542,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.6.4</p>
+        <p class="note" id="verInfo">Phiên bản 1.6.5</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -576,15 +576,17 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 </aside>
 
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<dialog id="ask" style="width:min(440px,92vw)"><div class="dlg"><p id="askMsg" style="white-space:pre-line;margin:0 0 14px;font-size:15px"></p><div class="btns"><button class="btn" id="askNo">Hủy</button><button class="btn pri" id="askYes">Đồng ý</button></div></div></dialog>
 <div class="toast" id="toast"></div>
 <div id="printArea"></div>
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.6.4';
+const APP_VERSION='1.6.5';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.6.5","d":"2026-12-07","items":["Khách hàng: thêm giá riêng hoặc ghi hàng ở Lưu đồ với hàng chưa có — app tự thêm hàng đó vào bảng giá (nhóm Khác)","Sửa lỗi bấm xóa (×) xong thì không gõ được gì nữa: hộp hỏi Xóa / Đồng ý giờ là hộp của app, không dùng hộp của Windows"]},
   {"v":"1.6.4","d":"2026-12-07","items":["Nhập Excel: bỏ qua dòng tổng (tổng thu / chi, tổng tiền hàng), chỉ lấy các dòng được ghi — không còn trừ tiền 2 lần"]},
   {"v":"1.6.3","d":"2026-12-07","items":["Gõ / dán / nói đơn hàng: điền luôn tên khách, kể cả khách mới (VD \"chị Hai lấy 20 ký sắt 6\"); bấm Lưu toa là có khách mới trong danh sách"]},
   {"v":"1.6.2","d":"2026-12-07","items":["Bản cài máy tính: sửa lỗi gõ / dán đơn hàng xong thì không gõ được hàng mới và không dán được đơn tiếp","Ô gõ / dán đơn tự trống sau khi điền, sẵn cho đơn tiếp theo","AI không tách được mặt hàng thì tự dùng bộ đọc trong máy"]},
@@ -643,6 +645,17 @@ if(window.native?.refocus) ['confirm','alert','prompt'].forEach(fn=>{
   window[fn]=(...a)=>{ const el=document.activeElement,r=orig(...a); window.native.refocus();
     setTimeout(()=>{ if(el&&el!==document.body&&el.isConnected) el.focus(); },60); return r; };
 });
+/* Hộp hỏi / báo của app — thay confirm()/alert() của trình duyệt. Hộp của Windows làm cửa sổ (bản cài và app
+   cài từ Edge/Chrome) mất bàn phím: bấm xóa xong không gõ được gì nữa. */
+function hoi(msg,yes='Đồng ý',danger,only){ return new Promise(ok=>{
+  const d=$('#ask'),el=document.activeElement; $('#askMsg').textContent=msg; $('#askNo').classList.toggle('hide',!!only);
+  $('#askYes').textContent=yes; $('#askYes').className='btn '+(danger?'danger':'pri');
+  let done=false; const fin=v=>{ if(done) return; done=true; if(d.open) d.close(); ok(v);
+    setTimeout(()=>{ if(el&&el!==document.body&&el.isConnected) el.focus(); },30); };
+  $('#askYes').onclick=()=>fin(true); $('#askNo').onclick=()=>fin(false); d.onclose=()=>fin(false);
+  d.showModal(); $('#askYes').focus();
+}); }
+function say(msg){ return hoi(msg,'OK',0,1); }
 const fmt=n=>(Math.round(+n||0)).toLocaleString('vi-VN');
 const fmtQ=n=>(+n||0).toLocaleString('vi-VN',{maximumFractionDigits:3});
 function parseNum(s){
@@ -732,6 +745,14 @@ $('#cTheme').onchange=e=>setTheme(e.target.value);
 
 /* ================= GIÁ & CÔNG NỢ ================= */
 const prodByName=n=>DB.products.find(p=>norm(p.ten)===norm(n));
+// hàng chưa có thì thêm vào bảng giá (nhóm "Khác"), giá xe = giá ghe = giá vừa nhập
+function ensureProd(ten,dvt,gia){
+  ten=String(ten||'').trim(); let p=prodByName(ten); if(p||!ten) return p;
+  p={id:uid('p'),nhom:'Khác',ten,dvt:String(dvt||'').trim(),giaXe:+gia||0,giaGhe:+gia||0};
+  if(DB.shop.tachGia) DB.customers.forEach(c=>{ if(c.giaRieng) c.giaRieng[p.id]={x:p.giaXe,g:p.giaGhe}; });
+  let k=-1; DB.products.forEach((x,i)=>{ if(x.nhom===p.nhom) k=i; }); if(k<0) DB.products.push(p); else DB.products.splice(k+1,0,p);
+  p.moi=1; fillProdList(); return p;
+}
 const priceOf=(p,m)=>m==='ghe'?(+p.giaGhe||0):(+p.giaXe||0);
 const custById=id=>DB.customers.find(c=>c.id===id);
 // giá riêng của khách: giaRieng[id] = số (dùng cho cả xe & ghe, bản cũ) hoặc {x:giá xe, g:giá ghe}
@@ -965,10 +986,10 @@ function updateDebt(){
   }
   recalc();
 }
-function saveToa(){
+async function saveToa(){
   const items=itemsClean();
   if(!items.length){ toast('Chưa có hàng hóa nào trong toa'); return null; }
-  if(items.some(it=>!it.sl)&&!confirm('Có dòng hàng chưa nhập số lượng. Vẫn lưu?')) return null;
+  if(items.some(it=>!it.sl)&&!await hoi('Có dòng hàng chưa nhập số lượng. Vẫn lưu?','Vẫn lưu')) return null;
   const ten=$('#fTen').value.trim(),sdt=$('#fSdt').value.trim(),dc=$('#fDiaChi').value.trim();
   let khachId=null;
   if(ten){
@@ -977,7 +998,7 @@ function saveToa(){
     else{ c.ten=ten; if(sdt) c.sdt=sdt; if(dc) c.diachi=dc; }
     khachId=c.id;
     const calc=custBalance(c.id,cur.id),nt=parseNum($('#fNoTruoc').value);
-    if(cur.noTruocManual&&nt!==calc&&confirm(`Công nợ toa trước bạn nhập (${fmt(nt)}) khác công nợ đang ghi nhận (${fmt(calc)}).\nCập nhật nợ cũ của khách theo số bạn nhập?`)) c.noDau=(+c.noDau||0)+(nt-calc);
+    if(cur.noTruocManual&&nt!==calc&&await hoi(`Công nợ toa trước bạn nhập (${fmt(nt)}) khác công nợ đang ghi nhận (${fmt(calc)}).\nCập nhật nợ cũ của khách theo số bạn nhập?`,'Cập nhật')) c.noDau=(+c.noDau||0)+(nt-calc);
   }
   const inv={id:cur.id||uid('t'),so:cur.so||DB.nextSo++,ngay:$('#fNgay').value||today(),mode:cur.mode,
     khachId,ten,sdt,diachi:dc,items,noTruoc:parseNum($('#fNoTruoc').value),daTra:parseNum($('#fDaTra').value),
@@ -992,7 +1013,7 @@ $('#btnSave').onclick=saveToa;
 // xem trước toa đang ghi (chưa lưu)
 $('#btnPreview').onclick=()=>{ const items=itemsClean(); if(!items.length){ toast('Chưa có hàng hóa nào trong toa'); return; }  printToa({so:cur.so||DB.nextSo,ngay:$('#fNgay').value||today(),mode:cur.mode,ten:$('#fTen').value.trim(),sdt:$('#fSdt').value.trim(),diachi:$('#fDiaChi').value.trim(),    items,noTruoc:parseNum($('#fNoTruoc').value),daTra:parseNum($('#fDaTra').value),ghiChu:$('#fGhiChu').value.trim()}); };
 $('#qPaper').value=paper(); $('#qPaper').onchange=e=>setPaper(e.target.value);
-$('#btnSavePrint').onclick=()=>{ const inv=saveToa(); if(inv) printToa(inv); };
+$('#btnSavePrint').onclick=async()=>{ const inv=await saveToa(); if(inv) printToa(inv); };
 $('#btnNew').onclick=()=>{ newToa(); $('#fTen').focus(); };
 function editToa(id){
   const inv=DB.invoices.find(x=>x.id===id); if(!inv) return;
@@ -1235,14 +1256,14 @@ function renderDS(){
     +(list.length>500?`<tr><td colspan="9" class="empty">Đang hiện 500 / ${list.length} toa — hãy lọc theo ngày hoặc tìm kiếm</td></tr>`:'')
     :`<tr><td colspan="9" class="empty">Chưa có toa nào</td></tr>`;
 }
-$('#dsBody').addEventListener('click',e=>{
+$('#dsBody').addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.cust){ showTab('kh'); openCust(b.dataset.cust); }
   if(b.dataset.print) printToa(DB.invoices.find(x=>x.id===b.dataset.print));
   if(b.dataset.edit) editToa(b.dataset.edit);
   if(b.dataset.tt){ const i=DB.invoices.find(x=>x.id===b.dataset.tt); i.trangThai=i.trangThai==='Đã giao'?'Chưa giao':'Đã giao'; save(); renderDS(); }
   if(b.dataset.del){ const i=DB.invoices.find(x=>x.id===b.dataset.del);
-    if(confirm(`Xóa toa số ${soToa(i.so)} của ${i.ten||'khách lẻ'}? Không thể hoàn tác.`)){ DB.invoices=DB.invoices.filter(x=>x.id!==i.id); save(); renderDS(); if(cur.id===i.id) newToa(); toast('Đã xóa toa'); } }
+    if(await hoi(`Xóa toa số ${soToa(i.so)} của ${i.ten||'khách lẻ'}? Không thể hoàn tác.`,'Xóa',1)){ DB.invoices=DB.invoices.filter(x=>x.id!==i.id); save(); renderDS(); if(cur.id===i.id) newToa(); toast('Đã xóa toa'); } }
 });
 
 /* ================= THEO DÕI: chưa giao / đã giao / đã in / chưa trả ================= */
@@ -1364,18 +1385,18 @@ function openCust(id){
 }
 $('#kdBack').onclick=()=>{ if(kdFrom==='home'){ kdFrom=null; showTab('home'); return; } $('#khDetail').classList.add('hide'); $('#khList').classList.remove('hide'); renderKH(); };
 $('#kNo').addEventListener('change',e=>e.target.value=fmt(parseNum(e.target.value)));
-$('#kSave').onclick=()=>{
+$('#kSave').onclick=async()=>{
   const ten=$('#kTen').value.trim(); if(!ten){ toast('Nhập tên khách'); $('#kTen').focus(); return; }
   let c=kd?custById(kd):null;
-  if(!c){ const dup=findCustomer(ten,$('#kSdt').value); if(dup&&!confirm(`Đã có khách "${dup.ten}". Vẫn tạo khách mới trùng tên?`)) return;
+  if(!c){ const dup=findCustomer(ten,$('#kSdt').value); if(dup&&!await hoi(`Đã có khách "${dup.ten}". Vẫn tạo khách mới trùng tên?`,'Vẫn tạo')) return;
     c={id:uid('c'),giaRieng:{}}; initCustPrices(c); DB.customers.push(c); }
   Object.assign(c,{ten,sdt:$('#kSdt').value.trim(),diachi:$('#kDc').value.trim(),hinhThuc:$('#kMode').value,noDau:parseNum($('#kNo').value),ghiChu:$('#kNote').value.trim()});
   DB.invoices.forEach(i=>{ if(i.khachId===c.id){ i.ten=c.ten; } });
   save(); toast('Đã lưu thông tin khách'); openCust(c.id);
 };
-$('#kDel').onclick=()=>{
+$('#kDel').onclick=async()=>{
   const c=custById(kd),n=DB.invoices.filter(i=>i.khachId===kd).length;
-  if(!confirm(`Xóa khách "${c.ten}"${n?` cùng ${n} toa và các phiếu thu`:''}? Không thể hoàn tác.`)) return;
+  if(!await hoi(`Xóa khách "${c.ten}"${n?` cùng ${n} toa và các phiếu thu`:''}? Không thể hoàn tác.`,'Xóa',1)) return;
   DB.invoices=DB.invoices.filter(i=>i.khachId!==kd); DB.payments=DB.payments.filter(p=>p.khachId!==kd); DB.customers=DB.customers.filter(x=>x.id!==kd);
   save(); toast('Đã xóa khách'); $('#kdBack').click();
 };
@@ -1416,11 +1437,11 @@ function renderKD(){
   renderGR(); renderTrack();
   const w=$('#lgBody').closest('.tablewrap'); w.scrollTop=w.scrollHeight;
 }
-$('#lgBody').addEventListener('click',e=>{
+$('#lgBody').addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b) return;
-  if(b.dataset.pdel&&confirm('Xóa phiếu thu này?')){ DB.payments=DB.payments.filter(p=>p.id!==b.dataset.pdel); save(); renderKD(); }
+  if(b.dataset.pdel&&await hoi('Xóa phiếu thu này?','Xóa',1)){ DB.payments=DB.payments.filter(p=>p.id!==b.dataset.pdel); save(); renderKD(); }
   if(b.dataset.ldel){ const [iid,k]=b.dataset.ldel.split('|'),inv=DB.invoices.find(i=>i.id===iid),it=inv.items[+k];
-    if(!confirm(`Xóa dòng "${it.ten}" (${fmtQ(it.sl)} ${it.dvt}) ngày ${dvn(inv.ngay)}?`)) return;
+    if(!await hoi(`Xóa dòng "${it.ten}" (${fmtQ(it.sl)} ${it.dvt}) ngày ${dvn(inv.ngay)}?`,'Xóa',1)) return;
     inv.items.splice(+k,1); if(!inv.items.length) DB.invoices=DB.invoices.filter(i=>i.id!==iid); save(); renderKD(); }
 });
 // ghi nhanh hàng vào lưu đồ
@@ -1428,16 +1449,18 @@ $('#lgTen').addEventListener('change',()=>{
   const p=prodByName($('#lgTen').value),c=custById(kd); if(!p) return;
   $('#lgTen').value=p.ten; $('#lgDvt').value=p.dvt; $('#lgGia').value=fmt(priceFor(p,c.hinhThuc,c)); $('#lgSl').focus();
 });
+$('#grGia').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('#grAdd').click(); } });
 ['#lgGia','#tcTien','#grGia'].forEach(s=>$(s).addEventListener('change',e=>e.target.value=fmt(parseNum(e.target.value))));
 ['#lgSl','#lgGia','#lgDvt'].forEach(s=>$(s).addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('#lgAdd').click(); } }));
 $('#lgAdd').onclick=()=>{
   const c=custById(kd),ten=$('#lgTen').value.trim(),sl=parseNum($('#lgSl').value),ngay=$('#lgNgay').value||today();
   if(!ten){ toast('Chọn hàng hóa'); $('#lgTen').focus(); return; } if(!sl){ toast('Nhập số lượng'); $('#lgSl').focus(); return; }
-  const p=prodByName(ten),gia=parseNum($('#lgGia').value)||(p?priceFor(p,c.hinhThuc,c):0);
+  const p0=prodByName(ten),gia=parseNum($('#lgGia').value)||(p0?priceFor(p0,c.hinhThuc,c):0);
+  const p=p0||ensureProd(ten,$('#lgDvt').value,gia),moi=p&&p.moi; if(p) delete p.moi;
   let inv=DB.invoices.filter(i=>i.khachId===kd&&i.ngay===ngay&&i.mode===c.hinhThuc).sort((a,b)=>b.so-a.so)[0];
   if(!inv){ inv={id:uid('t'),so:DB.nextSo++,ngay,mode:c.hinhThuc,khachId:kd,ten:c.ten,sdt:c.sdt,diachi:c.diachi,items:[],noTruoc:custBalance(kd,null,addDays(ngay,1)),daTra:0,trangThai:'Đã giao',ghiChu:'',updated:Date.now()}; DB.invoices.push(inv); }
   inv.items.push({ten:p?p.ten:ten,sl,dvt:$('#lgDvt').value.trim()||(p?p.dvt:''),gia,auto:!!p&&gia===priceFor(p,c.hinhThuc,c)});
-  save(); ['#lgTen','#lgSl','#lgDvt','#lgGia'].forEach(s=>$(s).value=''); renderKD(); $('#lgTen').focus(); toast('Đã ghi '+(p?p.ten:ten));
+  save(); ['#lgTen','#lgSl','#lgDvt','#lgGia'].forEach(s=>$(s).value=''); renderKD(); $('#lgTen').focus(); toast('Đã ghi '+(p?p.ten:ten)+(moi?' — đã thêm vào bảng giá (nhóm Khác)':''),moi?4500:undefined);
 };
 $('#tcAdd').onclick=()=>{
   const v=parseNum($('#tcTien').value); if(!v){ toast('Nhập số tiền'); $('#tcTien').focus(); return; }
@@ -1454,8 +1477,9 @@ function renderGR(){
 }
 $('#grTen').addEventListener('change',()=>{ const p=prodByName($('#grTen').value),c=custById(kd); if(p){ $('#grTen').value=p.ten; $('#grGia').value=fmt(priceOf(p,c.hinhThuc)); $('#grGia').select(); } });
 $('#grAdd').onclick=()=>{
-  const p=prodByName($('#grTen').value); if(!p){ toast('Chọn hàng có trong bảng giá'); return; }
-  const v=parseNum($('#grGia').value); if(!v){ toast('Nhập giá riêng'); return; }
+  const ten=$('#grTen').value.trim(); if(!ten){ toast('Gõ tên hàng'); $('#grTen').focus(); return; }
+  const v=parseNum($('#grGia').value); if(!v){ toast('Nhập giá riêng'); $('#grGia').focus(); return; }
+  const p=prodByName(ten)||ensureProd(ten,'',v),moi=p.moi; delete p.moi; if(moi) toast('Đã thêm '+p.ten+' vào bảng giá (nhóm Khác)',4500);
   custById(kd).giaRieng[p.id]=v; save(); $('#grTen').value=$('#grGia').value=''; renderGR(); toast('Đã đặt giá riêng '+p.ten);
 };
 $('#grBody').addEventListener('click',e=>{ const id=e.target.dataset.gr; if(id){ delete custById(kd).giaRieng[id]; save(); renderGR(); } });
@@ -1711,11 +1735,11 @@ $('#giaBody').addEventListener('change',e=>{
   p[inp.dataset.f]=val; inp.value=fmt(val);
   save(); fillProdList(); toast('Đã cập nhật giá chung '+p.ten);
 });
-$('#giaNote').addEventListener('click',e=>{
+$('#giaNote').addEventListener('click',async e=>{
   const id=e.target.id, c=custById($('#giaKhach').value);
   if(id==='giaSplit'&&c){ splitPrices(c); save(); renderGia(); toast('Đã tách bảng giá riêng cho '+c.ten); }
-  if(id==='giaUnsplit'&&c&&confirm(`Xóa toàn bộ giá riêng của ${c.ten}? Khách sẽ dùng lại bảng giá chung.`)){ c.giaRieng={}; save(); renderGia(); }
-  if(id==='giaSplitAll'&&DB.customers.length&&confirm(`Tách bảng giá riêng cho ${DB.customers.length} khách?\nMỗi khách nhận một bản sao bảng giá hiện tại (giữ giá riêng đã có). Sau đó sửa giá của khách nào chỉ ảnh hưởng khách đó, sửa bảng giá chung không đổi giá các khách này.`)){
+  if(id==='giaUnsplit'&&c&&await hoi(`Xóa toàn bộ giá riêng của ${c.ten}? Khách sẽ dùng lại bảng giá chung.`,'Xóa',1)){ c.giaRieng={}; save(); renderGia(); }
+  if(id==='giaSplitAll'&&DB.customers.length&&await hoi(`Tách bảng giá riêng cho ${DB.customers.length} khách?\nMỗi khách nhận một bản sao bảng giá hiện tại (giữ giá riêng đã có). Sau đó sửa giá của khách nào chỉ ảnh hưởng khách đó, sửa bảng giá chung không đổi giá các khách này.`,'Tách giá')){
     DB.customers.forEach(splitPrices); DB.shop.tachGia=true; save(); renderGia(); toast('Đã tách bảng giá riêng cho tất cả khách'); }
 });
 $('#giaNote').addEventListener('change',e=>{ if(e.target.id==='giaAuto'){ DB.shop.tachGia=e.target.checked; save(); } });
@@ -1740,7 +1764,7 @@ function dlgProd(id){
     if(!id){ let k=-1; DB.products.forEach((x,i)=>{if(x.nhom===o.nhom)k=i;}); if(k<0) DB.products.push(o); else DB.products.splice(k+1,0,o); }
     save(); fillProdList(); closeDlg(); renderGia(); toast('Đã lưu');
   };
-  if(id) $('#gDel').onclick=()=>{ if(confirm('Xóa '+p.ten+' khỏi bảng giá? (Toa cũ không bị ảnh hưởng)')){ DB.products=DB.products.filter(x=>x.id!==id); DB.customers.forEach(c=>delete c.giaRieng[id]); save(); fillProdList(); closeDlg(); renderGia(); } };
+  if(id) $('#gDel').onclick=async()=>{ if(await hoi('Xóa '+p.ten+' khỏi bảng giá? (Toa cũ không bị ảnh hưởng)','Xóa',1)){ DB.products=DB.products.filter(x=>x.id!==id); DB.customers.forEach(c=>delete c.giaRieng[id]); save(); fillProdList(); closeDlg(); renderGia(); } };
 }
 
 /* ================= CÀI ĐẶT ================= */
@@ -1775,10 +1799,10 @@ $('#bkFolder').onclick=()=>window.native?.openBackupFolder();
 $('#bkImport').onclick=()=>$('#bkFile').click();
 $('#bkFile').onchange=e=>{
   const f=e.target.files[0]; if(!f) return; const r=new FileReader();
-  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.products||!d.invoices) throw 0;
-      if(!confirm(`Khôi phục sẽ THAY THẾ toàn bộ dữ liệu hiện tại bằng file "${f.name}" (${d.invoices.length} toa, ${d.customers.length} khách). Tiếp tục?`)) return;
+  r.onload=async()=>{ try{ const d=JSON.parse(r.result); if(!d.products||!d.invoices) throw 0;
+      if(!await hoi(`Khôi phục sẽ THAY THẾ toàn bộ dữ liệu hiện tại bằng file "${f.name}" (${d.invoices.length} toa, ${d.customers.length} khách). Tiếp tục?`,'Khôi phục',1)) return;
       DB=migrate(d); save(); fillProdList(); setBrand(); newToa(); renderCD(); toast('Đã khôi phục dữ liệu');
-    }catch(err){ alert('File không hợp lệ'); } e.target.value=''; };
+    }catch(err){ say('File không hợp lệ'); } e.target.value=''; };
   r.readAsText(f);
 };
 function csv(rows){ return '﻿'+rows.map(r=>r.map(v=>{v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n'); }
@@ -2367,7 +2391,7 @@ $('#tab-cd').addEventListener('click',async e=>{
       msg('Đang tạo tài khoản…'); await auth.createUserWithEmailAndPassword(au,email,pass); toast('Đã tạo tài khoản và đăng nhập'); }
     if(id==='acForgot'){ if(!email){ msg('Nhập email trước'); return; } await auth.sendPasswordResetEmail(au,email); msg('Đã gửi thư đặt lại mật khẩu tới '+email); }
     if(id==='acNow'){ SYNC.synced={...SYNC.synced}; cloudPush(); toast('Đang đồng bộ…'); }
-    if(id==='acOut'&&confirm('Đăng xuất tài khoản trên máy này? Dữ liệu vẫn còn trên máy và trên tài khoản.')){ await auth.signOut(au); toast('Đã đăng xuất'); }
+    if(id==='acOut'&&await hoi('Đăng xuất tài khoản trên máy này? Dữ liệu vẫn còn trên máy và trên tài khoản.','Đăng xuất')){ await auth.signOut(au); toast('Đã đăng xuất'); }
   }catch(err){ msg(authMsg(err)); }
 });
 $('#syncChip').onclick=()=>{ showTab('cd'); setTimeout(()=>$('#acctCard').scrollIntoView({behavior:'smooth'}),50); };
@@ -2447,10 +2471,10 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
     const b=Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
     const d=JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
     if(!d.products||!d.invoices||!d.customers) throw 0;
-    if((DB.invoices.length||DB.customers.length)&&!confirm(`Nhận dữ liệu từ địa chỉ cũ (${d.customers.length} khách, ${d.invoices.length} toa)?\nDữ liệu đang có ở đây (${DB.customers.length} khách, ${DB.invoices.length} toa) sẽ bị THAY THẾ.`)) return;
+    if((DB.invoices.length||DB.customers.length)&&!await hoi(`Nhận dữ liệu từ địa chỉ cũ (${d.customers.length} khách, ${d.invoices.length} toa)?\nDữ liệu đang có ở đây (${DB.customers.length} khách, ${DB.invoices.length} toa) sẽ bị THAY THẾ.`,'Nhận dữ liệu',1)) return;
     DB=migrate(d); save(); fillProdList(); setBrand(); newToa(); renderCD(); refreshViews();
     toast(`✅ Đã chuyển ${d.customers.length} khách, ${d.invoices.length} toa sang địa chỉ mới`,6000);
-  }catch(e){ alert('Không đọc được dữ liệu chuyển sang. Hãy vào địa chỉ cũ, tải file sao lưu rồi Khôi phục ở đây.'); }
+  }catch(e){ say('Không đọc được dữ liệu chuyển sang. Hãy vào địa chỉ cũ, tải file sao lưu rồi Khôi phục ở đây.'); }
 })();
 if(window.native?.version) window.native.version().then(v=>$('#verInfo').textContent='Phiên bản '+v+' (bản cài đặt)');
 if(DB.invoices.length&&!window.native&&(!DB.lastBackup||Date.now()-DB.lastBackup>7*864e5)) setTimeout(()=>toast('Nhắc nhở: hãy vào Cài đặt → Tải file sao lưu',4000),1500);
