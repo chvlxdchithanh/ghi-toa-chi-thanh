@@ -8,4 +8,5 @@ contextBridge.exposeInMainWorld('native', {
   backup: (json) => ipcRenderer.invoke('backup:write', json),
   openBackupFolder: () => ipcRenderer.invoke('backup:open'),
   version: () => ipcRenderer.invoke('app:version'),
+  refocus: () => ipcRenderer.send('win:refocus'),
 });

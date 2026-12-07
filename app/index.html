@@ -542,7 +542,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.6.1</p>
+        <p class="note" id="verInfo">Phiên bản 1.6.2</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -581,10 +581,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.6.1';
+const APP_VERSION='1.6.2';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.6.2","d":"2026-12-07","items":["Bản cài máy tính: sửa lỗi gõ / dán đơn hàng xong thì không gõ được hàng mới và không dán được đơn tiếp","Ô gõ / dán đơn tự trống sau khi điền, sẵn cho đơn tiếp theo","AI không tách được mặt hàng thì tự dùng bộ đọc trong máy"]},
   {"v":"1.6.1","d":"2026-12-07","items":["Chuyển sang địa chỉ mới chvlxdchithanh.github.io/ghi-toa-chi-thanh (dữ liệu chuyển theo được)","Sửa lỗi không gõ được tên hàng / số lượng sau khi AI điền toa","Điện thoại / web luôn mở đúng bản mới nhất, không còn phải tắt mở nhiều lần"]},
   {"v":"1.6.0","d":"2026-12-07","items":["Tự báo khi có bản mới: máy tính có nút tải bản cài mới, điện thoại / web bấm Cập nhật là xong","Cài đặt → Phiên bản: nút Kiểm tra bản mới và Có gì mới"]},
   {"v":"1.5.1","d":"2026-12-07","items":["Sửa bảng Danh sách toa bị lệch cột, đứt đường kẻ"]},
@@ -633,6 +634,13 @@ function uid(p){ DB.seq++; return p+DB.seq+'_'+Date.now().toString(36)+Math.rand
 
 /* ================= TIỆN ÍCH ================= */
 const $=s=>document.querySelector(s);
+// Bản cài máy tính: sau hộp thoại confirm/alert/prompt của Windows, ô nhập không gõ được nữa (lỗi của Electron).
+// Gọi xong hộp thoại thì xin cửa sổ lấy lại bàn phím, rồi trả con trỏ về ô đang gõ dở.
+if(window.native?.refocus) ['confirm','alert','prompt'].forEach(fn=>{
+  const orig=window[fn].bind(window);
+  window[fn]=(...a)=>{ const el=document.activeElement,r=orig(...a); window.native.refocus();
+    setTimeout(()=>{ if(el&&el!==document.body&&el.isConnected) el.focus(); },60); return r; };
+});
 const fmt=n=>(Math.round(+n||0)).toLocaleString('vi-VN');
 const fmtQ=n=>(+n||0).toLocaleString('vi-VN',{maximumFractionDigits:3});
 function parseNum(s){
@@ -1957,9 +1965,17 @@ function parseOrderLocal(text){
   if(unk.length) res.canhBao='Không nhận ra: '+unk.join(', ')+' — sửa lại tên hàng trong toa.';
   return res;
 }
-function applyOrder(j,src){
+// hỏi bằng hộp thoại của app (không dùng confirm của Windows — làm ô nhập mất bàn phím trên bản cài)
+function askNewToa(){ return new Promise(ok=>{
+  openDlg(`<h3>Điền đơn hàng vào đâu?</h3><p>Toa đang mở đã có hàng.</p>
+    <div class="btns"><button class="btn" id="anAdd">➕ Thêm vào toa đang mở</button><button class="btn pri" id="anNew">📝 Bắt đầu toa mới</button></div>`);
+  let done=false; const fin=v=>{ if(done) return; done=true; closeDlg(); ok(v); };
+  $('#anNew').onclick=()=>fin(true); $('#anAdd').onclick=()=>fin(false);
+  $('#dlg').addEventListener('close',()=>fin(false),{once:true});
+}); }
+async function applyOrder(j,src){
   showTab('toa');
-  if(cur.id||itemsClean().length){ if(confirm('Bắt đầu toa mới cho đơn này? (Bấm Cancel để thêm vào toa đang mở)')) newToa(); }
+  if(cur.id||itemsClean().length){ if(await askNewToa()) newToa(); }
   if(j.khach&&j.khach.ten){ const c=findCustomer(j.khach.ten,j.khach.sdt)||DB.customers.find(c=>norm(c.ten)===norm(j.khach.ten));
     if(c) pickCust(c.id); else { $('#fTen').value=j.khach.ten; $('#fSdt').value=j.khach.sdt||''; $('#fDiaChi').value=j.khach.diachi||''; updateDebt(); } }
   if(j.hinhThuc==='xe'||j.hinhThuc==='ghe') setMode(j.hinhThuc);
@@ -1969,6 +1985,7 @@ function applyOrder(j,src){
     added.push(`${p?'✓':'⚠'} ${p?p.ten:it.ten}: ${fmtQ(sl)} ${p?p.dvt:''}${p?'':' (không có trong bảng giá — sửa tên hoặc nhập giá tay)'}`); });
   if(j.ghiChu) $('#fGhiChu').value=j.ghiChu;
   renderItems(); recalc();
+  if(added.length){ $('#aiToaText').value=''; $('#aiToaText').placeholder='Đã điền vào toa. Dán / nói đơn tiếp theo ở đây…'; }   // ô trống sẵn cho đơn tiếp theo
   $('#aiToaOut').innerHTML=`<div class="msg a">${esc(src)}\nĐã điền ${added.length} dòng vào toa${j.hinhThuc?' ('+modeName(j.hinhThuc).toLowerCase()+')':''}${j.khach?' cho '+esc(j.khach.ten):''}:\n${esc(added.join('\n'))||'(không nhận ra mặt hàng nào)'}${j.canhBao?'\n\n⚠ '+esc(j.canhBao):''}\n\nKiểm tra lại rồi bấm Lưu toa.</div>`;
 }
 async function fillFromText(){
@@ -1990,11 +2007,12 @@ ${DB.customers.slice(0,400).map(c=>c.ten+' | '+(c.sdt||'')).join('\n')||'(chưa 
   try{
     let t=await callAI([{role:'system',content:sys},{role:'user',content:text}],{json:true});
     t=t.replace(/^```(json)?|```$/gm,'').trim();
-    applyOrder(JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)),`🤖 AI ${AI_NAME[aiCfg().prov]} đã đọc đơn.`);
+    const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)),loc=parseOrderLocal(text);
+    if(!(j.items||[]).length&&loc.items.length) await applyOrder({...loc,khach:j.khach||loc.khach,hinhThuc:j.hinhThuc||loc.hinhThuc},`🤖 AI ${AI_NAME[aiCfg().prov]} không tách được mặt hàng — đã dùng bộ đọc trong máy.`);
+    else await applyOrder(j,`🤖 AI ${AI_NAME[aiCfg().prov]} đã đọc đơn.`);
   }catch(e){
-    applyOrder(parseOrderLocal(text),'📋 AI lỗi ('+e.message.slice(0,120)+') — đã dùng bộ đọc trong máy.');
-  }
-  btn.disabled=false;
+    await applyOrder(parseOrderLocal(text),'📋 AI lỗi ('+e.message.slice(0,120)+') — đã dùng bộ đọc trong máy.');
+  }finally{ btn.disabled=false; }
 }
 $('#aiToaGo').onclick=fillFromText;
 

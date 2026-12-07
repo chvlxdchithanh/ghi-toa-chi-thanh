@@ -114,6 +114,12 @@ ipcMain.handle('backup:write', async (_e, json) => {
 });
 ipcMain.handle('backup:open', () => { fs.mkdirSync(backupDir(), { recursive: true }); return shell.openPath(backupDir()); });
 ipcMain.handle('app:version', () => app.getVersion());
+// Lỗi của Electron trên Windows: sau hộp thoại confirm()/alert() các ô nhập không nhận bàn phím nữa.
+// Trang gọi lệnh này ngay sau mỗi hộp thoại để trả lại bàn phím cho cửa sổ.
+ipcMain.on('win:refocus', () => {
+  if (!win || win.isDestroyed()) return;
+  win.blur(); win.focus(); win.webContents.focus();
+});
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
