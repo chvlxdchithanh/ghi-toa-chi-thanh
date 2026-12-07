@@ -406,6 +406,10 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
             <div><label>Hình thức giao thường dùng</label><select id="kMode"><option value="xe">Giao xe</option><option value="ghe">Giao ghe</option></select></div>
             <div><label>Nợ toa trước (nợ cũ ban đầu)</label><input id="kNo" class="num" value="0"></div>
           </div>
+          <div class="row r2">
+            <div><label>Tiền cọc</label><input id="kCoc" class="num" value="0" inputmode="numeric"></div>
+            <div><label>Ngày cọc</label><input type="date" id="kCocNgay"></div>
+          </div>
           <div><label>Ghi chú</label><input id="kNote" placeholder="VD: công trình nhà ông Tư, giao buổi sáng…"></div>
           <div class="btns"><button class="btn pri" id="kSave">💾 Lưu thông tin</button><button class="btn danger hide" id="kDel" style="margin-left:auto">Xóa khách</button></div>
         </div>
@@ -542,7 +546,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.6.5</p>
+        <p class="note" id="verInfo">Phiên bản 1.6.6</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -582,10 +586,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.6.5';
+const APP_VERSION='1.6.6';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.6.6","d":"2026-12-07","items":["Thông tin khách hàng: thêm ô Tiền cọc và Ngày cọc — tiền cọc tự trừ vào công nợ và hiện trong lưu đồ","Lưu đồ: mỗi lần thu tiền / chi lại đều hiện ngày"]},
   {"v":"1.6.5","d":"2026-12-07","items":["Khách hàng: thêm giá riêng hoặc ghi hàng ở Lưu đồ với hàng chưa có — app tự thêm hàng đó vào bảng giá (nhóm Khác)","Sửa lỗi bấm xóa (×) xong thì không gõ được gì nữa: hộp hỏi Xóa / Đồng ý giờ là hộp của app, không dùng hộp của Windows"]},
   {"v":"1.6.4","d":"2026-12-07","items":["Nhập Excel: bỏ qua dòng tổng (tổng thu / chi, tổng tiền hàng), chỉ lấy các dòng được ghi — không còn trừ tiền 2 lần"]},
   {"v":"1.6.3","d":"2026-12-07","items":["Gõ / dán / nói đơn hàng: điền luôn tên khách, kể cả khách mới (VD \"chị Hai lấy 20 ký sắt 6\"); bấm Lưu toa là có khách mới trong danh sách"]},
@@ -1377,6 +1382,7 @@ function openCust(id){
   const c=id?custById(id):{ten:'',sdt:'',diachi:'',hinhThuc:'xe',noDau:0,ghiChu:''};
   $('#kTen').value=c.ten; $('#kSdt').value=c.sdt||''; $('#kDc').value=c.diachi||''; $('#kMode').value=c.hinhThuc||'xe';
   $('#kNo').value=fmt(c.noDau); $('#kNote').value=c.ghiChu||'';
+  if(!id){ $('#kCoc').value='0'; $('#kCocNgay').value=today(); }
   $('#lgNgay').value=$('#tcNgay').value=today();
   ['#kdActions','#kdPriceCard','#kdLedgerCard','#kdStats','#kDel','#kdTrack'].forEach(s=>$(s).classList.toggle('hide',!id));
   $('#kdTitle').textContent=id?c.ten:'Nhập khách hàng mới';
@@ -1392,8 +1398,18 @@ $('#kSave').onclick=async()=>{
     c={id:uid('c'),giaRieng:{}}; initCustPrices(c); DB.customers.push(c); }
   Object.assign(c,{ten,sdt:$('#kSdt').value.trim(),diachi:$('#kDc').value.trim(),hinhThuc:$('#kMode').value,noDau:parseNum($('#kNo').value),ghiChu:$('#kNote').value.trim()});
   DB.invoices.forEach(i=>{ if(i.khachId===c.id){ i.ten=c.ten; } });
+  // tiền cọc = 1 phiếu thu đánh dấu cọc (trừ vào công nợ, hiện trong lưu đồ đúng ngày cọc)
+  const cp=cocPays(c.id),coc=parseNum($('#kCoc').value),ngc=$('#kCocNgay').value||today();
+  const old=cp.reduce((s,p)=>s+(+p.soTien||0),0);
+  if(coc!==old||(cp.length===1&&cp[0].ngay!==ngc)||(coc&&cp.length>1)){
+    DB.payments=DB.payments.filter(p=>!cp.includes(p));
+    if(coc) DB.payments.push({id:uid('pm'),khachId:c.id,ngay:ngc,soTien:coc,ghiChu:'Tiền cọc',coc:1});
+  }
   save(); toast('Đã lưu thông tin khách'); openCust(c.id);
 };
+// phiếu thu là tiền cọc: đánh dấu coc, hoặc ghi chú đúng "Tiền cọc" (ghi tay trước khi có ô này)
+function cocPays(cid){ return DB.payments.filter(p=>p.khachId===cid&&(p.coc||norm(p.ghiChu||'')==='tien coc')); }
+$('#kCoc').addEventListener('change',e=>e.target.value=fmt(parseNum(e.target.value)));
 $('#kDel').onclick=async()=>{
   const c=custById(kd),n=DB.invoices.filter(i=>i.khachId===kd).length;
   if(!await hoi(`Xóa khách "${c.ten}"${n?` cùng ${n} toa và các phiếu thu`:''}? Không thể hoàn tác.`,'Xóa',1)) return;
@@ -1416,13 +1432,14 @@ function ledgerRows(cid){
 function renderKD(){
   const c=custById(kd); if(!c) return;
   $('#kdTitle').textContent=c.ten;
+  if(!['kCoc','kCocNgay'].includes(document.activeElement.id)){ const cp=cocPays(kd); $('#kCoc').value=fmt(cp.reduce((s,p)=>s+(+p.soTien||0),0)); $('#kCocNgay').value=cp.length?cp[0].ngay:today(); }
   const rows=ledgerRows(kd); let bal=+c.noDau||0,mua=0,tra=0,lastD='',body='';
   body+=`<tr class="open"><td></td><td>TOA TRƯỚC (nợ cũ)</td><td></td><td></td><td></td><td class="num">${fmt(c.noDau)}</td><td></td><td class="num">${fmt(bal)}</td><td></td></tr>`;
   let chotShown=!c.lastChot;
   rows.forEach(r=>{
     if(!chotShown&&r.ngay>c.lastChot){ body+=`<tr class="chot"><td colspan="9">— Đã in toa tổng hợp đến ngày ${dvn(c.lastChot)} —</td></tr>`; chotShown=true; }
     if(r.tt!=null){ bal+=r.tt; mua+=r.tt; } else { bal-=r.thu; tra+=r.thu; }
-    body+=`<tr class="${r.thu!=null?'pay':''}"><td>${r.ngay!==lastD?dvn(r.ngay):''}</td><td>${esc(r.ten)}${r.tt!=null&&r.mode!==c.hinhThuc?' '+modeBadge(r.mode):''}</td>
+    body+=`<tr class="${r.thu!=null?'pay':''}"><td>${r.ngay!==lastD||r.thu!=null?dvn(r.ngay):''}</td><td>${esc(r.ten)}${r.tt!=null&&r.mode!==c.hinhThuc?' '+modeBadge(r.mode):''}</td>
       <td class="num">${r.sl!=null?fmtQ(r.sl):''}</td><td>${esc(r.dvt||'')}</td><td class="num">${r.gia!=null?fmt(r.gia):''}</td>
       <td class="num">${r.tt!=null?fmt(r.tt):''}</td><td class="num">${r.thu!=null?fmt(-r.thu):''}</td><td class="num"><b>${fmt(bal)}</b></td>
       <td>${r.pid?`<button class="del" data-pdel="${r.pid}" title="Xóa phiếu thu">×</button>`:r.tt!=null?`<button class="del" data-ldel="${r.inv}|${r.k}" title="Xóa dòng hàng">×</button>`:''}</td></tr>`;
