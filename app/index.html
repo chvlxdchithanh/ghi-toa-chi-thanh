@@ -25,6 +25,7 @@
   --warn:#e3ab4f;--warn-soft:#3a2e18;--danger:#ff6b5e;--grp:#1f2833;--shadow:rgba(0,0,0,.55);color-scheme:dark;
 }
 *{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* iPhone tự phóng to chữ làm khung xem trước bị đè chữ */
 body{margin:0;font-family:"Segoe UI",Roboto,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--pri)}
@@ -61,6 +62,12 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px;font-wei
 input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--input)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--pri-soft);border-color:var(--pri)}
 input[type=checkbox]{width:auto}
+/* ô ngày luôn hiện dd/mm/yyyy (ô lịch gốc của máy tuỳ ngôn ngữ máy nên có khi ra mm/dd/yyyy) */
+.dbox{position:relative;display:block}
+.dbox .dtext{padding-right:40px}
+.dbox .dcal{position:absolute;right:1px;top:1px;bottom:1px;width:38px;display:flex;align-items:center;justify-content:center;border-radius:0 8px 8px 0;pointer-events:none;font-size:16px}
+.dbox input[type=date]{position:absolute;right:0;top:0;bottom:0;width:40px;padding:0;margin:0;opacity:0;cursor:pointer;border:0}
+.dbox input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;cursor:pointer}
 .row{display:grid;gap:12px}
 .r3{grid-template-columns:2fr 1fr 2fr}.r2{grid-template-columns:1fr 1fr}.r4{grid-template-columns:repeat(4,1fr)}
 @media(max-width:700px){.r3,.r2,.r4{grid-template-columns:1fr}}
@@ -354,8 +361,8 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       <div class="toolbar">
         <div class="grow"><label>Tìm khách</label><input id="khQ" placeholder="Tên, SĐT, địa chỉ…"></div>
         <div><label>Lọc</label><select id="khF"><option value="">Tất cả khách</option><option value="no">Chỉ khách còn nợ</option></select></div>
-        <div class="btns"><button class="btn pri" id="khAdd">+ Nhập khách mới</button><button class="btn" id="khImport">📥 Nhập từ file Excel</button>
-          <input type="file" id="khFile" accept=".xlsx" multiple class="hide"></div>
+        <div class="btns"><button class="btn pri" id="khAdd">+ Nhập khách mới</button><button class="btn" id="khImport">📥 Nhập khách từ Excel (nhiều file)</button>
+          <input type="file" id="khFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple class="hide"></div>
       </div>
       <div class="tablewrap"><table>
         <thead><tr><th>Khách hàng</th><th>SĐT</th><th>Địa chỉ</th><th>Giao</th><th class="num">Số toa</th><th class="num">Còn nợ</th><th></th></tr></thead>
@@ -525,7 +532,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.4.2</p>
+        <p class="note" id="verInfo">Phiên bản 1.5.0</p>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/nhuyng2701/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/nhuyng2701/ghi-toa-chi-thanh/releases</a></p>
       </div>
     </div>
@@ -563,7 +570,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.4.2';
+const APP_VERSION='1.5.0';
 const DEFAULT_PRODUCTS = [{"n":"Sắt thép và Phụ kiện kẽm","t":"Sắt 6 VAS","d":"Kg","x":18000,"g":18000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Sắt 8 VAS","d":"Kg","x":18000,"g":18000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Sắt 10 VAS","d":"Cây","x":110000,"g":112000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Sắt 10 Thường","d":"Cây","x":82000,"g":82000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Sắt 12 VAS","d":"Cây","x":168000,"g":170000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Sắt 14 VAS","d":"Cây","x":230000,"g":230000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Sắt 16 VAS","d":"Cây","x":290000,"g":290000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Tai Dê","d":"Kg","x":20000,"g":20000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 2/4 (1.1)","d":"Cây","x":135000,"g":135000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 2/4 (1.2)","d":"Cây","x":150000,"g":150000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 75 vuông","d":"Cây","x":450000,"g":450000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 4/8 (1.2)","d":"Cây","x":295000,"g":295000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 4/8 (1.4)","d":"Cây","x":355000,"g":350000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 3/6 (1.2)","d":"Cây","x":230000,"g":230000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 3/6 (1.4)","d":"Cây","x":265000,"g":265000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 2/4 (1.4)","d":"Cây","x":170000,"g":170000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 5/10 (1.4)","d":"Cây","x":440000,"g":440000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm V5","d":"Cây","x":380000,"g":380000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm V4","d":"Cây","x":280000,"g":280000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm V3","d":"Cây","x":180000,"g":180000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 14 vuông","d":"Cây","x":70000,"g":70000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 13/26","d":"Cây","x":90000,"g":90000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm 25/50 (1.4)","d":"Cây","x":225000,"g":230000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Ống kẽm 60","d":"Cây","x":280000,"g":280000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Đầu giáo 13/26","d":"Cái","x":25000,"g":25000},{"n":"Sắt thép và Phụ kiện kẽm","t":"Kẽm","d":"Kg","x":20000,"g":22000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Xi Măng Insee","d":"Bao","x":95000,"g":98000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Xi Măng Hà Tiên","d":"Bao","x":86000,"g":85000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Xi măng trắng (lẻ)","d":"Kg","x":7000,"g":7000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Xi măng trắng","d":"Bao","x":280000,"g":280000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Cát Vàng","d":"M³","x":440000,"g":450000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Cát Lấp","d":"M³","x":360000,"g":360000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Đá 1/2","d":"M³","x":1100000,"g":1100000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Đá 4/6","d":"M³","x":1000000,"g":1000000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Đá 0/4","d":"M³","x":800000,"g":800000},{"n":"Vật liệu thô (Xi măng, Cát, Đá, Gạch xây)","t":"Đá Bụi","d":"M³","x":800000,"g":800000},{"n":"Gạch","t":"Gạch 25/40","d":"Thùng","x":90000,"g":90000},{"n":"Gạch","t":"Gạch 3 Tất (v)","d":"Viên","x":10000,"g":10000},{"n":"Gạch","t":"Gạch 3 Tất (m)","d":"Mét","x":110000,"g":110000},{"n":"Gạch","t":"Gạch 3 Tất","d":"Mét","x":110000,"g":100000},{"n":"Gạch","t":"Gạch 5 Tất Nước","d":"Mét","x":110000,"g":110000},{"n":"Gạch","t":"Gạch 5 Tất Bóng","d":"Mét","x":100000,"g":100000},{"n":"Gạch","t":"Gạch 4 Tất nước","d":"Thùng","x":95000,"g":95000},{"n":"Gạch","t":"Gạch 6 Tất","d":"Mét","x":115000,"g":115000},{"n":"Gạch","t":"Gạch 6 Tất Đá (v)","d":"Viên","x":60000,"g":60000},{"n":"Gạch","t":"Gạch 6 Tất Men","d":"Mét","x":110000,"g":110000},{"n":"Gạch","t":"Gạch 6 Tất Nước","d":"Mét","x":130000,"g":130000},{"n":"Gạch","t":"Gạch 30/60 (m)","d":"Mét","x":110000,"g":110000},{"n":"Gạch","t":"Gạch 30/60 (v)","d":"Viên","x":20000,"g":20000},{"n":"Gạch","t":"Gạch 25/40 (m)","d":"Mét","x":130000,"g":130000},{"n":"Gạch","t":"Gạch 25/40 (v)","d":"Viên","x":13000,"g":13000},{"n":"Gạch","t":"Gạch 20/40 (m)","d":"Mét","x":130000,"g":130000},{"n":"Gạch","t":"Gạch 20/40 (v)","d":"Viên","x":11000,"g":11000},{"n":"Gạch","t":"Gạch Dalu","d":"Viên","x":1700,"g":1700},{"n":"Gạch","t":"Gạch Mi","d":"Viên","x":1500,"g":1500},{"n":"Gạch","t":"Gạch Ống","d":"Viên","x":1700,"g":1800},{"n":"Gạch","t":"Gạch Thẻ","d":"Viên","x":1700,"g":1800},{"n":"Tol","t":"Tol lạnh lợp 3D","d":"Mét","x":85000,"g":85000},{"n":"Tol","t":"Tol lạnh lợp 4D","d":"Mét","x":110000,"g":110000},{"n":"Tol","t":"Tol lạnh lợp 4D5","d":"Mét","x":120000,"g":120000},{"n":"Tol","t":"Tol lạnh lợp 5D","d":"Mét","x":130000,"g":130000},{"n":"Tol","t":"Tol lạnh lợp","d":"Mét","x":120000,"g":120000},{"n":"Tol","t":"Tol lạnh vừng 3D","d":"Mét","x":80000,"g":70000},{"n":"Tol","t":"Tol lạnh bằng 4D","d":"Mét","x":110000,"g":110000},{"n":"Tol","t":"Tol xi măng Đồng Nai","d":"Tấm","x":90000,"g":90000},{"n":"Tol","t":"Tol xi măng Hoa Mai","d":"Tấm","x":75000,"g":75000},{"n":"Tol","t":"Tol màu dập dìm","d":"Mét","x":160000,"g":160000},{"n":"Tol","t":"Tol lạnh bằng","d":"Mét","x":80000,"g":80000},{"n":"Tol","t":"Tol xi măng sóng","d":"Miếng","x":75000,"g":75000},{"n":"Tol","t":"Tol xi măng bằng","d":"Miếng","x":90000,"g":90000},{"n":"Vật tư","t":"Dây điện 2.5","d":"Mét","x":13000,"g":13000},{"n":"Vật tư","t":"Dây dẫn điện","d":"Cái","x":35000,"g":35000},{"n":"Vật tư","t":"Ổ ghim","d":"Ổ","x":40000,"g":40000},{"n":"Vật tư","t":"Chui","d":"Cái","x":12000,"g":12000},{"n":"Vật tư","t":"Bảng điện 75","d":"Cái","x":75000,"g":75000},{"n":"Vật tư","t":"Bảng điện 85","d":"Cái","x":85000,"g":85000},{"n":"Vật tư","t":"Tắc kê mủ + L","d":"Cái","x":25000,"g":25000},{"n":"Vật tư","t":"Kiếng sáng","d":"Cái","x":55000,"g":55000},{"n":"Vật tư","t":"La phong","d":"Mét","x":100000,"g":100000},{"n":"Vật tư","t":"Cửa nhôm","d":"Cái","x":1550000,"g":1550000},{"n":"Sơn","t":"Cọ lăn","d":"Cây","x":30000,"g":30000},{"n":"Sơn","t":"Cọ quét","d":"Cây","x":10000,"g":10000},{"n":"Sơn","t":"Sơn","d":"Thùng","x":2000000,"g":2000000},{"n":"Sơn","t":"Sơn xám","d":"Lon","x":160000,"g":160000},{"n":"Sơn","t":"Sơn xịt","d":"Chai","x":35000,"g":35000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Keo dán gạch","d":"Bao","x":250000,"g":250000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Ống mủ 2T","d":"Cây","x":350000,"g":350000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Ống mủ 2T5","d":"Cây","x":480000,"g":480000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Ống mủ 3T","d":"Cây","x":680000,"g":680000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Đầu mủ 3/6","d":"Cái","x":1500,"g":1500},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Đầu mủ 5/10","d":"Cái","x":3000,"g":3000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Ống 114 (QT)","d":"Cây","x":110000,"g":110000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Ống 90 (QT)","d":"Cây","x":85000,"g":90000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Ống 90 (ĐH)","d":"Cây","x":180000,"g":180000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Ống 60 (QT)","d":"Mét","x":20000,"g":20000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Co 90","d":"Cái","x":25000,"g":25000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Co 60","d":"Cái","x":10000,"g":10000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Phiễu 60 (inox)","d":"Cái","x":100000,"g":100000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Phiễu 90 (inox)","d":"Cái","x":100000,"g":100000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Phiễu inox","d":"Cái","x":120000,"g":120000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Bồn cầu","d":"Cái","x":1000000,"g":1000000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Vòi sen","d":"Cái","x":120000,"g":120000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Cao su đen (Khổ 1m2)","d":"Cuộn","x":450000,"g":450000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Cao su đen (Khổ 1m L)","d":"Cuộn","x":520000,"g":520000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Keo dán mũ","d":"Hũ","x":70000,"g":70000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Đầu bít 90","d":"Cái","x":15000,"g":15000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Silicon","d":"Chai","x":30000,"g":30000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Silicon (tốt)","d":"Chai","x":75000,"g":75000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Lưỡi cắt nhỏ","d":"Cái","x":6000,"g":6000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Lưỡi cắt lớn","d":"Cái","x":45000,"g":45000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Băng keo","d":"Cuộn","x":10000,"g":10000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Đinh 5 phân","d":"Bịch","x":45000,"g":45000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Đinh 1 phân 3","d":"Bịch","x":90000,"g":90000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Đinh tol","d":"Bịch","x":45000,"g":45000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Que hàn","d":"Hộp","x":85000,"g":85000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Pát đòn tay (lớn)","d":"Cái","x":4500,"g":4500},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Pát đòn tay (nhỏ)","d":"Cái","x":3500,"g":3500},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Trụ đá 1m","d":"Cây","x":60000,"g":60000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Đá mài","d":"Cái","x":10000,"g":10000},{"n":"Vật tư Nước \u0026 Phụ kiện lặt vặt","t":"Keo ron","d":"Bịch","x":30000,"g":30000},{"n":"Tiền công","t":"Cát chở","d":"Ghe","x":600000,"g":600000},{"n":"Tiền công","t":"Cát gánh","d":"K","x":60000,"g":60000},{"n":"Tiền công","t":"Tiền cạp","d":"K","x":20000,"g":20000},{"n":"Tiền công","t":"Đá chở","d":"Ghe","x":600000,"g":600000},{"n":"Tiền công","t":"Tiền gánh","d":"Ghe","x":1000000,"g":1000000}];
 const DEFAULT_STORES = [
   {dc:'Ấp 2 - Phong Thạnh Tây', sdt:'0855.788.995 (Zalo)'},
@@ -617,6 +624,48 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
 const dvn=s=>s?s.split('-').reverse().join('/'):'';
+/* Ô ngày dd/mm/yyyy: giữ ô lịch gốc (value vẫn là yyyy-mm-dd cho code), thêm ô chữ hiện ngày/tháng/năm.
+   Gõ tay được (vd 7/12, 07122026), bấm 📅 để mở lịch. Tự áp dụng cho mọi ô ngày, kể cả trong hộp thoại. */
+const DATE_PROTO=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+function parseVNDate(s){
+  s=String(s||'').trim(); if(!s) return '';
+  let m=s.match(/^(\d{1,2})\D+(\d{1,2})(?:\D+(\d{2,4}))?$/)||s.match(/^(\d{2})(\d{2})(\d{4}|\d{2})?$/);
+  if(!m) return null;
+  const d=+m[1],mo=+m[2]; let y=m[3]?+m[3]:new Date().getFullYear(); if(y<100) y+=2000;
+  const dt=new Date(y,mo-1,d); if(dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d) return null;
+  return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+function dateBox(inp){
+  if(inp._dbox) return; inp._dbox=1;
+  const box=document.createElement('span'); box.className='dbox';
+  const txt=document.createElement('input'); txt.className='dtext'; txt.placeholder='dd/mm/yyyy'; txt.inputMode='numeric'; txt.autocomplete='off';
+  if(inp.id) txt.dataset.for=inp.id;
+  const cal=document.createElement('span'); cal.className='dcal'; cal.textContent='📅';
+  inp.parentNode.insertBefore(box,inp); box.append(txt,cal,inp); inp.tabIndex=-1;
+  const show=()=>{ txt.value=dvn(DATE_PROTO.get.call(inp)); txt.style.borderColor=''; };
+  Object.defineProperty(inp,'value',{configurable:true,get(){return DATE_PROTO.get.call(this);},set(v){DATE_PROTO.set.call(this,v);show();}});
+  inp.addEventListener('input',show); inp.addEventListener('change',show);
+  inp.addEventListener('click',()=>{ try{ inp.showPicker&&inp.showPicker(); }catch(e){} });
+  const commit=()=>{
+    const v=parseVNDate(txt.value);
+    if(v===null){ txt.style.borderColor='var(--danger)'; return; }
+    if(v!==inp.value){ DATE_PROTO.set.call(inp,v); inp.dispatchEvent(new Event('input',{bubbles:true})); inp.dispatchEvent(new Event('change',{bubbles:true})); }
+    show();
+  };
+  txt.addEventListener('input',()=>{   // tự thêm dấu / khi gõ số
+    const raw=txt.value; if(/[^\d]/.test(raw.replace(/\//g,''))) return;
+    const dg=raw.replace(/\D/g,'').slice(0,8);
+    if(raw.length>(txt._last||'').length) txt.value=dg.length>4?dg.slice(0,2)+'/'+dg.slice(2,4)+'/'+dg.slice(4):dg.length>2?dg.slice(0,2)+'/'+dg.slice(2):dg;
+    txt._last=txt.value; if(dg.length===8) commit();
+  });
+  txt.addEventListener('change',commit); txt.addEventListener('blur',commit);
+  txt.addEventListener('keydown',e=>{ if(e.key==='Enter') commit(); });
+  show();
+}
+function dateBoxes(root){ (root||document).querySelectorAll('input[type=date]').forEach(dateBox); }
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType!==1) return; if(n.matches('input[type=date]')) dateBox(n); else if(n.querySelector) dateBoxes(n); }))).observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener('DOMContentLoaded',()=>dateBoxes());
+dateBoxes();
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/\s+/g,' ').trim();
 const modeName=m=>m==='ghe'?'Giao ghe':'Giao xe';
 const modeBadge=m=>`<span class="badge ${m==='ghe'?'b-ghe':'b-xe'}">${modeName(m)}</span>`;
@@ -947,7 +996,7 @@ function openPreview(){
       <label style="margin:0">Khổ giấy</label><select id="pvPaper" style="width:auto"><option value="A4">A4</option><option value="A5">A5</option></select>
       <label style="margin:0">Mẫu</label><select id="pvMau" style="width:auto"><option value="khung">Khung (giống toa Excel)</option><option value="don">Đơn giản</option></select>
       <label style="margin:0">Địa chỉ in</label><select id="pvCH" style="width:auto"><option value="all">Tất cả ${st.length} cửa hàng</option>${st.map((s,i)=>`<option value="${i}">${esc(s.dc)}</option>`).join('')}</select>
-      <span style="flex:1"></span><button class="btn" onclick="closeDlg()">Đóng</button>${IS_MOBILE?`<button class="btn" id="pvShare">📤 Gửi / In bằng ứng dụng khác</button>`:``}<button class="btn ok" id="pvPrint">🖨️ In ngay</button>
+      <span style="flex:1"></span><button class="btn" onclick="closeDlg()">Đóng</button>${IS_MOBILE?`<button class="btn${IS_IOS?" ok":""}" id="pvPdf">${pdfLabel()}</button>`:``}${IS_IOS?"":`<button class="btn ok" id="pvPrint">🖨️ In ngay</button>`}
     </div>
     <div class="pv-wrap" id="pvWrap"><div id="pvPage"></div></div>`,true);
   $('#dlg').classList.add('pv');
@@ -955,13 +1004,15 @@ function openPreview(){
   $('#pvPaper').onchange=e=>{ setPaper(e.target.value); renderPreview(); };
   $('#pvMau').onchange=e=>{ DB.shop.mau=e.target.value; save(); renderPreview(); };
   $('#pvCH').onchange=e=>{ DB.shop.inCH=e.target.value; save(); renderPreview(); };
-  $('#pvPrint').onclick=realPrint; if($('#pvShare')) $('#pvShare').onclick=shareToa;
-  renderPreview(); $('#pvPrint').focus();
+  if($('#pvPrint')) $('#pvPrint').onclick=realPrint;   // iPhone/iPad không có nút này: in qua file PDF (Chia sẻ → In)
+  if($('#pvPdf')) $('#pvPdf').onclick=sharePDF;
+  renderPreview(); ($('#pvPrint')||$('#pvPdf')).focus();
 }
 function renderPreview(){
   const pg=$('#pvPage'); if(!pg) return;
   pg.className=pdocClass()+' pv-page '+(paper()==='A5'?'a5':'a4'); pg.style.zoom=1; pg.innerHTML=pvBuild();
   const w=$('#pvWrap').clientWidth-34; if(pg.offsetWidth>w) pg.style.zoom=(w/pg.offsetWidth).toFixed(3);
+  preparePDF();
 }
 function realPrint(){
   let st=document.getElementById('pageStyle'); if(!st){st=document.createElement('style');st.id='pageStyle';document.head.appendChild(st);}
@@ -972,20 +1023,86 @@ function realPrint(){
   if(n) setTimeout(refreshViews,300);
 }
 function markPrinted(){ const now=Date.now(); let n=0; pvMark.forEach(id=>{ const i=DB.invoices.find(x=>x.id===id); if(i){ i.daIn=now; n++; } }); if(n) save(); return n; }
-// điện thoại: gửi toa thành file qua bảng Chia sẻ (In, Lưu vào Tệp, gửi Zalo…)
-async function shareToa(){
-  const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');
+/* ===== Điện thoại: in bằng file PDF =====
+   iPhone/iPad hay bỏ qua lệnh in của trang web, file .html gửi đi cũng không in được.
+   Nên toa được chụp thành ảnh nét (html2canvas) rồi đóng thành file PDF đúng khổ A4/A5;
+   bảng Chia sẻ của điện thoại có sẵn nút "In", "Lưu vào Tệp", gửi Zalo… */
+function loadLib(src,test){ return test()?Promise.resolve():new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('Không tải được thư viện tạo PDF — kiểm tra mạng rồi thử lại')); document.head.appendChild(s); }); }
+function toaFileName(ext){
   const title=($('#pvPage .p-box .br div:not(.tt)')?.textContent||$('#pvPage .p-info b')?.textContent||'').replace(/^KHÁCH:\s*/,'').trim();
-  const html=`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Toa ${esc(title)}</title>
-<style>${css}</style><style>@page{size:${paper()};margin:8mm} html,body{background:#fff!important;margin:0;padding:0} .wrap{max-width:${paper()==='A5'?'148mm':'210mm'};margin:0 auto;padding:8mm;box-sizing:border-box} @media print{.wrap{padding:0;max-width:none}}</style></head>
-<body><div class="wrap"><div class="${pdocClass()}">${pvBuild()}</div></div></body></html>`;
-  const name=('toa-'+(title||'khach')).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^\w-]+/g,'-').slice(0,40)+'.html';
-  const file=new File([html],name,{type:'text/html'});
-  markPrinted();
+  return ('toa-'+(title||'khach')).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^\w-]+/g,'-').replace(/-+$/,'').slice(0,40)+'.'+ext;
+}
+function jpegPDF(pages,pw,ph,mg){   // pages: [{bytes,w,h}] ảnh JPEG; khổ giấy tính bằng mm
+  const enc=new TextEncoder(),parts=[],offs=[]; let len=0;
+  const add=x=>{ const b=typeof x==='string'?enc.encode(x):x; parts.push(b); len+=b.length; };
+  const pt=mm=>mm*72/25.4,f=n=>n.toFixed(2),n=pages.length;
+  const obj=(id,fn)=>{ offs[id]=len; add(id+' 0 obj\n'); fn(); add('\nendobj\n'); };
+  add('%PDF-1.4\n');
+  obj(1,()=>add('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>add(`<< /Type /Pages /Kids [${pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')}] /Count ${n} >>`));
+  pages.forEach((p,i)=>{
+    const pid=3+i*3,W=pt(pw),H=pt(ph),iw=pt(pw-2*mg),ih=iw*p.h/p.w,x=pt(mg),y=H-pt(mg)-ih;
+    obj(pid,()=>add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(W)} ${f(H)}] /Resources << /XObject << /Im${i} ${pid+2} 0 R >> >> /Contents ${pid+1} 0 R >>`));
+    const cs=`q ${f(iw)} 0 0 ${f(ih)} ${f(x)} ${f(y)} cm /Im${i} Do Q`;
+    obj(pid+1,()=>add(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(pid+2,()=>{ add(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`); add(p.bytes); add('\nendstream'); });
+  });
+  const xref=len,cnt=3+n*3;
+  add(`xref\n0 ${cnt}\n0000000000 65535 f \n`+offs.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join(''));
+  add(`trailer\n<< /Size ${cnt} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+async function makeToaPDF(){
+  await loadLib('lib/html2canvas.min.js',()=>window.html2canvas);
+  const A5=paper()==='A5',pw=A5?148:210,ph=A5?210:297,mg=8,PX=96/25.4;
+  const wpx=Math.round((pw-2*mg)*PX),pagePx=(ph-2*mg)*PX;
+  const host=document.createElement('div'); host.style.cssText=`position:fixed;left:-30000px;top:0;width:${wpx}px;background:#fff`;
+  host.innerHTML=`<div class="${pdocClass()}" style="width:${wpx}px;margin:0;padding:0">${pvBuild()}</div>`;
+  document.body.appendChild(host);
   try{
-    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'Toa '+title}); closeDlg(); refreshViews(); return; }
-  }catch(e){ if(e.name==='AbortError') return; }
-  download(name,html,'text/html'); closeDlg(); refreshViews(); toast('Đã lưu file toa — mở file rồi bấm Chia sẻ → In');
+    const el=host.firstChild,top0=el.getBoundingClientRect().top,total=Math.ceil(el.scrollHeight);
+    // chỗ được phép ngắt trang: cuối mỗi dòng bảng / mỗi khối, để không cắt ngang chữ
+    const brk=[...el.querySelectorAll('tr'),...el.children].map(x=>x.getBoundingClientRect().bottom-top0);
+    const scale=Math.min(3,Math.sqrt(14e6/(wpx*total)));   // iPhone giới hạn kích thước ảnh
+    const cv=await html2canvas(el,{scale,backgroundColor:'#fff',logging:false,windowWidth:wpx+40});
+    const k=cv.width/wpx,pages=[]; let y=0;
+    while(y<total-2){
+      let end=y+pagePx;
+      if(end<total){ const ok=brk.filter(b=>b>y+pagePx*.4&&b<=end+.5); if(ok.length) end=Math.max(...ok); } else end=total;
+      const pc=document.createElement('canvas'); pc.width=cv.width; pc.height=Math.max(1,Math.round((end-y)*k));
+      const g=pc.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,pc.width,pc.height); g.drawImage(cv,0,-Math.round(y*k));
+      const blob=await new Promise(r=>pc.toBlob(r,'image/jpeg',.92));
+      pages.push({bytes:new Uint8Array(await blob.arrayBuffer()),w:pc.width,h:pc.height});
+      y=end;
+    }
+    return new File([jpegPDF(pages,pw,ph,mg)],toaFileName('pdf'),{type:'application/pdf'});
+  }finally{ host.remove(); }
+}
+let pvPdf=null,pvPdfJob=0;
+const pdfLabel=()=>IS_IOS?'🖨️ In / Lưu PDF':'📄 Lưu / gửi PDF';
+function preparePDF(){   // tạo sẵn PDF ngay khi xem trước, để lúc bấm là mở bảng Chia sẻ được liền
+  if(!IS_MOBILE) return; const job=++pvPdfJob; pvPdf=null;
+  const b=$('#pvPdf'); if(b){ b.disabled=true; b.textContent='⏳ Đang tạo PDF…'; }
+  const p=makeToaPDF();
+  pvPdf={job,p}; p.then(f=>{ if(pvPdf&&pvPdf.job===job){ pvPdf.file=f; const b=$('#pvPdf'); if(b){ b.disabled=false; b.textContent=pdfLabel(); } } })
+   .catch(e=>{ if(pvPdf&&pvPdf.job===job){ pvPdf.err=e; const b=$('#pvPdf'); if(b){ b.disabled=false; b.textContent='📄 Thử tạo PDF lại'; } } });
+}
+function openPdfFile(f){   // không chia sẻ được: mở file PDF, trong đó có nút Chia sẻ → In
+  const url=URL.createObjectURL(f),w=window.open(url,'_blank');
+  if(!w){ const a=document.createElement('a'); a.href=url; a.download=f.name; a.click(); }
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+async function sharePDF(){
+  if(!pvPdf||pvPdf.err){ preparePDF(); }
+  if(!pvPdf.file){   // chưa xong: chờ rồi đưa nút bấm để mở (iPhone cần 1 lần chạm mới cho mở bảng Chia sẻ)
+    const b=$('#pvPdf'); try{ await pvPdf.p; }catch(e){ toast('❌ '+e.message); return; }
+    if(b) b.textContent='📄 Bấm lần nữa để mở PDF'; return;
+  }
+  const f=pvPdf.file; markPrinted();
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:f.name}); closeDlg(); refreshViews(); return; }
+  }catch(e){ if(e.name==='AbortError') return; if(e.name==='NotAllowedError'){ toast('Bấm nút PDF lần nữa để mở'); return; } }
+  openPdfFile(f); closeDlg(); refreshViews(); toast('Đã mở file PDF — bấm Chia sẻ ⬆️ → In');
 }
 // tình trạng thanh toán của 1 toa: th = tiền hàng, nt = nợ toa trước, dt = khách trả
 function payState(th,nt,dt){
@@ -1369,9 +1486,9 @@ function xlDate(v){
   if(m){ const y=m[3].length===2?'20'+m[3]:m[3]; return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`; }
   return null;
 }
-function parseLuuDo(sheets,fileName){
+function parseLuuDo(sheets,fileName,lname){
   const names=Object.keys(sheets);
-  const lname=names.find(n=>norm(n).includes('luu do'))||names[0], L=sheets[lname];
+  lname=lname||names.find(n=>norm(n).includes('luu do'))||names[0]; const L=sheets[lname];
   const byRow={}; Object.entries(L).forEach(([r,v])=>{(byRow[rowOf(r)]=byRow[rowOf(r)]||{})[colOf(r)]=v;});
   const rowsN=Object.keys(byRow).map(Number).sort((a,b)=>a-b);
   const cols=['A','B','C','D','E','F','G','H','I','J','K','L','M'],isLabel=v=>/^(khach|sdt|so dien thoai|dia chi|con no)/.test(norm(v)),
@@ -1383,7 +1500,7 @@ function parseLuuDo(sheets,fileName){
     else if(v.startsWith('sdt')||v.startsWith('so dien thoai')) sdt=String(nextVal(r1,cl)??'').trim();
     else if(v.startsWith('dia chi')) dc=String(nextVal(r1,cl)??'').trim(); });
   if(/^\d{8,10}$/.test(sdt)) sdt=sdt.padStart(10,'0');
-  if(!ten) ten=fileName.replace(/\.xlsx$/i,'');
+  if(!ten) ten=lname&&!/^(luu do|sheet ?\d*)$/.test(norm(lname))?lname:fileName.replace(/\.xlsx$/i,'');
   // dòng tiêu đề
   const hr=rowsN.find(r=>Object.values(byRow[r]).some(v=>norm(v).startsWith('hang hoa')));
   if(!hr) throw new Error('Không tìm thấy dòng tiêu đề "Hàng Hóa / Chi Tiết" trong sheet '+lname);
@@ -1406,28 +1523,70 @@ function parseLuuDo(sheets,fileName){
     Object.values(bRows).forEach(row=>{ if(typeof row.D==='number'&&row.B) prices[String(row.B).trim()]=row.D; }); }
   return {ten,sdt,diachi:dc,noDau,items,pays,prices,sheet:lname};
 }
-$('#khImport').onclick=()=>$('#khFile').click();
-$('#khFile').onchange=async e=>{
-  const files=[...e.target.files]; e.target.value=''; if(!files.length) return;
-  const parsed=[];
-  for(const f of files){ try{ parsed.push({f:f.name,d:parseLuuDo(await readWorkbook(await f.arrayBuffer()),f.name)}); }catch(err){ parsed.push({f:f.name,err:err.message}); } }
-  dlgImport(parsed);
-};
-function dlgImport(parsed){
-  const ok=parsed.filter(p=>!p.err);
-  const html=parsed.map((p,i)=>{
-    if(p.err) return `<tr><td>${esc(p.f)}</td><td colspan="6" style="color:var(--danger)">Lỗi: ${esc(p.err)}</td></tr>`;
-    const d=p.d,th=d.items.reduce((a,x)=>a+Math.round(x.sl*x.gia),0),tr=d.pays.reduce((a,x)=>a+x.soTien,0),ex=findCustomer(d.ten,d.sdt);
-    return `<tr><td><b>${esc(d.ten)}</b><br><small class="muted">${esc(d.sdt)} ${esc(d.diachi)}</small>${ex?'<br><small style="color:var(--warn)">⚠ Đã có khách trùng tên — sẽ tạo khách mới</small>':''}</td>
-      <td class="num">${fmt(d.noDau)}</td><td class="num">${d.items.length} dòng<br>${fmt(th)}</td><td class="num">${fmt(tr)}</td><td class="num"><b>${fmt(d.noDau+th-tr)}</b></td>
-      <td><select data-imode="${i}"><option value="xe">Giao xe</option><option value="ghe">Giao ghe</option></select></td></tr>`;}).join('');
+// 1 file có thể chứa nhiều khách (mỗi khách 1 sheet "Lưu đồ"); chọn được nhiều file một lần
+function parseWorkbook(sheets,fileName){
+  const names=Object.keys(sheets),hasHead=n=>Object.values(sheets[n]).some(v=>norm(v).startsWith('hang hoa'));
+  let cand=names.filter(n=>norm(n).includes('luu do'));
+  if(!cand.length) cand=names.filter(n=>!/^(toa|bao gia)/.test(norm(n))&&hasHead(n)&&Object.values(sheets[n]).some(v=>norm(v).startsWith('khach')));
+  if(!cand.length) cand=[names[0]];
+  const out=[],errs=[];
+  cand.forEach(n=>{ try{ out.push(parseLuuDo(sheets,fileName,n)); }catch(e){ errs.push(e.message); } });
+  if(!out.length) throw new Error(errs[0]||'Không đọc được');
+  return out;
+}
+let IMP=[];
+async function addImportFiles(files){
+  files=[...files].filter(f=>/\.xlsx$/i.test(f.name)||f.type.includes('spreadsheet'));
+  if(!files.length){ toast('Chỉ nhận file Excel .xlsx'); return; }
+  const open=$('#dlg').open&&$('#impBody');
+  if(open) $('#impBody').insertAdjacentHTML('beforeend',`<tr id="impWait"><td colspan="7" class="muted">⏳ Đang đọc ${files.length} file…</td></tr>`);
+  for(const f of files){
+    try{ parseWorkbook(await readWorkbook(await f.arrayBuffer()),f.name).forEach(d=>IMP.push({f:f.name,d,mode:DB.shop.impMode||'xe',on:true})); }
+    catch(err){ IMP.push({f:f.name,err:err.message}); }
+  }
+  open?renderImport():dlgImport();
+}
+$('#khImport').onclick=()=>{ IMP=[]; $('#khFile').click(); };
+$('#khFile').onchange=e=>{ const files=[...e.target.files]; e.target.value=''; if(files.length) addImportFiles(files); };
+// máy tính: kéo thả nhiều file Excel vào màn hình Khách hàng
+['dragover','drop'].forEach(ev=>$('#tab-kh').addEventListener(ev,e=>{
+  if(!e.dataTransfer||![...e.dataTransfer.types].includes('Files')) return; e.preventDefault();
+  if(ev==='drop'){ if(!($('#dlg').open&&$('#impBody'))) IMP=[]; addImportFiles(e.dataTransfer.files); }
+}));
+function dlgImport(){
   openDlg(`<h3>Nhập khách hàng từ Excel</h3>
-    <p class="note" style="margin-top:-6px">Đọc sheet "Lưu đồ" (tên, SĐT, địa chỉ, toa trước, các dòng hàng theo ngày, thu/chi) và sheet "Báo giá" (giá khác bảng giá chung sẽ thành giá riêng của khách).</p>
-    <div class="tablewrap"><table><thead><tr><th>Khách</th><th class="num">Toa trước</th><th class="num">Hàng</th><th class="num">Đã trả</th><th class="num">Còn nợ</th><th>Hình thức</th></tr></thead><tbody>${html}</tbody></table></div>
-    <div class="btns"><button class="btn" onclick="closeDlg()">Hủy</button><button class="btn pri" id="impOk" ${ok.length?'':'disabled'}>Nhập ${ok.length} khách</button></div>`,true);
-  $('#impOk').onclick=()=>{
+    <p class="note" style="margin-top:-6px">Chọn <b>nhiều file cùng lúc</b> (giữ Ctrl / Shift khi chọn, trên điện thoại bấm <b>Chọn</b> rồi chạm nhiều file), hoặc bấm <b>+ Thêm file</b> để chọn tiếp ở thư mục khác. Trên máy tính có thể kéo thả file vào đây. Mỗi file đọc sheet "Lưu đồ" (1 file nhiều sheet Lưu đồ = nhiều khách) và sheet "Báo giá".</p>
+    <div class="toolbar" style="margin-bottom:8px"><div><label>Hình thức cho tất cả</label><select id="impAll"><option value="">— giữ từng dòng —</option><option value="xe">Giao xe</option><option value="ghe">Giao ghe</option></select></div>
+      <div class="btns"><button class="btn" id="impMore">+ Thêm file</button></div></div>
+    <div class="tablewrap" id="impDrop"><table><thead><tr><th style="width:28px"><input type="checkbox" id="impChkAll" checked></th><th>Khách</th><th class="num">Toa trước</th><th class="num">Hàng</th><th class="num">Đã trả</th><th class="num">Còn nợ</th><th>Hình thức</th></tr></thead><tbody id="impBody"></tbody></table></div>
+    <div class="btns"><button class="btn" onclick="closeDlg()">Hủy</button><button class="btn pri" id="impOk">Nhập</button></div>`,true);
+  $('#impMore').onclick=()=>$('#khFile').click();
+  ['dragover','drop'].forEach(ev=>$('#dlg').addEventListener(ev,e=>{ if(!$('#impBody')||!e.dataTransfer) return; e.preventDefault(); if(ev==='drop') addImportFiles(e.dataTransfer.files); }));
+  $('#impAll').onchange=e=>{ if(!e.target.value) return; DB.shop.impMode=e.target.value; IMP.forEach(p=>{ if(!p.err) p.mode=e.target.value; }); renderImport(); };
+  $('#impChkAll').onchange=e=>{ IMP.forEach(p=>{ if(!p.err) p.on=e.target.checked; }); renderImport(); };
+  $('#impBody').addEventListener('change',e=>{ const i=+e.target.dataset.i; if(isNaN(i)) return;
+    if(e.target.dataset.k==='on') IMP[i].on=e.target.checked; else IMP[i].mode=e.target.value; renderImport(); });
+  $('#impBody').addEventListener('click',e=>{ const b=e.target.closest('[data-del]'); if(b){ IMP.splice(+b.dataset.del,1); renderImport(); } });
+  $('#impOk').onclick=doImport;
+  renderImport();
+}
+function renderImport(){
+  const tb=$('#impBody'); if(!tb) return;
+  const names={}; IMP.forEach(p=>{ if(!p.err&&p.on){ const k=norm(p.d.ten); names[k]=(names[k]||0)+1; } });
+  tb.innerHTML=IMP.length?IMP.map((p,i)=>{
+    if(p.err) return `<tr><td><button class="btn sm" data-del="${i}" title="Bỏ">✕</button></td><td colspan="6"><b>${esc(p.f)}</b> — <span style="color:var(--danger)">Lỗi: ${esc(p.err)}</span></td></tr>`;
+    const d=p.d,th=d.items.reduce((a,x)=>a+Math.round(x.sl*x.gia),0),tr=d.pays.reduce((a,x)=>a+x.soTien,0),ex=findCustomer(d.ten,d.sdt);
+    const warn=ex?'⚠ Đã có khách trùng tên — sẽ tạo khách mới':names[norm(d.ten)]>1?'⚠ Trùng tên với dòng khác trong danh sách này':'';
+    return `<tr style="${p.on?'':'opacity:.45'}"><td><input type="checkbox" data-i="${i}" data-k="on" ${p.on?'checked':''}></td>
+      <td><b>${esc(d.ten)}</b><br><small class="muted">${esc(d.sdt)} ${esc(d.diachi)} · ${esc(p.f)}${d.sheet&&!/^luu do$/.test(norm(d.sheet))?' / '+esc(d.sheet):''}</small>${warn?`<br><small style="color:var(--warn)">${warn}</small>`:''}</td>
+      <td class="num">${fmt(d.noDau)}</td><td class="num">${d.items.length} dòng<br>${fmt(th)}</td><td class="num">${fmt(tr)}</td><td class="num"><b>${fmt(d.noDau+th-tr)}</b></td>
+      <td><select data-i="${i}" data-k="mode"><option value="xe" ${p.mode==='xe'?'selected':''}>Giao xe</option><option value="ghe" ${p.mode==='ghe'?'selected':''}>Giao ghe</option></select></td></tr>`;}).join('')
+    :`<tr><td colspan="7" class="muted" style="text-align:center;padding:20px">Chưa có file nào — bấm <b>+ Thêm file</b></td></tr>`;
+  const n=IMP.filter(p=>!p.err&&p.on).length,b=$('#impOk'); b.disabled=!n; b.textContent=`Nhập ${n} khách`;
+}
+function doImport(){
     let n=0,last=null;
-    parsed.forEach((p,i)=>{ if(p.err) return; const d=p.d,mode=document.querySelector(`[data-imode="${i}"]`).value;
+    IMP.forEach(p=>{ if(p.err||!p.on) return; const d=p.d,mode=p.mode;
       const c={id:uid('c'),ten:d.ten,sdt:d.sdt,diachi:d.diachi,noDau:d.noDau,hinhThuc:mode,giaRieng:{},ghiChu:''};
       Object.entries(d.prices).forEach(([t,v])=>{ const pr=prodByName(t); if(pr&&+v!==priceOf(pr,mode)) c.giaRieng[pr.id]=+v; });
       initCustPrices(c);
@@ -1443,9 +1602,8 @@ function dlgImport(parsed){
       DB.invoices.filter(x=>x.khachId===c.id).forEach(x=>x.noTruoc=custBalance(c.id,x.id,x.ngay));
       n++; last=c.id;
     });
-    save(); closeDlg(); toast(`Đã nhập ${n} khách từ Excel`);
+    IMP=[]; save(); closeDlg(); toast(`Đã nhập ${n} khách từ Excel`);
     if(n===1) openCust(last); else renderKH();
-  };
 }
 
 /* ================= BẢNG GIÁ ================= */

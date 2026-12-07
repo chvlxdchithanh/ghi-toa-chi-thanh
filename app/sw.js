@@ -1,7 +1,7 @@
 // Bộ nhớ đệm để bản web (PWA) mở được cả khi mất mạng.
 // Đổi VERSION mỗi lần phát hành để điện thoại tải bản mới.
-const VERSION = 'ghitoa-1.4.2';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const VERSION = 'ghitoa-1.5.0';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './lib/html2canvas.min.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
