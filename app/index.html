@@ -497,7 +497,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>📱 Dùng trên điện thoại / iPad</h2>
-        <p class="note" style="margin-top:-4px">Mở địa chỉ <b><a href="https://nhuyng2701.github.io/ghi-toa-chi-thanh/" target="_blank" rel="noopener">nhuyng2701.github.io/ghi-toa-chi-thanh</a></b> trên điện thoại rồi cài lên màn hình chính:</p>
+        <p class="note" style="margin-top:-4px">Mở địa chỉ <b><a href="https://chvlxdchithanh.github.io/ghi-toa-chi-thanh/" target="_blank" rel="noopener">chvlxdchithanh.github.io/ghi-toa-chi-thanh</a></b> trên điện thoại rồi cài lên màn hình chính:</p>
         <ul class="note" style="margin:0;padding-left:18px;line-height:1.7">
           <li><b>iPhone / iPad</b> (Safari): bấm nút Chia sẻ ⬆️ → <b>Thêm vào MH chính</b>.</li>
           <li><b>Android</b> (Chrome): bấm ⋮ → <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>.</li>
@@ -542,9 +542,9 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.6.0</p>
+        <p class="note" id="verInfo">Phiên bản 1.6.1</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
-        <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/nhuyng2701/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/nhuyng2701/ghi-toa-chi-thanh/releases</a></p>
+        <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
     </div>
   </div>
@@ -581,10 +581,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.6.0';
+const APP_VERSION='1.6.1';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.6.1","d":"2026-12-07","items":["Chuyển sang địa chỉ mới chvlxdchithanh.github.io/ghi-toa-chi-thanh (dữ liệu chuyển theo được)","Sửa lỗi không gõ được tên hàng / số lượng sau khi AI điền toa","Điện thoại / web luôn mở đúng bản mới nhất, không còn phải tắt mở nhiều lần"]},
   {"v":"1.6.0","d":"2026-12-07","items":["Tự báo khi có bản mới: máy tính có nút tải bản cài mới, điện thoại / web bấm Cập nhật là xong","Cài đặt → Phiên bản: nút Kiểm tra bản mới và Có gì mới"]},
   {"v":"1.5.1","d":"2026-12-07","items":["Sửa bảng Danh sách toa bị lệch cột, đứt đường kẻ"]},
   {"v":"1.5.0","d":"2026-12-07","items":["Ô ngày luôn hiện ngày/tháng/năm, gõ tay được","Điện thoại in bằng file PDF (Chia sẻ → In / Lưu / gửi Zalo)","Nhập nhiều khách từ Excel một lần"]},
@@ -776,8 +777,23 @@ function fillProdList(){
 function renderItems(){
   if(!cur.items.length||cur.items[cur.items.length-1].ten) cur.items.push({ten:'',sl:'',dvt:'',gia:0,auto:true});
   const c=custById(cur.khachId);
-  $('#itemBody').innerHTML=cur.items.map((it,i)=>{
-    const p=it.ten&&prodByName(it.ten), rieng=p&&c&&riengOf(c,p,cur.mode)!=null&&it.auto;
+  $('#itemBody').innerHTML=cur.items.map((it,i)=>rowHTML(it,i,c)).join('');
+}
+const isRieng=(it,c)=>{ const p=it.ten&&prodByName(it.ten); return !!(p&&c&&riengOf(c,p,cur.mode)!=null&&it.auto); };
+/* Sửa 1 ô: chỉ cập nhật đúng dòng đó, KHÔNG vẽ lại cả bảng — vẽ lại làm mất ô người dùng vừa chạm vào
+   (con trỏ biến mất, bàn phím điện thoại đóng lại nên không gõ tiếp được). */
+function refreshRow(i){
+  const tr=$(`#itemBody tr[data-i="${i}"]`),it=cur.items[i]; if(!tr||!it){ renderItems(); return; }
+  const c=custById(cur.khachId),rieng=isRieng(it,c),q=s=>tr.querySelector(s);
+  q('.i-ten').value=it.ten; q('.i-sl').value=it.sl===''?'':fmtQ(it.sl); q('.i-dvt').value=it.dvt; q('.i-gia').value=it.gia?fmt(it.gia):'';
+  q('.i-gia').title=rieng?'Giá riêng của khách':''; q('.i-gia').style.borderColor=rieng?'var(--warn)':'';
+  q('.stt').textContent=it.ten?i+1:''; q('.tt').textContent=it.ten&&it.sl!==''?fmt(it.sl*it.gia):'';
+  q('.x').innerHTML=it.ten?`<button class="del" title="Xóa dòng">×</button>`:'';
+  const last=cur.items[cur.items.length-1];   // dòng cuối đã có hàng: thêm 1 dòng trống ở dưới
+  if(last.ten){ cur.items.push({ten:'',sl:'',dvt:'',gia:0,auto:true}); $('#itemBody').insertAdjacentHTML('beforeend',rowHTML(cur.items[cur.items.length-1],cur.items.length-1,c)); }
+}
+function rowHTML(it,i,c){
+    const rieng=isRieng(it,c);
     return `<tr data-i="${i}">
       <td class="stt">${it.ten?i+1:''}</td>
       <td><input class="i-ten" data-ac="toa" autocomplete="off" value="${esc(it.ten)}" placeholder="Gõ vài chữ, VD: 40 ha tien"></td>
@@ -785,7 +801,7 @@ function renderItems(){
       <td class="dvt"><input class="i-dvt" value="${esc(it.dvt)}"></td>
       <td class="gia"><input class="i-gia num" value="${it.gia?fmt(it.gia):''}" inputmode="numeric" title="${rieng?'Giá riêng của khách':''}" style="${rieng?'border-color:var(--warn)':''}"></td>
       <td class="tt num">${it.ten&&it.sl!==''?fmt(it.sl*it.gia):''}</td>
-      <td class="x">${it.ten?`<button class="del" title="Xóa dòng">×</button>`:''}</td></tr>`;}).join('');
+      <td class="x">${it.ten?`<button class="del" title="Xóa dòng">×</button>`:''}</td></tr>`;
 }
 $('#itemBody').addEventListener('change',e=>{
   const tr=e.target.closest('tr'); if(!tr) return; const i=+tr.dataset.i,it=cur.items[i],el=e.target;
@@ -793,7 +809,8 @@ $('#itemBody').addEventListener('change',e=>{
     it.ten=el.value.trim(); const p=prodByName(it.ten);
     const q=el.dataset.qty?+el.dataset.qty:0;
     if(p){ it.ten=p.ten; it.dvt=p.dvt; it.gia=priceFor(p,cur.mode,custById(cur.khachId)); it.auto=true; if(q) it.sl=q; else if(it.sl==='') it.sl=1; }
-    renderItems(); recalc();
+    refreshRow(i); recalc();
+    if(document.activeElement&&document.activeElement!==el&&document.activeElement!==document.body) return;   // người dùng đã bấm sang ô khác: để yên ở đó
     if(p&&q){ const n=$(`#itemBody tr[data-i="${i+1}"] .i-ten`); if(n) n.focus(); return; }   // đã gõ số lượng trước -> xuống dòng mới luôn
     const sl=$(`#itemBody tr[data-i="${i}"] .i-sl`); if(sl&&it.ten){ sl.focus(); sl.select(); }
     return;
@@ -801,7 +818,7 @@ $('#itemBody').addEventListener('change',e=>{
   if(el.classList.contains('i-sl')) it.sl=el.value.trim()===''?'':parseNum(el.value);
   if(el.classList.contains('i-dvt')) it.dvt=el.value.trim();
   if(el.classList.contains('i-gia')){ it.gia=parseNum(el.value); const p=prodByName(it.ten); it.auto=!!p&&it.gia===priceFor(p,cur.mode,custById(cur.khachId)); }
-  renderItems(); recalc();
+  refreshRow(i); recalc();
 });
 $('#itemBody').addEventListener('click',e=>{
   if(!e.target.classList.contains('del')) return;
@@ -2324,7 +2341,7 @@ if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!window.nat
 /* ================= BÁO CÓ BẢN MỚI =================
    Bản web / điện thoại: đọc bản web mới nhất, có bản mới thì hiện thanh "Cập nhật ngay" (tải lại trang).
    Bản cài trên máy tính: hỏi GitHub Releases, có bản mới thì hiện nút tải đúng file cài cho Windows / macOS. */
-const REPO='nhuyng2701/ghi-toa-chi-thanh',WEB_URL='https://nhuyng2701.github.io/ghi-toa-chi-thanh/';
+const REPO='chvlxdchithanh/ghi-toa-chi-thanh',WEB_URL='https://chvlxdchithanh.github.io/ghi-toa-chi-thanh/';
 const IS_WEB=/^https?:/.test(location.protocol)&&!window.native;
 const verCmp=(a,b)=>{ const x=String(a).replace(/^v/,'').split('.').map(Number),y=String(b).replace(/^v/,'').split('.').map(Number); for(let i=0;i<3;i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 function changesFrom(html){ try{ const m=html.match(/const CHANGES=(\[[\s\S]*?\n\]);/); return m?JSON.parse(m[1]):[]; }catch(e){ return []; } }
@@ -2362,7 +2379,8 @@ function showUpdBar(L){
   $('#updGo').onclick=async()=>{
     if(!IS_WEB){ window.open(L.url,'_blank'); toast('Đang tải file cài — tải xong bấm đúp để cài đè lên bản cũ (dữ liệu vẫn giữ nguyên)',6000); return; }
     $('#updGo').disabled=true; $('#updGo').textContent='⏳ Đang cập nhật…';
-    try{ const g=await navigator.serviceWorker?.getRegistration(); if(g) await g.update(); }catch(e){}
+    // cài bộ đệm (service worker) mới trước, chờ nó chạy rồi mới tải lại trang
+    try{ const g=await navigator.serviceWorker?.getRegistration(); if(g){ await g.update(); const w=g.installing||g.waiting; if(w) await new Promise(ok=>{ const t=setTimeout(ok,6000); w.addEventListener('statechange',()=>{ if(w.state==='activated'){ clearTimeout(t); ok(); } }); }); } }catch(e){}
     location.reload();
   };
   $('#updLater').onclick=()=>{ localStorage.setItem('chithanh_upd_later',JSON.stringify({v:L.v,t:Date.now()})); $('#updBar').classList.add('hide'); };
@@ -2381,6 +2399,20 @@ $('#updNews').onclick=()=>openDlg(`<h3>📋 Có gì mới</h3>${CHANGES.map(c=>`
 setTimeout(()=>checkUpdate(false),5000);
 setInterval(()=>checkUpdate(false),3*3600e3);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&Date.now()-updLast>30*60e3) checkUpdate(false); });
+/* Nhận dữ liệu chuyển từ địa chỉ web cũ (nhuyng2701.github.io) — trang cũ gửi sang qua #nhap=<dữ liệu nén>.
+   Phần sau dấu # không gửi lên máy chủ; không kèm API key AI. */
+(async()=>{
+  const m=location.hash.match(/^#nhap=([\w-]+)$/); if(!m) return;
+  history.replaceState(null,'',location.pathname+location.search);
+  try{
+    const b=Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+    const d=JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+    if(!d.products||!d.invoices||!d.customers) throw 0;
+    if((DB.invoices.length||DB.customers.length)&&!confirm(`Nhận dữ liệu từ địa chỉ cũ (${d.customers.length} khách, ${d.invoices.length} toa)?\nDữ liệu đang có ở đây (${DB.customers.length} khách, ${DB.invoices.length} toa) sẽ bị THAY THẾ.`)) return;
+    DB=migrate(d); save(); fillProdList(); setBrand(); newToa(); renderCD(); refreshViews();
+    toast(`✅ Đã chuyển ${d.customers.length} khách, ${d.invoices.length} toa sang địa chỉ mới`,6000);
+  }catch(e){ alert('Không đọc được dữ liệu chuyển sang. Hãy vào địa chỉ cũ, tải file sao lưu rồi Khôi phục ở đây.'); }
+})();
 if(window.native?.version) window.native.version().then(v=>$('#verInfo').textContent='Phiên bản '+v+' (bản cài đặt)');
 if(DB.invoices.length&&!window.native&&(!DB.lastBackup||Date.now()-DB.lastBackup>7*864e5)) setTimeout(()=>toast('Nhắc nhở: hãy vào Cài đặt → Tải file sao lưu',4000),1500);
 </script>

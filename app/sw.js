@@ -1,6 +1,6 @@
 // Bộ nhớ đệm để bản web (PWA) mở được cả khi mất mạng.
 // Đổi VERSION mỗi lần phát hành để điện thoại tải bản mới.
-const VERSION = 'ghitoa-1.6.0';
+const VERSION = 'ghitoa-1.6.1';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './lib/html2canvas.min.js'];
 
 self.addEventListener('install', e => {
@@ -25,8 +25,12 @@ self.addEventListener('fetch', e => {
   }
   if (new URL(req.url).origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req)
-      .then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); return r; })
+    // no-cache: luôn hỏi lại máy chủ (GitHub Pages cho trình duyệt giữ bản cũ 10 phút)
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+      .then(r => {
+        if (r.redirected) return Response.redirect(r.url, 302);   // trang điều hướng không nhận phản hồi đã chuyển hướng
+        const copy = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); return r;
+      })
       .catch(() => caches.match('./index.html')));
     return;
   }

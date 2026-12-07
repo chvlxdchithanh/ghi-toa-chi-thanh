@@ -69,7 +69,7 @@ function buildMenu() {
       label: 'Trợ giúp',
       submenu: [
         { label: 'Mở thư mục sao lưu', click: () => { fs.mkdirSync(backupDir(), { recursive: true }); shell.openPath(backupDir()); } },
-        { label: 'Tải bản mới nhất', click: () => shell.openExternal('https://github.com/nhuyng2701/ghi-toa-chi-thanh/releases/latest') },
+        { label: 'Tải bản mới nhất', click: () => shell.openExternal('https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest') },
       ],
     },
   ];

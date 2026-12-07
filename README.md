@@ -4,14 +4,14 @@ Phần mềm ghi toa (hóa đơn bán hàng) cho cửa hàng vật liệu xây d
 
 ## ⬇️ Tải về
 
-👉 **[Trang tải bản mới nhất](https://github.com/nhuyng2701/ghi-toa-chi-thanh/releases/latest)**
+👉 **[Trang tải bản mới nhất](https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest)**
 
 | Máy tính | File cần tải |
 |---|---|
 | Windows 10 / 11 | `…-Windows-Setup.exe` |
 | macOS (Intel) | `…-macOS-Intel.dmg` |
 | Không muốn cài (chạy bằng trình duyệt) | `…-BanChayNgay-KhongCanCai.zip` |
-| 📱 iPhone, iPad, Android | Mở **https://nhuyng2701.github.io/ghi-toa-chi-thanh/** → Chia sẻ → *Thêm vào MH chính* (Android: ⋮ → *Cài đặt ứng dụng*) |
+| 📱 iPhone, iPad, Android | Mở **https://chvlxdchithanh.github.io/ghi-toa-chi-thanh/** → Chia sẻ → *Thêm vào MH chính* (Android: ⋮ → *Cài đặt ứng dụng*) |
 
 Hướng dẫn cài chi tiết có ngay trên trang tải.
 
