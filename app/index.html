@@ -542,7 +542,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.6.2</p>
+        <p class="note" id="verInfo">Phiên bản 1.6.3</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -581,10 +581,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.6.2';
+const APP_VERSION='1.6.3';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.6.3","d":"2026-12-07","items":["Gõ / dán / nói đơn hàng: điền luôn tên khách, kể cả khách mới (VD \"chị Hai lấy 20 ký sắt 6\"); bấm Lưu toa là có khách mới trong danh sách"]},
   {"v":"1.6.2","d":"2026-12-07","items":["Bản cài máy tính: sửa lỗi gõ / dán đơn hàng xong thì không gõ được hàng mới và không dán được đơn tiếp","Ô gõ / dán đơn tự trống sau khi điền, sẵn cho đơn tiếp theo","AI không tách được mặt hàng thì tự dùng bộ đọc trong máy"]},
   {"v":"1.6.1","d":"2026-12-07","items":["Chuyển sang địa chỉ mới chvlxdchithanh.github.io/ghi-toa-chi-thanh (dữ liệu chuyển theo được)","Sửa lỗi không gõ được tên hàng / số lượng sau khi AI điền toa","Điện thoại / web luôn mở đúng bản mới nhất, không còn phải tắt mở nhiều lần"]},
   {"v":"1.6.0","d":"2026-12-07","items":["Tự báo khi có bản mới: máy tính có nút tải bản cài mới, điện thoại / web bấm Cập nhật là xong","Cài đặt → Phiên bản: nút Kiểm tra bản mới và Có gì mới"]},
@@ -1933,11 +1934,24 @@ function matchProduct(q){
   });
   return best;
 }
+/* Tên khách mới trong đơn: "chị Hai lấy 20 ký sắt 6", "Khách: anh Tư Bến Tre, ...", "Ghi cho chú Ba 10 bao..." */
+const XUNG_HO='anh|chị|chú|cô|ông|bà|em|dì|cậu|thím|bác|mợ|dượng|chủ|nhà|quán|tiệm|cửa hàng|công trình';
+function extractCustName(text){
+  const s=String(text||'').trim().replace(/\s+/g,' ');
+  let m=s.match(/^(?:tên )?khách(?: hàng)?\s*[:\-]\s*([^,;\n]+?)(?=[,;\n]|\s+\d|$)/i)
+    ||s.match(new RegExp(`^(?:ghi (?:toa )?cho |toa cho |cho )?((?:${XUNG_HO})\\s+[^\\d,;:\\n]+?)\\s+(?:lấy|mua|đặt|cần|kêu|lay|dat|can|keu)\\b`,'i'))
+    ||s.match(new RegExp(`^(?:ghi (?:toa )?cho |toa cho )((?:${XUNG_HO})?\\s*[^\\d,;:\\n]+?)\\s*[:,]?\\s+\\d`,'i'));
+  if(!m) return null;
+  const ten=m[1].trim().replace(/[.:]+$/,''); if(ten.length<2||ten.split(' ').length>6) return null;
+  return ten.charAt(0).toUpperCase()+ten.slice(1);
+}
 function parseOrderLocal(text){
   let t=' '+norm(text).replace(/(\d),(\d)/g,'$1.$2').replace(/[^a-z0-9./\n,;]/g,' ')+' ';
   const res={khach:null,hinhThuc:null,items:[],ghiChu:'',canhBao:''};
   if(/ (ghe|xuong|ghe tau|duong song) /.test(t)) res.hinhThuc='ghe'; else if(/ (giao xe|xe tai|bang xe|cho xe|xe ben) /.test(t)) res.hinhThuc='xe';
-  t=t.replace(/\b(giao|cho toi|cho|bang|di|xe tai|xe ben|xe|ghe tau|ghe|xuong|duong song)\b/g,' ');
+  // tên khách (cũ hoặc mới) bỏ ra trước khi tách hàng, để "chị Hai" không bị hiểu thành số 2
+  const nm=extractCustName(text); if(nm){ res.khach={ten:nm}; t=t.replace(new RegExp('\\b'+norm(nm).replace(/[^a-z0-9 ]/g,'').replace(/ +/g,'\\s+')+'\\b'),' '); }
+  t=t.replace(/\b(giao|cho toi|cho|bang|di|xe tai|xe ben|xe|ghe tau|ghe|xuong|duong song|khach hang|khach|ten)\b/g,' ');
   const cs=[...DB.customers].sort((a,b)=>b.ten.length-a.ten.length).find(c=>norm(c.ten).length>1&&t.includes(' '+norm(c.ten)+' '));
   if(cs){ res.khach={ten:cs.ten}; t=t.replace(' '+norm(cs.ten)+' ',' '); }
   const segs=t.split(/[\n,;]| va | voi | them | roi | con | them nua /).map(s=>s.trim()).filter(Boolean);
@@ -1999,7 +2013,7 @@ Quy tắc:
 - "ten" của hàng PHẢI chép đúng y nguyên một tên trong DANH SÁCH HÀNG nếu có hàng tương ứng (hiểu tiếng địa phương: "khối"=M³, "bao hà tiên"=Xi Măng Hà Tiên, "đá 1 2"=Đá 1/2, "sắt phi 10"/"sắt 10"=Sắt 10 VAS, "rưỡi"=0.5, "3 khối 6"=3.6...). Không có trong danh sách thì giữ tên như người nói và ghi vào canhBao.
 - "sl" là số (dùng dấu chấm thập phân). "gia" chỉ điền khi người nói nêu giá riêng, còn lại null.
 - "hinhThuc": "ghe" nếu nói giao ghe/xuồng/đường sông, "xe" nếu nói giao xe/xe tải, không nói thì null.
-- "khach.ten" lấy đúng tên trong DANH SÁCH KHÁCH nếu khớp.
+- "khach": LUÔN điền tên người lấy hàng nếu đơn có nhắc tới (kể cả khách MỚI chưa có trong danh sách — vẫn điền, KHÔNG đưa vào canhBao). Giữ cả cách xưng hô, VD "chị Hai", "anh Tư Bến Tre", "chú Ba". Nếu khớp một khách trong DANH SÁCH KHÁCH thì chép đúng tên đó. Có SĐT / địa chỉ thì điền vào sdt / diachi. Chỉ để null khi đơn không nói tên ai.
 DANH SÁCH HÀNG (tên | ĐVT):
 ${DB.products.map(p=>p.ten+' | '+p.dvt).join('\n')}
 DANH SÁCH KHÁCH (tên | SĐT):
@@ -2008,6 +2022,7 @@ ${DB.customers.slice(0,400).map(c=>c.ten+' | '+(c.sdt||'')).join('\n')||'(chưa 
     let t=await callAI([{role:'system',content:sys},{role:'user',content:text}],{json:true});
     t=t.replace(/^```(json)?|```$/gm,'').trim();
     const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)),loc=parseOrderLocal(text);
+    if(!(j.khach&&j.khach.ten)&&loc.khach) j.khach=loc.khach;   // AI bỏ sót tên khách (thường là khách mới) -> lấy tên bộ đọc trong máy tìm được
     if(!(j.items||[]).length&&loc.items.length) await applyOrder({...loc,khach:j.khach||loc.khach,hinhThuc:j.hinhThuc||loc.hinhThuc},`🤖 AI ${AI_NAME[aiCfg().prov]} không tách được mặt hàng — đã dùng bộ đọc trong máy.`);
     else await applyOrder(j,`🤖 AI ${AI_NAME[aiCfg().prov]} đã đọc đơn.`);
   }catch(e){
