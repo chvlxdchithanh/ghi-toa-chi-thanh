@@ -542,7 +542,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.6.3</p>
+        <p class="note" id="verInfo">Phiên bản 1.6.4</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -581,10 +581,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.6.3';
+const APP_VERSION='1.6.4';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.6.4","d":"2026-12-07","items":["Nhập Excel: bỏ qua dòng tổng (tổng thu / chi, tổng tiền hàng), chỉ lấy các dòng được ghi — không còn trừ tiền 2 lần"]},
   {"v":"1.6.3","d":"2026-12-07","items":["Gõ / dán / nói đơn hàng: điền luôn tên khách, kể cả khách mới (VD \"chị Hai lấy 20 ký sắt 6\"); bấm Lưu toa là có khách mới trong danh sách"]},
   {"v":"1.6.2","d":"2026-12-07","items":["Bản cài máy tính: sửa lỗi gõ / dán đơn hàng xong thì không gõ được hàng mới và không dán được đơn tiếp","Ô gõ / dán đơn tự trống sau khi điền, sẵn cho đơn tiếp theo","AI không tách được mặt hàng thì tự dùng bộ đọc trong máy"]},
   {"v":"1.6.1","d":"2026-12-07","items":["Chuyển sang địa chỉ mới chvlxdchithanh.github.io/ghi-toa-chi-thanh (dữ liệu chuyển theo được)","Sửa lỗi không gõ được tên hàng / số lượng sau khi AI điền toa","Điện thoại / web luôn mở đúng bản mới nhất, không còn phải tắt mở nhiều lần"]},
@@ -1557,8 +1558,13 @@ function parseLuuDo(sheets,fileName,lname){
   let noDau=0,lastDate=null; const items=[],pays=[];
   rowsN.filter(r=>r>hr).forEach(r=>{
     const row=byRow[r],g=k=>H[k]?row[H[k]]:null,tenH=String(g('ten')??'').trim();
-    const d=xlDate(g('ngay')); if(d) lastDate=d;
-    if(tenH&&norm(tenH).includes('toa truoc')){ noDau+=+g('tt')||0; return; }
+    const d=xlDate(g('ngay'));
+    // Dòng TỔNG (cộng dồn tiền hàng / thu chi / nợ lại, thường ở ngay dưới tiêu đề hoặc ghi "Tổng", "Cộng"):
+    // không phải 1 lần lấy hàng hay trả tiền -> bỏ qua, chỉ lấy các dòng được ghi.
+    const nt=norm(tenH),other=Object.keys(row).filter(cl=>cl!==H.thu&&cl!==H.tralai&&cl!==H.note&&cl!==H.ngay);
+    if(/^(tong|cong)\b/.test(nt)||(!tenH&&!d&&(other.length||(!items.length&&!pays.length)))) return;
+    if(d) lastDate=d;
+    if(tenH&&nt.includes('toa truoc')){ noDau+=+g('tt')||0; return; }
     const sl=+g('sl'),gia=+g('gia'),tt=+g('tt');
     if(tenH&&(sl||tt)){ items.push({ngay:lastDate,ten:tenH,sl:sl||1,dvt:String(g('dvt')??'').trim(),gia:gia||(sl?Math.round(tt/sl):tt),note:g('note')}); }
     ['thu','tralai'].forEach(k=>{ const v=+g(k); if(v) pays.push({ngay:lastDate,soTien:-v,ghiChu:k==='tralai'?'Trả lại hàng':(g('note')?String(g('note')):'Thu tiền (nhập từ Excel)')}); });
