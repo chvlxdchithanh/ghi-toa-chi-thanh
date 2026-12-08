@@ -102,6 +102,8 @@ td.num,th.num{text-align:right}
 .acbox{position:fixed;z-index:60;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px var(--shadow);max-height:340px;overflow:auto;min-width:320px}
 .acbox div{display:flex;justify-content:space-between;gap:14px;padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line2)}
 .acbox div.act{background:var(--pri-soft)}
+#giaBody .btn.mv{padding:4px 8px;min-width:0}
+#giaBody tr[data-id] td:first-child{cursor:pointer}
 .acbox small{color:var(--muted);white-space:nowrap}
 .acbox .acq{color:var(--pri);font-weight:700}
 .acbox .achint{display:block;font-size:12px;color:var(--muted);cursor:default;background:var(--th)}
@@ -546,7 +548,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.6.7</p>
+        <p class="note" id="verInfo">Phiên bản 1.6.8</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -586,10 +588,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.6.7';
+const APP_VERSION='1.6.8';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.6.8","d":"2026-12-08","items":["Gõ tên hàng (VD \"kẽm\"): hiện đủ tất cả hàng khớp, khung gợi ý dài hơn và cuộn được","Bảng giá: nhấp đúp vào tên hàng để sửa tên / ĐVT / nhóm / giá","Bảng giá: nút ▲ ▼ để đổi thứ tự hàng trong nhóm (đồng bộ sang các máy khác)"]},
   {"v":"1.6.7","d":"2026-12-08","items":["Toa tổng hợp: dòng ngày gọn lại (VD GIAO GHE · 04/12 – 08/12/2026)","In toa tổng hợp xong bấm in lại: hiện lại đúng khoảng ngày vừa in, không nhảy sang ngày mai","In toa: công nợ toa trước tính lại theo tiền khách đã trả, không còn hiện nợ cũ đã trả rồi"]},
   {"v":"1.6.6","d":"2026-12-07","items":["Thông tin khách hàng: thêm ô Tiền cọc và Ngày cọc — tiền cọc tự trừ vào công nợ và hiện trong lưu đồ","Lưu đồ: mỗi lần thu tiền / chi lại đều hiện ngày"]},
   {"v":"1.6.5","d":"2026-12-07","items":["Khách hàng: thêm giá riêng hoặc ghi hàng ở Lưu đồ với hàng chưa có — app tự thêm hàng đó vào bảng giá (nhóm Khác)","Sửa lỗi bấm xóa (×) xong thì không gõ được gì nữa: hộp hỏi Xóa / Đồng ý giờ là hộp của app, không dùng hộp của Windows"]},
@@ -756,7 +759,7 @@ function ensureProd(ten,dvt,gia){
   ten=String(ten||'').trim(); let p=prodByName(ten); if(p||!ten) return p;
   p={id:uid('p'),nhom:'Khác',ten,dvt:String(dvt||'').trim(),giaXe:+gia||0,giaGhe:+gia||0};
   if(DB.shop.tachGia) DB.customers.forEach(c=>{ if(c.giaRieng) c.giaRieng[p.id]={x:p.giaXe,g:p.giaGhe}; });
-  let k=-1; DB.products.forEach((x,i)=>{ if(x.nhom===p.nhom) k=i; }); if(k<0) DB.products.push(p); else DB.products.splice(k+1,0,p);
+  let k=-1; DB.products.forEach((x,i)=>{ if(x.nhom===p.nhom) k=i; }); if(k<0) DB.products.push(p); else DB.products.splice(k+1,0,p); numberProds();
   p.moi=1; fillProdList(); return p;
 }
 const priceOf=(p,m)=>m==='ghe'?(+p.giaGhe||0):(+p.giaXe||0);
@@ -890,7 +893,7 @@ function acSearch(q){
       else if(qt.length>1&&qt.every(t=>words.some(w=>w.startsWith(t))||ini.includes(t))) s=40; }    // "xm ha"
     if(s) out.push({p,s:s-i/1000});
   });
-  return out.sort((a,b)=>b.s-a.s).slice(0,12).map(x=>x.p);
+  return out.sort((a,b)=>b.s-a.s).slice(0,80).map(x=>x.p);
 }
 function acPrice(p){
   const ctx=acEl?.dataset.ac;
@@ -901,7 +904,10 @@ function acShow(){
   const {qty,q}=acSplit(acEl.value); acQty=qty; acList=acSearch(q); acIdx=0;
   if(!q||!acList.length){ acHide(); return; }
   const r=acEl.getBoundingClientRect();
-  acBox.style.left=Math.min(r.left,innerWidth-340)+'px'; acBox.style.top=(r.bottom+4)+'px'; acBox.style.width=Math.max(r.width,360)+'px';
+  // khung gợi ý dài tới sát mép dưới màn hình; chỗ dưới chật thì mở lên trên
+  const below=innerHeight-r.bottom-12,above=r.top-12,up=below<220&&above>below,h=Math.max(160,Math.min(520,up?above:below));
+  acBox.style.left=Math.min(r.left,innerWidth-340)+'px'; acBox.style.width=Math.max(r.width,360)+'px'; acBox.style.maxHeight=h+'px';
+  acBox.style.top=up?'':(r.bottom+4)+'px'; acBox.style.bottom=up?(innerHeight-r.top+4)+'px':'';
   acBox.innerHTML=acList.map((p,i)=>`<div data-k="${i}" class="${i===0?'act':''}"><span>${qty?`<span class="acq">${fmtQ(qty)} ×</span> `:''}${esc(p.ten)}</span><small>${esc(p.dvt)} · ${fmt(acPrice(p))}</small></div>`).join('')
     +`<span class="achint">↑↓ chọn · Tab / Enter điền · Esc đóng${qty?'':' · Mẹo: gõ số lượng trước, VD "40 ha tien"'}</span>`;
   acBox.classList.remove('hide');
@@ -1732,7 +1738,7 @@ function renderGia(){
   $('#giaNote').innerHTML=c
     ?`Đang sửa <b>bảng giá riêng của ${esc(c.ten)}</b> — chỉ khách này bị đổi, khách khác và bảng giá chung giữ nguyên. Ô <b style="color:var(--warn)">viền cam</b> là giá riêng; ô mờ là đang theo giá chung.
       <div class="btns" style="margin-top:8px"><button class="btn sm pri" id="giaSplit">📋 Tách riêng toàn bộ bảng giá cho khách này</button><button class="btn sm" id="giaUnsplit">↩ Bỏ giá riêng, dùng lại giá chung</button></div>`
-    :`Sửa giá trực tiếp trong ô — tự lưu khi rời khỏi ô. Toa đã lưu không bị đổi giá. Khách đã <b>tách bảng giá riêng</b> sẽ không bị ảnh hưởng khi sửa bảng giá chung.
+    :`Sửa giá trực tiếp trong ô — tự lưu khi rời khỏi ô. <b>Nhấp đúp</b> vào tên hàng để sửa tên / ĐVT / nhóm; bấm <b>▲ ▼</b> để đổi thứ tự hàng. Toa đã lưu không bị đổi giá. Khách đã <b>tách bảng giá riêng</b> sẽ không bị ảnh hưởng khi sửa bảng giá chung.
       <div class="btns" style="margin-top:8px"><button class="btn sm" id="giaSplitAll">📋 Tách bảng giá riêng cho tất cả khách</button>
       <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="giaAuto" style="width:auto" ${DB.shop.tachGia?'checked':''}> Khách mới tự có bảng giá riêng</label></div>`;
   const q=norm($('#giaQ').value); let html='',g=null;
@@ -1751,7 +1757,7 @@ function renderGia(){
     html+=`<tr data-id="${p.id}"><td>${esc(p.ten)}</td><td>${esc(p.dvt)}</td>
       <td class="num"><input class="pricein" data-f="giaXe" value="${fmt(p.giaXe)}"></td>
       <td class="num"><input class="pricein" data-f="giaGhe" value="${fmt(p.giaGhe)}" style="${diff?'border-color:var(--ghe);font-weight:600':''}"></td>
-      <td class="btns" style="justify-content:flex-end"><button class="btn sm" data-ped="${p.id}">Sửa</button></td></tr>`;
+      <td class="btns" style="justify-content:flex-end"><button class="btn sm mv" data-mv="-1" title="Đưa lên trên">▲</button><button class="btn sm mv" data-mv="1" title="Đưa xuống dưới">▼</button><button class="btn sm" data-ped="${p.id}">Sửa</button></td></tr>`;
   });
   $('#giaBody').innerHTML=html||`<tr><td colspan="5" class="empty">Không tìm thấy</td></tr>`;
 }
@@ -1776,7 +1782,21 @@ $('#giaNote').addEventListener('click',async e=>{
 });
 $('#giaNote').addEventListener('change',e=>{ if(e.target.id==='giaAuto'){ DB.shop.tachGia=e.target.checked; save(); } });
 $('#giaBody').addEventListener('focusin',e=>{ if(e.target.classList.contains('pricein')) e.target.select(); });
-$('#giaBody').addEventListener('click',e=>{ const b=e.target.closest('[data-ped]'); if(b) dlgProd(b.dataset.ped); });
+$('#giaBody').addEventListener('click',e=>{ const b=e.target.closest('[data-ped]'); if(b) dlgProd(b.dataset.ped);
+  const m=e.target.closest('[data-mv]'); if(m) moveProd(m.closest('tr').dataset.id,+m.dataset.mv); });
+// nhấp đúp vào dòng hàng (chỗ tên / ĐVT) để sửa tên, ĐVT, nhóm, giá
+$('#giaBody').addEventListener('dblclick',e=>{ if(e.target.closest('input,button')) return; const tr=e.target.closest('tr[data-id]'); if(tr) dlgProd(tr.dataset.id); });
+/* đổi chỗ hàng với hàng kế bên trong cùng nhóm (thứ tự này dùng cho bảng giá, báo giá và gợi ý khi gõ) */
+function moveProd(id,d){
+  const L=DB.products,i=L.findIndex(p=>p.id===id); if(i<0) return; const p=L[i];
+  let j=i+d; while(j>=0&&j<L.length&&L[j].nhom!==p.nhom) j+=d;
+  if(j<0||j>=L.length){ toast(d<0?'Đã ở đầu nhóm':'Đã ở cuối nhóm'); return; }
+  L.splice(i,1); L.splice(j,0,p); numberProds(); save(); fillProdList(); renderGia();
+  const b=$(`#giaBody tr[data-id="${id}"] [data-mv="${d}"]`); if(b){ b.focus(); b.closest('tr').scrollIntoView({block:'nearest'}); }
+}
+// ghi số thứ tự vào từng hàng để máy khác (đồng bộ) xếp giống máy này
+function numberProds(){ DB.products.forEach((p,i)=>{ if(p.tt!==i) p.tt=i; }); }
+function sortProds(){ if(DB.products.some(p=>p.tt!=null)) DB.products=DB.products.map((p,i)=>({p,k:p.tt??1e6+i})).sort((a,b)=>a.k-b.k).map(x=>x.p); }
 $('#giaAdd').onclick=()=>dlgProd(null);
 $('#giaPrintXe').onclick=()=>printBaoGia('xe',$('#giaKhach').value);
 $('#giaPrintGhe').onclick=()=>printBaoGia('ghe',$('#giaKhach').value);
@@ -1793,7 +1813,7 @@ function dlgProd(id){
     if(DB.products.find(x=>norm(x.ten)===norm(ten)&&x.id!==id)){toast('Tên hàng đã có trong bảng giá');return;}
     const o=id?p:{id:uid('p')}; o.nhom=$('#gNhom').value.trim()||'Khác'; o.ten=ten; o.dvt=$('#gDvt').value.trim(); o.giaXe=parseNum($('#gXe').value); o.giaGhe=parseNum($('#gGhe').value);
     if(!id&&DB.shop.tachGia) DB.customers.forEach(c=>{ if(c.giaRieng) c.giaRieng[o.id]={x:o.giaXe,g:o.giaGhe}; });
-    if(!id){ let k=-1; DB.products.forEach((x,i)=>{if(x.nhom===o.nhom)k=i;}); if(k<0) DB.products.push(o); else DB.products.splice(k+1,0,o); }
+    if(!id){ let k=-1; DB.products.forEach((x,i)=>{if(x.nhom===o.nhom)k=i;}); if(k<0) DB.products.push(o); else DB.products.splice(k+1,0,o); numberProds(); }
     save(); fillProdList(); closeDlg(); renderGia(); toast('Đã lưu');
   };
   if(id) $('#gDel').onclick=async()=>{ if(await hoi('Xóa '+p.ten+' khỏi bảng giá? (Toa cũ không bị ảnh hưởng)','Xóa',1)){ DB.products=DB.products.filter(x=>x.id!==id); DB.customers.forEach(c=>delete c.giaRieng[id]); save(); fillProdList(); closeDlg(); renderGia(); } };
@@ -2311,7 +2331,7 @@ async function firstSync(){
       if(mode==='merge') COLS.forEach(c=>DB[c].forEach(r=>{ if(!nd[c].some(x=>x.id===r.id)) nd[c].push(r); }));
       if(!nd.products.length) nd.products=DB.products;
       nd.nextSo=Math.max(+nd.nextSo||1,mode==='merge'?+DB.nextSo||1:1); nd.seq=Math.max(+nd.seq||0,+DB.seq||0);
-      DB=migrate(nd); localStorage.setItem(KEY,sjs(DB)); fillProdList(); setBrand(); newToa(); remoteRefresh();
+      DB=migrate(nd); sortProds(); localStorage.setItem(KEY,sjs(DB)); fillProdList(); setBrand(); newToa(); remoteRefresh();
     }
     localStorage.setItem('chithanh_sync_uid',uid); saveSynced();
   }
@@ -2374,7 +2394,7 @@ function startListeners(){
       changed=true;
     });
     saveSynced();
-    if(changed){ localStorage.setItem(KEY,sjs(DB)); remoteRefresh(); }
+    if(changed){ sortProds(); localStorage.setItem(KEY,sjs(DB)); remoteRefresh(); }
     if(!SYNC.pushing) setSync('ok');
     schedulePush();
   },e=>setSync('err',e))));
