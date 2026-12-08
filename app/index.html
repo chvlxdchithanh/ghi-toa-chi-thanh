@@ -551,7 +551,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.6.9</p>
+        <p class="note" id="verInfo">Phiên bản 1.7.0</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -591,10 +591,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.6.9';
+const APP_VERSION='1.7.0';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.7.0","d":"2026-12-08","items":["Bản cài Windows và macOS tự cập nhật: có bản mới thì app tự tải ngầm, xong bấm \"Khởi động lại để cập nhật\" là xong (cần cài tay bản 1.7.0 một lần)"]},
   {"v":"1.6.9","d":"2026-12-08","items":["Bảng giá: đổi thứ tự hàng bằng cách giữ chuột vào tên hàng rồi kéo lên / xuống (trên điện thoại kéo nút ⠿), thay cho nút ▲ ▼"]},
   {"v":"1.6.8","d":"2026-12-08","items":["Gõ tên hàng (VD \"kẽm\"): hiện đủ tất cả hàng khớp, khung gợi ý dài hơn và cuộn được","Bảng giá: nhấp đúp vào tên hàng để sửa tên / ĐVT / nhóm / giá","Bảng giá: nút ▲ ▼ để đổi thứ tự hàng trong nhóm (đồng bộ sang các máy khác)"]},
   {"v":"1.6.7","d":"2026-12-08","items":["Toa tổng hợp: dòng ngày gọn lại (VD GIAO GHE · 04/12 – 08/12/2026)","In toa tổng hợp xong bấm in lại: hiện lại đúng khoảng ngày vừa in, không nhảy sang ngày mai","In toa: công nợ toa trước tính lại theo tiền khách đã trả, không còn hiện nợ cũ đã trả rồi"]},
@@ -2513,9 +2514,38 @@ async function fetchLatest(){
   let news=[]; try{ news=newsSince(changesFrom(await (await fetch(WEB_URL+'index.html?check='+Date.now(),{cache:'no-store'})).text()),APP_VERSION); }catch(e){}
   return {v,news,url:a?a.browser_download_url:j.html_url,page:j.html_url,file:a?a.name:''};
 }
-let updLast=0;
+let updLast=0,updManual=false;
+const updSnoozed=v=>{ let l={}; try{ l=JSON.parse(localStorage.getItem('chithanh_upd_later')||'{}'); }catch(e){} return l.v===v&&Date.now()-l.t<864e5; };
+/* Bản cài máy tính (1.7.0 trở đi): app tự tải bản mới ngầm, xong thì hiện nút "Khởi động lại để cập nhật". */
+const NATIVE_UPD=!!window.native?.updCheck;
+let updNews={};
+async function newsFor(v){ if(updNews[v]) return updNews[v];
+  try{ updNews[v]=newsSince(changesFrom(await (await fetch(WEB_URL+'index.html?check='+Date.now(),{cache:'no-store'})).text()),APP_VERSION); }catch(e){ updNews[v]=[]; } return updNews[v]; }
+async function onNativeUpd(s){
+  const msg=t=>{ if(updManual) $('#updMsg').textContent=t; };
+  if(s.state==='none') msg(`✅ Bạn đang dùng bản mới nhất (${APP_VERSION}).`);
+  if(s.state==='checking') msg('Đang kiểm tra…');
+  if(s.state==='downloading'){ msg(`Đang tải bản mới ${s.version||''}… ${s.percent||0}%`);
+    if(updManual||!updSnoozed(s.version)){ $('#updBar').innerHTML=`<span class="grow">⬇️ Đang tải bản mới ${esc(s.version||'')} <span style="font-weight:400">(bạn đang dùng ${APP_VERSION})</span> — <b>${s.percent||0}%</b><small>Cứ dùng app bình thường, tải xong sẽ báo.</small></span>`; $('#updBar').classList.remove('hide'); } }
+  if(s.state==='ready'){ msg(`Bản ${s.version} đã tải xong — bấm "Khởi động lại để cập nhật".`);
+    if(!updManual&&updSnoozed(s.version)) return;
+    const news=await newsFor(s.version);
+    $('#updBar').innerHTML=`<span class="grow">🎉 Bản mới ${esc(s.version)} đã tải xong <span style="font-weight:400">(bạn đang dùng ${APP_VERSION})</span>${news.length?`<small>Có gì mới: ${news.map(esc).join(' · ')}</small>`:''}</span>`
+      +`<button class="btn ok sm" id="updGo">🔄 Khởi động lại để cập nhật</button><button class="btn sm" id="updLater">Để sau</button>`;
+    $('#updBar').classList.remove('hide');
+    $('#updGo').onclick=()=>{ $('#updGo').disabled=true; $('#updGo').textContent='⏳ Đang cập nhật…'; try{ save(); }catch(e){} window.native.updInstall(); };
+    $('#updLater').onclick=()=>{ localStorage.setItem('chithanh_upd_later',JSON.stringify({v:s.version,t:Date.now()})); $('#updBar').classList.add('hide');
+      toast(native.platform==='win32'?'Lần tắt app tới sẽ tự cài bản mới':'Nhắc lại sau',4000); };
+  }
+  if(s.state==='error'||s.state==='manual') await checkUpdateOld(updManual);   // không tự cập nhật được → báo tải tay như cũ
+}
+if(NATIVE_UPD) window.native.onUpd(s=>onNativeUpd(s));
 async function checkUpdate(manual){
-  updLast=Date.now();
+  updLast=Date.now(); updManual=!!manual;
+  if(NATIVE_UPD){ const s=await window.native.updCheck(); if(!s||!s.dev){ if(s&&!['checking','error','manual'].includes(s.state)) onNativeUpd(s); return; } }
+  return checkUpdateOld(manual);
+}
+async function checkUpdateOld(manual){
   let L; try{ L=await fetchLatest(); }catch(e){ if(manual) $('#updMsg').textContent='Không kiểm tra được — kiểm tra kết nối mạng rồi thử lại.'; return; }
   if(verCmp(L.v,APP_VERSION)<=0){ if(manual) $('#updMsg').textContent=`✅ Bạn đang dùng bản mới nhất (${APP_VERSION}).`; return; }
   if(manual) $('#updMsg').textContent=`Đã có bản mới ${L.v}.`;

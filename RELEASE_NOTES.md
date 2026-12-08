@@ -20,3 +20,7 @@
 ### Chuyển dữ liệu từ máy cũ
 Máy cũ: **Cài đặt → Tải file sao lưu**. Máy mới: **Cài đặt → Khôi phục từ file**.
 Bản cài đặt tự sao lưu mỗi ngày vào thư mục `Documents/Ghi toa Chi Thanh/Sao luu`.
+
+### Tự cập nhật (từ bản 1.7.0)
+Đã cài bản 1.7.0 trở lên thì không cần tải tay nữa: khi có bản mới, app tự tải ngầm rồi hiện nút **Khởi động lại để cập nhật**.
+Trên macOS, app phải nằm trong thư mục **Applications** thì mới tự cập nhật được. Các file `latest.yml`, `.blockmap` dùng cho việc tự cập nhật, không cần tải.

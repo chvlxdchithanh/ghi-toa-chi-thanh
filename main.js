@@ -121,6 +121,90 @@ ipcMain.on('win:refocus', () => {
   win.blur(); win.focus(); win.webContents.focus();
 });
 
+/* ================= TỰ CẬP NHẬT =================
+   Windows: electron-updater đọc latest.yml trên GitHub Releases, tải ngầm bản cài, bấm "Khởi động lại" là cài đè.
+   macOS: app không có chữ ký số Apple nên không dùng được bộ cập nhật của Apple → tự làm: tải file -macOS-Intel.zip,
+   giải nén, khi bấm "Khởi động lại" thì một đoạn lệnh nhỏ chờ app tắt, thay gói .app cũ bằng bản mới rồi mở lại.
+   Trạng thái gửi sang trang qua 'upd:state': checking | none | downloading | ready | manual | error. */
+const REPO = 'chvlxdchithanh/ghi-toa-chi-thanh';
+const UPD = { state: 'idle', busy: false };
+const updSend = (s) => { Object.assign(UPD, s); if (win && !win.isDestroyed()) win.webContents.send('upd:state', { ...s }); return s; };
+const verGt = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+let winUpdater = null;
+function winUpdaterInit() {
+  if (winUpdater) return winUpdater;
+  const { autoUpdater } = require('electron-updater');
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;   // không bấm khởi động lại thì lần tắt app sau tự cài
+  autoUpdater.on('update-available', (i) => updSend({ state: 'downloading', version: i.version, percent: 0 }));
+  autoUpdater.on('update-not-available', () => updSend({ state: 'none' }));
+  autoUpdater.on('download-progress', (p) => updSend({ state: 'downloading', version: UPD.version, percent: Math.round(p.percent || 0) }));
+  autoUpdater.on('update-downloaded', (i) => updSend({ state: 'ready', version: i.version }));
+  autoUpdater.on('error', (e) => updSend({ state: 'error', msg: String(e && e.message || e).slice(0, 200) }));
+  return (winUpdater = autoUpdater);
+}
+const macBundle = () => path.resolve(app.getPath('exe'), '..', '..', '..');   // …/Ghi Toa Chi Thanh.app
+function macCanReplace() {
+  const b = macBundle();
+  if (!/\.app$/.test(b) || b.startsWith('/Volumes/') || b.includes('/AppTranslocation/')) return false;   // đang chạy từ file dmg / bị macOS cách ly
+  try { fs.accessSync(path.dirname(b), fs.constants.W_OK); fs.accessSync(b, fs.constants.W_OK); return true; } catch (e) { return false; }
+}
+async function macCheck() {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { 'User-Agent': 'GhiToa-ChiThanh' } });
+  if (!r.ok) throw new Error('GitHub ' + r.status);
+  const j = await r.json(), v = String(j.tag_name || '').replace(/^v/, '');
+  if (!v || !verGt(v, app.getVersion())) return updSend({ state: 'none' });
+  const asset = (j.assets || []).find(a => /-macOS-Intel\.zip$/.test(a.name));
+  if (!asset || !macCanReplace()) return updSend({ state: 'manual', version: v, msg: macCanReplace() ? 'Không có file cập nhật' : 'Hãy kéo app vào thư mục Applications để tự cập nhật được' });
+  if (UPD.state === 'ready' && UPD.version === v) return updSend({ state: 'ready', version: v });
+  const dir = path.join(app.getPath('temp'), 'ghitoa-capnhat'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+  const zip = path.join(dir, 'banmoi.zip');
+  updSend({ state: 'downloading', version: v, percent: 0 });
+  const d = await fetch(asset.browser_download_url, { headers: { 'User-Agent': 'GhiToa-ChiThanh' } });
+  if (!d.ok) throw new Error('Tải về lỗi ' + d.status);
+  const total = +d.headers.get('content-length') || asset.size || 0, out = fs.createWriteStream(zip), rd = d.body.getReader();
+  let got = 0, lastPct = -1;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length;
+    if (!out.write(Buffer.from(value))) await new Promise(ok => out.once('drain', ok));
+    const pct = total ? Math.floor(got * 100 / total) : 0; if (pct !== lastPct) { lastPct = pct; updSend({ state: 'downloading', version: v, percent: pct }); } }
+  await new Promise((ok, no) => out.end(e => e ? no(e) : ok()));
+  const unz = path.join(dir, 'giainen');
+  await new Promise((ok, no) => require('child_process').execFile('/usr/bin/ditto', ['-x', '-k', zip, unz], e => e ? no(e) : ok()));
+  const newApp = fs.readdirSync(unz).find(f => f.endsWith('.app'));
+  if (!newApp) throw new Error('File cập nhật không có ứng dụng');
+  UPD.macNew = path.join(unz, newApp);
+  return updSend({ state: 'ready', version: v });
+}
+function macInstall() {
+  const sh = path.join(app.getPath('temp'), 'ghitoa-capnhat', 'caidat.sh');
+  fs.writeFileSync(sh, `#!/bin/bash
+APP="$1"; NEW="$2"; PID="$3"
+for i in $(seq 1 120); do kill -0 "$PID" 2>/dev/null || break; sleep 0.5; done
+rm -rf "$APP.cu"
+if mv "$APP" "$APP.cu" && /usr/bin/ditto "$NEW" "$APP"; then rm -rf "$APP.cu"; else rm -rf "$APP"; mv "$APP.cu" "$APP"; fi
+/usr/bin/xattr -dr com.apple.quarantine "$APP" 2>/dev/null
+/usr/bin/open "$APP"
+`, { mode: 0o755 });
+  require('child_process').spawn('/bin/bash', [sh, macBundle(), UPD.macNew, String(process.pid)], { detached: true, stdio: 'ignore' }).unref();
+  app.quit();
+}
+ipcMain.handle('upd:check', async () => {
+  if (!app.isPackaged) return { state: 'none', dev: true };
+  if (UPD.busy) return { state: UPD.state, version: UPD.version, percent: UPD.percent };
+  UPD.busy = true;
+  try {
+    if (process.platform === 'win32') { updSend({ state: 'checking' }); const r = await winUpdaterInit().checkForUpdates(); if (!r || !r.updateInfo || !verGt(r.updateInfo.version, app.getVersion())) return updSend({ state: 'none' }); return { state: UPD.state, version: r.updateInfo.version, percent: UPD.percent }; }
+    if (process.platform === 'darwin') { updSend({ state: 'checking' }); return await macCheck(); }
+    return { state: 'manual' };
+  } catch (e) { return updSend({ state: 'error', msg: String(e && e.message || e).slice(0, 200) }); }
+  finally { UPD.busy = false; }
+});
+ipcMain.on('upd:install', () => {
+  if (UPD.state !== 'ready') return;
+  if (process.platform === 'win32') winUpdaterInit().quitAndInstall(true, true);
+  else if (process.platform === 'darwin' && UPD.macNew) macInstall();
+});
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {

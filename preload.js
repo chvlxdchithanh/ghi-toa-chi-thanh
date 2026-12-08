@@ -9,4 +9,9 @@ contextBridge.exposeInMainWorld('native', {
   openBackupFolder: () => ipcRenderer.invoke('backup:open'),
   version: () => ipcRenderer.invoke('app:version'),
   refocus: () => ipcRenderer.send('win:refocus'),
+  // tự cập nhật (Windows + macOS)
+  updCheck: () => ipcRenderer.invoke('upd:check'),
+  updInstall: () => ipcRenderer.send('upd:install'),
+  onUpd: (cb) => ipcRenderer.on('upd:state', (_e, s) => cb(s)),
+  platform: process.platform,
 });

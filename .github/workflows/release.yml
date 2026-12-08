@@ -35,6 +35,8 @@ jobs:
           name: dist-${{ matrix.os }}
           path: |
             dist/*.exe
+            dist/*.exe.blockmap
+            dist/latest.yml
             dist/*.dmg
             dist/*-macOS-Intel.zip
           if-no-files-found: error

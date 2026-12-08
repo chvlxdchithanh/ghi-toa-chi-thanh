@@ -1,7 +1,7 @@
 {
   "name": "ghi-toa-chi-thanh",
   "productName": "Ghi Toa Chi Thanh",
-  "version": "1.6.9",
+  "version": "1.7.0",
   "description": "Phần mềm ghi toa cho cửa hàng vật liệu xây dựng Chí Thành",
   "author": "VLXD Chi Thanh",
   "private": true,
@@ -10,6 +10,9 @@
     "start": "electron .",
     "dist:win": "electron-builder --win --x64 --publish never",
     "dist:mac": "electron-builder --mac --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
   },
   "devDependencies": {
     "electron": "^38.0.0",
@@ -43,6 +46,6 @@
       "artifactName": "GhiToa-ChiThanh-${version}-macOS-Intel.${ext}"
     },
     "dmg": { "title": "Ghi Toa Chi Thanh" },
-    "publish": null
+    "publish": [{ "provider": "github", "owner": "chvlxdchithanh", "repo": "ghi-toa-chi-thanh" }]
   }
 }
