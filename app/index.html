@@ -191,6 +191,13 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 .quick2{display:grid;grid-template-columns:140px 160px 1fr auto;gap:8px;align-items:end}
 @media(max-width:800px){.quick,.quick2{grid-template-columns:1fr 1fr}}
 .note{font-size:13px;color:var(--muted)}
+.limBox{margin-top:12px;border-top:1px solid var(--line2);padding-top:10px}
+.limTop{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:4px}
+.limP{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:8px}
+.limH{display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap}
+.limR{margin:6px 0}.limL{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.limBar{height:8px;background:var(--line2);border-radius:4px;overflow:hidden;margin:3px 0}.limBar i{display:block;height:100%}
+.limErr{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:6px 8px;font-size:13px;margin:4px 0}
 /* AI drawer */
 #ai{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:var(--card);border-left:1px solid var(--line);box-shadow:-10px 0 40px var(--shadow);z-index:40;display:flex;flex-direction:column;transform:translateX(105%);transition:transform .2s}
 #ai.open{transform:none}
@@ -527,6 +534,8 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
           <div><label>API key OpenAI <a href="https://platform.openai.com/api-keys" target="_blank">(lấy key)</a></label><input id="aiKey_openai" type="password" autocomplete="off" placeholder="sk-…"></div>
           <div class="btns"><button class="btn pri" id="aiSave">Lưu cài đặt AI</button><button class="btn" id="aiTest">Kiểm tra kết nối</button><button class="btn" id="aiList">Lấy danh sách model</button><label class="btns" style="margin:0;font-weight:400"><input type="checkbox" id="aiShow"> Hiện key</label></div>
           <div class="note" id="aiStatus"></div>
+          <div class="limBox"><div class="limTop"><b>📊 Hạn mức API</b><button class="btn sm" id="aiLimBtn">Kiểm tra hạn mức</button></div>
+            <div class="note" id="aiLimMsg">Bấm kiểm tra để xem lượt còn lại (Groq / OpenAI tốn 1 lượt hỏi rất nhỏ).</div><div id="aiLimBody"></div></div>
         </div>
       </div>
     </div>
@@ -551,7 +560,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.7.0</p>
+        <p class="note" id="verInfo">Phiên bản 1.7.1</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -591,10 +600,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.7.0';
+const APP_VERSION='1.7.1';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.7.1","d":"2026-12-08","items":["Cài đặt → Trợ lý AI có mục \"Hạn mức API\": xem số lượt hỏi đã dùng hôm nay, số lượt / token còn lại (Groq, OpenAI) và báo rõ khi hết hạn mức — hết loại nào, bao lâu nữa dùng lại được"]},
   {"v":"1.7.0","d":"2026-12-08","items":["Bản cài Windows và macOS tự cập nhật: có bản mới thì app tự tải ngầm, xong bấm \"Khởi động lại để cập nhật\" là xong (cần cài tay bản 1.7.0 một lần)"]},
   {"v":"1.6.9","d":"2026-12-08","items":["Bảng giá: đổi thứ tự hàng bằng cách giữ chuột vào tên hàng rồi kéo lên / xuống (trên điện thoại kéo nút ⠿), thay cho nút ▲ ▼"]},
   {"v":"1.6.8","d":"2026-12-08","items":["Gõ tên hàng (VD \"kẽm\"): hiện đủ tất cả hàng khớp, khung gợi ý dài hơn và cuộn được","Bảng giá: nhấp đúp vào tên hàng để sửa tên / ĐVT / nhóm / giá","Bảng giá: nút ▲ ▼ để đổi thứ tự hàng trong nhóm (đồng bộ sang các máy khác)"]},
@@ -1866,7 +1876,7 @@ function renderCD(){
   $('#bkLast').textContent=(DB.lastBackup?'Lần tải file sao lưu gần nhất: '+new Date(DB.lastBackup).toLocaleString('vi-VN'):'Chưa tải file sao lưu lần nào.')
     +(window.native?' · Bản cài đặt tự sao lưu mỗi ngày vào thư mục Documents/Ghi toa Chi Thanh/Sao luu (giữ 60 bản gần nhất).':'');
   $('#bkFolder').classList.toggle('hide',!window.native);
-  loadAICfgToForm(); renderAcct();
+  loadAICfgToForm(); renderAcct(); renderLim();
 }
 $('#cSave').onclick=()=>{
   const stores=$('#cStores').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const [dc,...r]=l.split('|');return {dc:dc.trim(),sdt:r.join('|').trim()};});
@@ -1951,12 +1961,95 @@ async function switchModel(cfg){
 $('#aiShow').onchange=e=>['gemini','groq','openai'].forEach(p=>$('#aiKey_'+p).type=e.target.checked?'text':'password');
 $('#aiSave').onclick=()=>{ localStorage.setItem(AIKEY,JSON.stringify(aiCfgFromForm())); toast('Đã lưu cài đặt AI'); updAiLbl(); };
 async function httpReq(url,opt){
-  if(window.native?.fetch){ const r=await window.native.fetch({url,method:opt.method||'GET',headers:opt.headers||{},body:opt.body}); return r; }
-  const r=await fetch(url,opt); return {ok:r.ok,status:r.status,text:await r.text()};
+  let r;
+  if(window.native?.fetch) r=await window.native.fetch({url,method:opt.method||'GET',headers:opt.headers||{},body:opt.body});
+  else { const x=await fetch(url,opt); r={ok:x.ok,status:x.status,rl:hdrRL(x.headers),text:await x.text()}; }
+  return trackAI(url,r);
 }
+/* --- hạn mức API: ghi lại lượt đã gọi, số còn lại (header x-ratelimit-*) và lần bị hết hạn mức (429) --- */
+const LIMK='chithanh_ailimit';
+function limGet(){ try{ return JSON.parse(localStorage.getItem(LIMK))||{}; }catch(e){ return {}; } }
+function hdrRL(h){ const o={}; try{ h.forEach((v,k)=>{ if(/^x-ratelimit-|^retry-after$/i.test(k)) o[k.toLowerCase()]=v; }); }catch(e){} return o; }
+const provOf=url=>/generativelanguage/.test(url)?'gemini':/groq\.com/.test(url)?'groq':/openai\.com/.test(url)?'openai':'';
+function trackAI(url,r){
+  r.url=url; const p=provOf(url); if(!p) return r;
+  try{
+    const L=limGet(), d=today(), x=L[p]=L[p]||{};
+    if(x.ngay!==d){ x.ngay=d; x.dem=0; }
+    const goi=/generateContent|chat\/completions|transcriptions/.test(url); if(goi) x.dem=(x.dem||0)+1;
+    if(r.rl&&Object.keys(r.rl).some(k=>k.startsWith('x-ratelimit'))){ x.rl=r.rl; x.rlAt=Date.now(); }
+    if(r.status===429) x.het={at:Date.now(),msg:lim429(p,r)}; else if(r.ok&&goi) delete x.het;
+    localStorage.setItem(LIMK,JSON.stringify(L)); renderLim();
+  }catch(e){}
+  return r;
+}
+function parseDur(s){ s=String(s); if(/^[\d.]+$/.test(s)) return +s; let t=0; s.replace(/([\d.]+)(ms|h|m|s)/g,(_,n,u)=>{ t+=+n*{ms:.001,h:3600,m:60,s:1}[u]; }); return t; }
+function fmtDur(sec){ sec=Math.ceil(sec); if(sec<60) return sec+' giây'; const m=Math.round(sec/60); if(m<60) return m+' phút'; return Math.floor(m/60)+' giờ'+(m%60?' '+m%60+' phút':''); }
+const agoTxt=t=>{ const s=(Date.now()-t)/1000; return s<60?'vừa xong':fmtDur(s)+' trước'; };
+// đọc lỗi 429 → câu tiếng Việt: hết loại hạn mức nào, bao giờ dùng lại được
+function lim429(p,r){
+  let j={}; try{ j=JSON.parse(r.text); }catch(e){}
+  const e=j.error||{}, m=String(e.message||'');
+  if(p==='gemini'){
+    const det=e.details||[], qf=(det.find(x=>/QuotaFailure/.test(x['@type']))?.violations||[])[0]||{}, ri=det.find(x=>/RetryInfo/.test(x['@type']));
+    const id=String(qf.quotaId||qf.quotaMetric||''), loai=/PerDay/i.test(id)?'ngày':/PerMinute/i.test(id)?'phút':'', cai=/Token/i.test(id)?'token':'lượt hỏi';
+    let s=`Gemini báo hết hạn mức${loai?` ${cai} mỗi ${loai}`:''}${qf.quotaValue?` (tối đa ${(+qf.quotaValue||0).toLocaleString('vi-VN')})`:''}${qf.quotaDimensions?.model?` của model ${qf.quotaDimensions.model}`:''}.`;
+    if(loai==='ngày') s+=' Hạn mức ngày được làm mới lúc 0 giờ giờ Mỹ (khoảng 14–15 giờ chiều giờ Việt Nam).';
+    else s+=ri?.retryDelay?` Dùng lại được sau ${fmtDur(parseDur(ri.retryDelay))}.`:' Thử lại sau ít phút.';
+    return s;
+  }
+  if(p==='openai'&&(e.code==='insufficient_quota'||/insufficient_quota|exceeded your current quota/i.test(m)))
+    return 'Tài khoản OpenAI đã hết tiền (hết credit) — cần nạp thêm trên trang platform.openai.com.';
+  const per=/per day|\b(RPD|TPD)\b/i.test(m)?'ngày':/per minute|\b(RPM|TPM)\b/i.test(m)?'phút':'', cai=/token|\bTP[MD]\b/i.test(m)?'token':'lượt hỏi';
+  const lim=m.match(/Limit:?\s*([\d,]+)/i), used=m.match(/Used:?\s*([\d,]+)/i), tr=m.match(/try again in ([\d.hms]+)/i), ra=r.rl?.['retry-after'];
+  const sec=tr?parseDur(tr[1]):ra?parseDur(ra):0;
+  return `${AI_NAME[p]} báo hết hạn mức${per?` ${cai} mỗi ${per}`:''}${lim?` (tối đa ${lim[1]}${used?', đã dùng '+used[1]:''})`:''}.`+(sec?` Dùng lại được sau ${fmtDur(sec)}.`:' Thử lại sau ít phút.');
+}
+const LIM_LINK={gemini:[['Xem hạn mức & lượt đã dùng trên AI Studio','https://aistudio.google.com/usage']],
+  groq:[['Xem hạn mức trên trang Groq','https://console.groq.com/settings/limits']],
+  openai:[['Xem số dư tiền (credit)','https://platform.openai.com/settings/organization/billing/overview'],['Xem lượt đã dùng','https://platform.openai.com/usage']]};
+function limBars(p,x){
+  const r=x.rl, row=(lbl,lim,rem,reset)=>{ lim=+lim; rem=+rem; if(!lim||isNaN(rem)) return '';
+    const pct=Math.max(0,Math.min(100,rem/lim*100)), left=reset?(x.rlAt+parseDur(reset)*1000-Date.now())/1000:0;
+    return `<div class="limR"><div class="limL"><span>${lbl}</span><span><b>${rem.toLocaleString('vi-VN')}</b> / ${lim.toLocaleString('vi-VN')} còn lại</span></div>`+
+      `<div class="limBar"><i style="width:${pct}%;background:${pct<10?'var(--danger)':pct<30?'var(--warn)':'var(--ghe)'}"></i></div>`+
+      (reset?`<div class="note">${left>0?'Hồi đầy sau '+fmtDur(left):'Đã hồi đầy'}</div>`:'')+'</div>'; };
+  return row(`Lượt hỏi mỗi ${p==='groq'?'ngày':'phút'}`,r['x-ratelimit-limit-requests'],r['x-ratelimit-remaining-requests'],r['x-ratelimit-reset-requests'])
+    +row('Token mỗi phút',r['x-ratelimit-limit-tokens'],r['x-ratelimit-remaining-tokens'],r['x-ratelimit-reset-tokens'])
+    +`<div class="note">Số liệu lúc ${new Date(x.rlAt).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})} (${agoTxt(x.rlAt)}).</div>`;
+}
+function renderLim(){
+  const box=$('#aiLimBody'); if(!box) return;
+  const c=aiCfg(), L=limGet(), d=today(), ps=['gemini','groq','openai'].filter(p=>c.keys[p]||($('#aiKey_'+p)?.value||'').trim());
+  if(!ps.length){ box.innerHTML='<div class="note">Chưa nhập API key nào.</div>'; return; }
+  box.innerHTML=ps.map(p=>{
+    const x=L[p]||{}, dem=x.ngay===d?(x.dem||0):0;
+    let h=`<div class="limP"><div class="limH"><b>${AI_NAME[p]}</b>${p===c.prov?'<span class="note">(đang dùng)</span>':''}<span class="note" style="margin-left:auto">Hôm nay máy này đã hỏi <b>${dem}</b> lần</span></div>`;
+    if(x.het&&Date.now()-x.het.at<86400000) h+=`<div class="limErr">⛔ ${esc(x.het.msg)} <span style="opacity:.8">(${agoTxt(x.het.at)})</span></div>`;
+    if(p==='gemini') h+='<div class="note">Google không cho xem lượt còn lại qua API key. Gói miễn phí giới hạn số lượt mỗi phút và mỗi ngày (hạn mức ngày làm mới lúc 0 giờ giờ Mỹ ≈ 14–15 giờ chiều giờ VN).</div>';
+    else if(x.rl&&x.rl['x-ratelimit-limit-requests']) h+=limBars(p,x);
+    else h+=`<div class="note">${window.native?'Chưa có số liệu — bấm <b>Kiểm tra hạn mức</b>.':'Chưa có số liệu — bấm <b>Kiểm tra hạn mức</b>. Bản web có thể không đọc được số này (trình duyệt chặn); khi đó xem trên trang của hãng.'}</div>`;
+    return h+`<div class="note" style="margin-top:4px">${LIM_LINK[p].map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(' · ')}</div></div>`;
+  }).join('');
+}
+async function probeLim(p,cfg){
+  const key=cfg.keys[p];
+  if(p==='gemini'){ const r=await httpReq('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1',{headers:{'x-goog-api-key':key}}); if(!r.ok) throw new Error(aiErr(r)); return; }
+  const r=await httpReq((p==='groq'?'https://api.groq.com/openai/v1':'https://api.openai.com/v1')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+    body:JSON.stringify({model:cfg.models[p]||AI_DEF[p],messages:[{role:'user',content:'Hi'}],max_completion_tokens:16})});
+  if(!r.ok) throw new Error(aiErr(r));
+  if(!window.native&&!(r.rl&&r.rl['x-ratelimit-limit-requests'])) throw new Error('kết nối được nhưng trình duyệt không cho đọc số lượt còn lại — xem trên trang của hãng hoặc dùng bản cài trên máy.');
+}
+$('#aiLimBtn').onclick=async()=>{
+  const b=$('#aiLimBtn'), s=$('#aiLimMsg'), cfg=aiCfgFromForm(), ps=['gemini','groq','openai'].filter(p=>cfg.keys[p]);
+  if(!ps.length){ s.textContent='Chưa nhập API key nào.'; return; }
+  b.disabled=true; s.innerHTML='<span class="spin"></span> Đang kiểm tra…'; const err=[];
+  for(const p of ps){ try{ await probeLim(p,cfg); }catch(e){ err.push(AI_NAME[p]+': '+e.message.replace(/ \(Xem: [^)]*\)$/,'')); } }
+  b.disabled=false; s.textContent=err.length?'⚠️ '+err.join(' — '):'✅ Đã cập nhật lúc '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+'.'; renderLim();
+};
 function aiErr(r){ let m=''; try{ const j=JSON.parse(r.text); m=j.error?.message||j.error||''; }catch(e){ m=r.text.slice(0,200); }
   if(r.status===401||r.status===403) return 'API key không đúng hoặc chưa được cấp quyền. '+m;
-  if(r.status===429) return 'Đã vượt giới hạn sử dụng của API key (429). Thử lại sau ít phút. '+m;
+  if(r.status===429) return (provOf(r.url||'')?lim429(provOf(r.url),r):'Đã vượt giới hạn sử dụng của API key (429). Thử lại sau ít phút.')+' (Xem: Cài đặt → Hạn mức API)';
   if(r.status===404) return 'Không tìm thấy model. Bấm "Lấy danh sách model" trong Cài đặt để chọn model khác. '+m;
   return `Lỗi ${r.status}: ${m}`; }
 async function callAI(messages,opt={}){
@@ -2258,9 +2351,9 @@ async function transcribe(blob,prov){
   const SK='chithanh_stt_'+prov;   // model chép giọng nói đã tự chọn lại (nếu model mặc định bị ngừng)
   let model=localStorage.getItem(SK)||(prov==='groq'?'whisper-large-v3-turbo':'whisper-1');
   const send=async()=>{
-    if(window.native?.transcribe) return await window.native.transcribe({url,key,model,b64:b64(wav)});
+    if(window.native?.transcribe) return trackAI(url,await window.native.transcribe({url,key,model,b64:b64(wav)}));
     const fd=new FormData(); fd.append('file',new Blob([wav],{type:'audio/wav'}),'giong-noi.wav'); fd.append('model',model); fd.append('language','vi');
-    const x=await fetch(url,{method:'POST',headers:{'Authorization':'Bearer '+key},body:fd}); return {ok:x.ok,status:x.status,text:await x.text()};
+    const x=await fetch(url,{method:'POST',headers:{'Authorization':'Bearer '+key},body:fd}); return trackAI(url,{ok:x.ok,status:x.status,rl:hdrRL(x.headers),text:await x.text()});
   };
   let r=await send();
   if(!r.ok&&modelGone(r)){   // tìm model chép giọng nói khác còn dùng được

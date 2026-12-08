@@ -76,12 +76,14 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+// lấy các header hạn mức (x-ratelimit-*, retry-after) để app hiện lượt còn lại
+const pickRL = h => { const o = {}; h.forEach((v, k) => { if (/^x-ratelimit-|^retry-after$/i.test(k)) o[k.toLowerCase()] = v; }); return o; };
 // Gọi API AI từ tiến trình chính (tránh lỗi CORS của trình duyệt)
 ipcMain.handle('ai:fetch', async (_e, { url, method, headers, body }) => {
   const u = new URL(url);
   if (u.protocol !== 'https:' || !AI_HOSTS.includes(u.hostname)) throw new Error('Địa chỉ không được phép: ' + u.hostname);
   const r = await fetch(url, { method: method || 'GET', headers: headers || {}, body });
-  return { ok: r.ok, status: r.status, text: await r.text() };
+  return { ok: r.ok, status: r.status, rl: pickRL(r.headers), text: await r.text() };
 });
 
 // Gửi file ghi âm (WAV) để chép thành chữ — Groq / OpenAI cần multipart/form-data
@@ -93,7 +95,7 @@ ipcMain.handle('ai:transcribe', async (_e, { url, key, model, b64 }) => {
   fd.append('model', model);
   fd.append('language', 'vi');
   const r = await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd });
-  return { ok: r.ok, status: r.status, text: await r.text() };
+  return { ok: r.ok, status: r.status, rl: pickRL(r.headers), text: await r.text() };
 });
 
 // Xin quyền micro (macOS hiện hộp thoại hệ thống lần đầu)
