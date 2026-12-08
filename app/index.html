@@ -102,8 +102,11 @@ td.num,th.num{text-align:right}
 .acbox{position:fixed;z-index:60;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px var(--shadow);max-height:340px;overflow:auto;min-width:320px}
 .acbox div{display:flex;justify-content:space-between;gap:14px;padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line2)}
 .acbox div.act{background:var(--pri-soft)}
-#giaBody .btn.mv{padding:4px 8px;min-width:0}
-#giaBody tr[data-id] td:first-child{cursor:pointer}
+#giaBody tr[data-id] td:nth-child(-n+2){cursor:grab;user-select:none}
+#giaBody .drag{display:inline-block;cursor:grab;touch-action:none;user-select:none;color:var(--muted);font-size:17px;line-height:1;padding:2px 8px 2px 0;opacity:.6}
+#giaBody tr[data-id]:hover .drag{opacity:1;color:var(--pri)}
+#giaBody tr.dragging td{background:var(--pri-soft)!important;box-shadow:0 2px 0 var(--pri) inset,0 -2px 0 var(--pri) inset}
+body.dragging-on,body.dragging-on *{cursor:grabbing!important;user-select:none!important}
 .acbox small{color:var(--muted);white-space:nowrap}
 .acbox .acq{color:var(--pri);font-weight:700}
 .acbox .achint{display:block;font-size:12px;color:var(--muted);cursor:default;background:var(--th)}
@@ -548,7 +551,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.6.8</p>
+        <p class="note" id="verInfo">Phiên bản 1.6.9</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -588,10 +591,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.6.8';
+const APP_VERSION='1.6.9';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.6.9","d":"2026-12-08","items":["Bảng giá: đổi thứ tự hàng bằng cách giữ chuột vào tên hàng rồi kéo lên / xuống (trên điện thoại kéo nút ⠿), thay cho nút ▲ ▼"]},
   {"v":"1.6.8","d":"2026-12-08","items":["Gõ tên hàng (VD \"kẽm\"): hiện đủ tất cả hàng khớp, khung gợi ý dài hơn và cuộn được","Bảng giá: nhấp đúp vào tên hàng để sửa tên / ĐVT / nhóm / giá","Bảng giá: nút ▲ ▼ để đổi thứ tự hàng trong nhóm (đồng bộ sang các máy khác)"]},
   {"v":"1.6.7","d":"2026-12-08","items":["Toa tổng hợp: dòng ngày gọn lại (VD GIAO GHE · 04/12 – 08/12/2026)","In toa tổng hợp xong bấm in lại: hiện lại đúng khoảng ngày vừa in, không nhảy sang ngày mai","In toa: công nợ toa trước tính lại theo tiền khách đã trả, không còn hiện nợ cũ đã trả rồi"]},
   {"v":"1.6.6","d":"2026-12-07","items":["Thông tin khách hàng: thêm ô Tiền cọc và Ngày cọc — tiền cọc tự trừ vào công nợ và hiện trong lưu đồ","Lưu đồ: mỗi lần thu tiền / chi lại đều hiện ngày"]},
@@ -1738,7 +1742,7 @@ function renderGia(){
   $('#giaNote').innerHTML=c
     ?`Đang sửa <b>bảng giá riêng của ${esc(c.ten)}</b> — chỉ khách này bị đổi, khách khác và bảng giá chung giữ nguyên. Ô <b style="color:var(--warn)">viền cam</b> là giá riêng; ô mờ là đang theo giá chung.
       <div class="btns" style="margin-top:8px"><button class="btn sm pri" id="giaSplit">📋 Tách riêng toàn bộ bảng giá cho khách này</button><button class="btn sm" id="giaUnsplit">↩ Bỏ giá riêng, dùng lại giá chung</button></div>`
-    :`Sửa giá trực tiếp trong ô — tự lưu khi rời khỏi ô. <b>Nhấp đúp</b> vào tên hàng để sửa tên / ĐVT / nhóm; bấm <b>▲ ▼</b> để đổi thứ tự hàng. Toa đã lưu không bị đổi giá. Khách đã <b>tách bảng giá riêng</b> sẽ không bị ảnh hưởng khi sửa bảng giá chung.
+    :`Sửa giá trực tiếp trong ô — tự lưu khi rời khỏi ô. <b>Nhấp đúp</b> vào tên hàng để sửa tên / ĐVT / nhóm; <b>giữ chuột vào tên hàng (hoặc nút ⠿) rồi kéo lên / xuống</b> để đổi thứ tự. Toa đã lưu không bị đổi giá. Khách đã <b>tách bảng giá riêng</b> sẽ không bị ảnh hưởng khi sửa bảng giá chung.
       <div class="btns" style="margin-top:8px"><button class="btn sm" id="giaSplitAll">📋 Tách bảng giá riêng cho tất cả khách</button>
       <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="giaAuto" style="width:auto" ${DB.shop.tachGia?'checked':''}> Khách mới tự có bảng giá riêng</label></div>`;
   const q=norm($('#giaQ').value); let html='',g=null;
@@ -1754,10 +1758,10 @@ function renderGia(){
       return;
     }
     const diff=+p.giaXe!==+p.giaGhe;
-    html+=`<tr data-id="${p.id}"><td>${esc(p.ten)}</td><td>${esc(p.dvt)}</td>
+    html+=`<tr data-id="${p.id}"><td><span class="drag" title="Giữ chuột và kéo lên / xuống để đổi chỗ">⠿</span>${esc(p.ten)}</td><td>${esc(p.dvt)}</td>
       <td class="num"><input class="pricein" data-f="giaXe" value="${fmt(p.giaXe)}"></td>
       <td class="num"><input class="pricein" data-f="giaGhe" value="${fmt(p.giaGhe)}" style="${diff?'border-color:var(--ghe);font-weight:600':''}"></td>
-      <td class="btns" style="justify-content:flex-end"><button class="btn sm mv" data-mv="-1" title="Đưa lên trên">▲</button><button class="btn sm mv" data-mv="1" title="Đưa xuống dưới">▼</button><button class="btn sm" data-ped="${p.id}">Sửa</button></td></tr>`;
+      <td class="btns" style="justify-content:flex-end"><button class="btn sm" data-ped="${p.id}">Sửa</button></td></tr>`;
   });
   $('#giaBody').innerHTML=html||`<tr><td colspan="5" class="empty">Không tìm thấy</td></tr>`;
 }
@@ -1794,6 +1798,41 @@ function moveProd(id,d){
   L.splice(i,1); L.splice(j,0,p); numberProds(); save(); fillProdList(); renderGia();
   const b=$(`#giaBody tr[data-id="${id}"] [data-mv="${d}"]`); if(b){ b.focus(); b.closest('tr').scrollIntoView({block:'nearest'}); }
 }
+/* Kéo thả đổi thứ tự trong bảng giá chung: giữ chuột vào tên / ĐVT (hoặc nút ⠿ — dùng được cả trên điện thoại) rồi kéo.
+   Chỉ đổi chỗ trong cùng nhóm; kéo gần mép trên / dưới màn hình thì tự cuộn. */
+let PDRAG=null;
+$('#giaBody').addEventListener('pointerdown',e=>{
+  if($('#giaKhach').value) return;
+  const h=e.target.closest('.drag'),tr=e.target.closest('tr[data-id]'); if(!tr) return;
+  if(!h&&(e.pointerType!=='mouse'||e.button!==0||e.target.closest('input,button'))) return;
+  PDRAG={tr,y0:e.clientY,y:e.clientY,on:false}; if(h){ e.preventDefault(); dragStart(); }
+});
+function dragStart(){
+  const d=PDRAG,rows=[]; d.on=true;
+  let r=d.tr; while(r.previousElementSibling?.dataset.id) r=r.previousElementSibling;   // dòng đầu nhóm
+  for(;r&&r.dataset.id;r=r.nextElementSibling) rows.push(r);
+  d.rows=rows; d.tr.classList.add('dragging'); document.body.classList.add('dragging-on');
+  d.t=setInterval(()=>{ const m=70; if(d.y<m) scrollBy(0,-14); else if(d.y>innerHeight-m) scrollBy(0,14); else return; dragTo(d.y); },16);
+}
+function dragTo(y){
+  const d=PDRAG,tr=d.tr,others=d.rows.filter(r=>r!==tr);
+  const nx=others.find(r=>{ const b=r.getBoundingClientRect(); return y<b.top+b.height/2; });
+  if(nx){ if(tr.nextElementSibling!==nx) nx.before(tr); } else { const last=others[others.length-1]; if(last&&last.nextElementSibling!==tr) last.after(tr); }
+}
+addEventListener('pointermove',e=>{ const d=PDRAG; if(!d) return; d.y=e.clientY;
+  if(!d.on){ if(Math.abs(e.clientY-d.y0)<6) return; dragStart(); getSelection()?.removeAllRanges(); }
+  e.preventDefault(); dragTo(e.clientY); },{passive:false});
+function dragEnd(){
+  const d=PDRAG; PDRAG=null; if(!d||!d.on) return;
+  clearInterval(d.t); d.tr.classList.remove('dragging'); document.body.classList.remove('dragging-on');
+  const ids=[...$('#giaBody').querySelectorAll('tr[data-id]')].map(r=>r.dataset.id).filter(id=>d.rows.some(r=>r.dataset.id===id));
+  const set=new Set(ids),slots=[]; DB.products.forEach((p,i)=>{ if(set.has(p.id)) slots.push(i); });
+  const byId=Object.fromEntries(DB.products.map(p=>[p.id,p])),old=slots.map(i=>DB.products[i].id).join();
+  if(old===ids.join()) return;
+  slots.forEach((i,k)=>DB.products[i]=byId[ids[k]]);
+  numberProds(); save(); fillProdList(); renderGia(); toast('Đã đổi thứ tự hàng');
+}
+addEventListener('pointerup',dragEnd); addEventListener('pointercancel',dragEnd);
 // ghi số thứ tự vào từng hàng để máy khác (đồng bộ) xếp giống máy này
 function numberProds(){ DB.products.forEach((p,i)=>{ if(p.tt!==i) p.tt=i; }); }
 function sortProds(){ if(DB.products.some(p=>p.tt!=null)) DB.products=DB.products.map((p,i)=>({p,k:p.tt??1e6+i})).sort((a,b)=>a.k-b.k).map(x=>x.p); }
