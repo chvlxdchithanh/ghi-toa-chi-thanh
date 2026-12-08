@@ -560,7 +560,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.7.1</p>
+        <p class="note" id="verInfo">Phiên bản 1.7.2</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -600,11 +600,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.7.1';
+const APP_VERSION='1.7.2';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
-  {"v":"1.7.1","d":"2026-12-08","items":["Cài đặt → Trợ lý AI có mục \"Hạn mức API\": xem số lượt hỏi đã dùng hôm nay, số lượt / token còn lại (Groq, OpenAI) và báo rõ khi hết hạn mức — hết loại nào, bao lâu nữa dùng lại được"]},
+  {"v":"1.7.2","d":"2026-12-08","items":["Cài đặt → Trợ lý AI có mục \"Hạn mức API\": xem số lượt hỏi đã dùng hôm nay, số lượt / token còn lại (Groq, OpenAI) và báo rõ khi hết hạn mức — hết loại nào, bao lâu nữa dùng lại được"]},
   {"v":"1.7.0","d":"2026-12-08","items":["Bản cài Windows và macOS tự cập nhật: có bản mới thì app tự tải ngầm, xong bấm \"Khởi động lại để cập nhật\" là xong (cần cài tay bản 1.7.0 một lần)"]},
   {"v":"1.6.9","d":"2026-12-08","items":["Bảng giá: đổi thứ tự hàng bằng cách giữ chuột vào tên hàng rồi kéo lên / xuống (trên điện thoại kéo nút ⠿), thay cho nút ▲ ▼"]},
   {"v":"1.6.8","d":"2026-12-08","items":["Gõ tên hàng (VD \"kẽm\"): hiện đủ tất cả hàng khớp, khung gợi ý dài hơn và cuộn được","Bảng giá: nhấp đúp vào tên hàng để sửa tên / ĐVT / nhóm / giá","Bảng giá: nút ▲ ▼ để đổi thứ tự hàng trong nhóm (đồng bộ sang các máy khác)"]},

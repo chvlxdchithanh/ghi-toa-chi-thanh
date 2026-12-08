@@ -43,6 +43,9 @@ jobs:
 
   release:
     needs: build
+    # vẫn đăng khi một bản build lỗi / bị hủy (vd. GitHub thiếu máy Mac) — miễn là có bản Windows;
+    # chạy lại phần build còn thiếu sau đó thì file được bổ sung vào cùng bản phát hành
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -66,9 +69,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" out/* \
-            --title "Ghi Toa Chí Thành ${GITHUB_REF_NAME}" \
-            --notes-file RELEASE_NOTES.md
+          ls out/*.exe out/latest.yml >/dev/null || { echo "Thiếu bản Windows — không đăng"; exit 1; }
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" out/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" out/* \
+              --title "Ghi Toa Chí Thành ${GITHUB_REF_NAME}" \
+              --notes-file RELEASE_NOTES.md
+          fi
       - name: Lưu bản build thử
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v4
