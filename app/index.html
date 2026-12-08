@@ -546,7 +546,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.6.6</p>
+        <p class="note" id="verInfo">Phiên bản 1.6.7</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -586,10 +586,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.6.6';
+const APP_VERSION='1.6.7';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.6.7","d":"2026-12-08","items":["Toa tổng hợp: dòng ngày gọn lại (VD GIAO GHE · 04/12 – 08/12/2026)","In toa tổng hợp xong bấm in lại: hiện lại đúng khoảng ngày vừa in, không nhảy sang ngày mai","In toa: công nợ toa trước tính lại theo tiền khách đã trả, không còn hiện nợ cũ đã trả rồi"]},
   {"v":"1.6.6","d":"2026-12-07","items":["Thông tin khách hàng: thêm ô Tiền cọc và Ngày cọc — tiền cọc tự trừ vào công nợ và hiện trong lưu đồ","Lưu đồ: mỗi lần thu tiền / chi lại đều hiện ngày"]},
   {"v":"1.6.5","d":"2026-12-07","items":["Khách hàng: thêm giá riêng hoặc ghi hàng ở Lưu đồ với hàng chưa có — app tự thêm hàng đó vào bảng giá (nhóm Khác)","Sửa lỗi bấm xóa (×) xong thì không gõ được gì nữa: hộp hỏi Xóa / Đồng ý giờ là hộp của app, không dùng hộp của Windows"]},
   {"v":"1.6.4","d":"2026-12-07","items":["Nhập Excel: bỏ qua dòng tổng (tổng thu / chi, tổng tiền hàng), chỉ lấy các dòng được ghi — không còn trừ tiền 2 lần"]},
@@ -1192,6 +1193,7 @@ function custInfo(ten,sdt,dc){
     <div>SĐT: ${esc(sdt)||'..........................'} &nbsp;&nbsp; Địa chỉ: ${esc(dc)||'............................................'}</div></div>`;
 }
 function printToa(inv){
+  if(inv.id&&inv.khachId){ const n=noTruocNow(inv); if(n!==(+inv.noTruoc||0)){ const s=DB.invoices.find(x=>x.id===inv.id); if(s){ s.noTruoc=n; save(); } inv={...inv,noTruoc:n}; } }
   const th=invTotal(inv),tong=th+(+inv.noTruoc||0),conNo=tong-(+inv.daTra||0),ps=payState(th,inv.noTruoc,inv.daTra);
   doPrint(()=>printHead('HÓA ĐƠN BÁN HÀNG',mau()==='khung'?`Số ${soToa(inv.so)} · ${modeName(inv.mode).toUpperCase()} · Ngày ${dvn(inv.ngay)}`:`<div>Số: ${soToa(inv.so)} · ${modeName(inv.mode).toUpperCase()}</div><div>Ngày ${dvn(inv.ngay)}</div>`,{ten:inv.ten,sdt:inv.sdt,dc:inv.diachi})
   +`
@@ -1207,6 +1209,17 @@ function printToa(inv){
   ${+inv.daTra?`<div class="p-pay">Thanh toán: ${ps.t.toUpperCase()}</div>`:''}
   ${inv.ghiChu?`<div>Ghi chú: ${esc(inv.ghiChu)}</div>`:''}`, inv.id?[inv.id]:[]);
 }
+// khoảng ngày gọn: 04/12 – 08/12/2026 (cùng năm thì ngày đầu bỏ năm)
+function rangeVN(f,t){ if(f===t) return dvn(f); return (f.slice(0,4)===t.slice(0,4)?dvn(f).slice(0,5):dvn(f))+' – '+dvn(t); }
+/* Công nợ toa trước tính lại lúc in: nợ của các toa trước + nợ cũ − tiền trả trước ngày toa;
+   tiền trả từ ngày toa trở đi thì trừ vào nợ cũ trước (cũ trả trước), không trừ vào chính toa này. */
+function noTruocNow(inv){
+  const c=custById(inv.khachId); if(!c) return +inv.noTruoc||0;
+  let b=+c.noDau||0,later=0;
+  DB.invoices.forEach(i=>{ if(i.khachId===c.id&&i.id!==inv.id&&(i.ngay<inv.ngay||(i.ngay===inv.ngay&&i.so<inv.so))) b+=invTotal(i)-(+i.daTra||0); });
+  DB.payments.forEach(p=>{ if(p.khachId!==c.id) return; if(p.ngay<inv.ngay) b-=+p.soTien||0; else later+=+p.soTien||0; });
+  return b>0&&later>0?b-Math.min(b,later):b;
+}
 /* toa tổng hợp theo khách (giống sheet "Toa 1" trong Excel) */
 function printStatement(cid,from,to){
   const c=custById(cid); const invs=DB.invoices.filter(i=>i.khachId===cid&&i.ngay>=from&&i.ngay<=to).sort((a,b)=>a.ngay.localeCompare(b.ngay)||a.so-b.so);
@@ -1215,7 +1228,7 @@ function printStatement(cid,from,to){
     rows+=`<tr><td style="text-align:center">${i.ngay!==lastD?dvn(i.ngay).slice(0,5):''}</td><td style="text-align:center">${stt}</td><td>${esc(it.ten)}</td><td class="num">${fmtQ(it.sl)}</td><td style="text-align:center">${esc(it.dvt)}</td><td class="num">${fmt(it.gia)}</td><td class="num">${fmt(it.sl*it.gia)}</td></tr>`; lastD=i.ngay; }));
   const paid=invs.reduce((a,i)=>a+(+i.daTra||0),0)+DB.payments.filter(p=>p.khachId===cid&&p.ngay>=from&&p.ngay<=to).reduce((a,p)=>a+(+p.soTien||0),0);
   const tong=open+th,conNo=tong-paid;
-  doPrint(()=>printHead('HÓA ĐƠN BÁN HÀNG',mau()==='khung'?`${modeName(c.hinhThuc).toUpperCase()} · Từ ${dvn(from)} đến ${dvn(to)}`:`<div>Từ ${dvn(from)} đến ${dvn(to)}</div><div>${modeName(c.hinhThuc).toUpperCase()}</div>`,{ten:c.ten,sdt:c.sdt,dc:c.diachi})
+  doPrint(()=>printHead('HÓA ĐƠN BÁN HÀNG',mau()==='khung'?`${modeName(c.hinhThuc).toUpperCase()} · ${rangeVN(from,to)}`:`<div>${rangeVN(from,to)}</div><div>${modeName(c.hinhThuc).toUpperCase()}</div>`,{ten:c.ten,sdt:c.sdt,dc:c.diachi})
   +`
   <table class="p-tbl"><thead><tr><th style="width:9%">Ngày</th><th style="width:6%">STT</th><th>Hàng hóa / Chi tiết</th><th style="width:9%">SL</th><th style="width:8%">ĐVT</th><th style="width:14%">Đơn giá</th><th style="width:17%">Thành tiền</th></tr></thead><tbody>
     ${rows}${emptyRows(stt,7)}
@@ -1517,14 +1530,16 @@ function dlgPay(id,after){
 }
 function dlgStmt(id){
   const c=custById(id),dates=DB.invoices.filter(i=>i.khachId===id).map(i=>i.ngay).sort();
-  const from=c.lastChot?addDays(c.lastChot,1):(dates[0]||today());
+  // đã chốt tới hôm nay (vừa in xong bấm in lại) thì hiện lại đúng khoảng vừa in, không nhảy sang ngày mai
+  let from=c.lastChot?addDays(c.lastChot,1):(dates[0]||today()),to=today();
+  if(c.lastChot&&from>to){ to=c.lastChot; from=c.chotTu||dates.find(d=>d>addDays(c.lastChot,-7))||c.lastChot; }
   openDlg(`<h3>In toa tổng hợp — ${esc(c.ten)}</h3>
     <p class="note" style="margin-top:-6px">In tất cả hàng đã giao trong khoảng ngày, kèm công nợ toa trước (giống sheet "Toa" trong Excel).</p>
-    <div class="row r2"><div><label>Từ ngày</label><input type="date" id="sFrom" value="${from}"></div><div><label>Đến ngày</label><input type="date" id="sTo" value="${today()}"></div></div>
+    <div class="row r2"><div><label>Từ ngày</label><input type="date" id="sFrom" value="${from}"></div><div><label>Đến ngày</label><input type="date" id="sTo" value="${to}"></div></div>
     <label class="btns" style="margin-top:12px;font-weight:400;color:var(--text)"><input type="checkbox" id="sChot" checked> Đánh dấu đã chốt toa đến ngày này (lần sau tự in tiếp từ ngày kế)</label>
     <div class="btns"><button class="btn" onclick="closeDlg()">Hủy</button><button class="btn pri" id="sOk">🖨️ In</button></div>`);
   $('#sOk').onclick=()=>{ const f=$('#sFrom').value,t=$('#sTo').value; if(!f||!t||f>t){toast('Khoảng ngày không hợp lệ');return;}
-    if($('#sChot').checked){ c.lastChot=t; save(); } closeDlg(); renderKD(); printStatement(id,f,t); };
+    if($('#sChot').checked){ c.lastChot=t; c.chotTu=f; save(); } closeDlg(); renderKD(); printStatement(id,f,t); };
 }
 
 /* ================= NHẬP TỪ EXCEL (.xlsx) ================= */
