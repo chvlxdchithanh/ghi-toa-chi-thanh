@@ -69,8 +69,9 @@ input[type=checkbox]{width:auto}
 .dbox input[type=date]{position:absolute;right:0;top:0;bottom:0;width:40px;padding:0;margin:0;opacity:0;cursor:pointer;border:0}
 .dbox input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;cursor:pointer}
 .row{display:grid;gap:12px}
+.r2.giao3{grid-template-columns:1fr 1fr 1fr}
 .r3{grid-template-columns:2fr 1fr 2fr}.r2{grid-template-columns:1fr 1fr}.r4{grid-template-columns:repeat(4,1fr)}
-@media(max-width:700px){.r3,.r2,.r4{grid-template-columns:1fr}}
+@media(max-width:700px){.r3,.r2,.r4,.r2.giao3{grid-template-columns:1fr}}
 .btn{border:1px solid var(--line);background:var(--card);padding:9px 14px;border-radius:8px;cursor:pointer;font-weight:600;white-space:nowrap}
 .btn:hover{background:var(--bg)}
 .btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
@@ -321,10 +322,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
         <div><label>Địa chỉ</label><input id="fDiaChi" autocomplete="off"></div>
       </div>
       <div class="debtbox hide" id="debtInfo"></div>
-      <div class="row r2" style="margin-top:12px">
+      <div class="row r2" id="fNgRow" style="margin-top:12px">
         <div><label>Ngày</label><input type="date" id="fNgay"></div>
         <div><label>Trạng thái giao hàng</label>
           <select id="fTrangThai"><option>Chưa giao</option><option>Đã giao</option></select></div>
+        <div id="fGiaoBox"><label>Ngày cần giao</label><input type="date" id="fNgayGiao"></div>
       </div>
       <h2 style="margin-top:18px">Hàng hóa <span class="muted" style="font-weight:400;font-size:13px">— gõ vài chữ để chọn hàng, Enter để xuống dòng</span></h2>
       <div class="tablewrap">
@@ -564,7 +566,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.7.7</p>
+        <p class="note" id="verInfo">Phiên bản 1.7.8</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -604,10 +606,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.7.7';
+const APP_VERSION='1.7.8';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.7.8","d":"2026-12-09","items":["Ghi toa: chọn Chưa giao thì có thêm ô Ngày cần giao (Đã giao thì ẩn); ngày cần giao hiện ở mục Đồ đã kêu — chưa giao (đỏ khi trễ), Danh sách toa và trên toa in"]},
   {"v":"1.7.7","d":"2026-12-09","items":["Toa tổng hợp: thay dòng \"Đã trả trong kỳ\" bằng từng lần thanh toán kèm ngày (VD: Thanh toán ngày 05/12 (chuyển khoản)); dòng tiền cọc ghi kèm ngày cọc"]},
   {"v":"1.7.6","d":"2026-12-09","items":["Trang chính: thêm ô lọc Giao xe / Giao ghe (dùng chung với ô Xem, app nhớ lựa chọn)"]},
   {"v":"1.7.5","d":"2026-12-09","items":["Lưu đồ: nhấp đúp vào dòng hàng để sửa (đưa lên ô nhập phía trên, bấm Lưu sửa); giữ chuột vào tên hàng rồi kéo để đổi thứ tự trong ngày","Bảng giá: kéo hàng sang nhóm khác để chuyển nhóm; hàng mới tự vào nhóm phù hợp (VD: Sơn kiềm → nhóm Sơn) thay vì luôn vào nhóm Khác"]},
@@ -830,7 +833,7 @@ let cur;
 function newToa(){
   cur={id:null,so:null,mode:cur?.mode||'xe',khachId:null,items:[],noTruocManual:false};
   $('#fTen').value=$('#fSdt').value=$('#fDiaChi').value=$('#fGhiChu').value='';
-  $('#fNgay').value=today(); $('#fTrangThai').value='Chưa giao';
+  $('#fNgay').value=today(); $('#fTrangThai').value='Chưa giao'; $('#fNgayGiao').value=''; fGiaoUpd();
   $('#fNoTruoc').value='0'; $('#fDaTra').value='0';
   $('#debtInfo').classList.add('hide'); $('#editNote').textContent='';
   renderItems(); setMode(cur.mode); recalc();
@@ -1046,6 +1049,7 @@ async function saveToa(){
   const inv={id:cur.id||uid('t'),so:cur.so||DB.nextSo++,ngay:$('#fNgay').value||today(),mode:cur.mode,
     khachId,ten,sdt,diachi:dc,items,noTruoc:parseNum($('#fNoTruoc').value),daTra:parseNum($('#fDaTra').value),
     trangThai:$('#fTrangThai').value,ghiChu:$('#fGhiChu').value.trim(),updated:Date.now()};
+  if(inv.trangThai!=='Đã giao'&&$('#fNgayGiao').value) inv.ngayGiao=$('#fNgayGiao').value;
   const prev=DB.invoices.find(x=>x.id===inv.id); inv.daIn=prev&&prev.daIn!==undefined?prev.daIn:0;
   const k=DB.invoices.findIndex(x=>x.id===inv.id); if(k>=0) DB.invoices[k]=inv; else DB.invoices.push(inv);
   save(); cur.id=inv.id; cur.so=inv.so; cur.khachId=khachId;
@@ -1063,7 +1067,7 @@ function editToa(id){
   showTab('toa');
   cur={id:inv.id,so:inv.so,mode:inv.mode,khachId:inv.khachId,items:inv.items.map(x=>({...x})),noTruocManual:true};
   $('#fTen').value=inv.ten||''; $('#fSdt').value=inv.sdt||''; $('#fDiaChi').value=inv.diachi||'';
-  $('#fNgay').value=inv.ngay; $('#fTrangThai').value=inv.trangThai||'Chưa giao'; $('#fGhiChu').value=inv.ghiChu||'';
+  $('#fNgay').value=inv.ngay; $('#fTrangThai').value=inv.trangThai||'Chưa giao'; $('#fNgayGiao').value=inv.ngayGiao||''; fGiaoUpd(); $('#fGhiChu').value=inv.ghiChu||'';
   $('#fNoTruoc').value=fmt(inv.noTruoc); $('#fDaTra').value=fmt(inv.daTra);
   $('#editNote').textContent='Đang sửa toa số '+soToa(inv.so)+'. Bấm "Toa mới" để ghi toa khác.';
   cur.mode=inv.mode; document.querySelectorAll('#modeBox button').forEach(b=>b.classList.toggle('on',b.dataset.mode===inv.mode));
@@ -1247,6 +1251,7 @@ function printToa(inv){
   </tbody></table>
   <div class="p-words">Bằng chữ: ${docSo(conLai?conNo:tong2)}${+inv.daTra?' (còn nợ)':''}</div>
   ${+inv.daTra?`<div class="p-pay">Thanh toán: ${ps.t.toUpperCase()}</div>`:''}
+  ${!isDelivered(inv)&&inv.ngayGiao?`<div>Ngày giao: ${dvn(inv.ngayGiao)}</div>`:''}
   ${inv.ghiChu?`<div>Ghi chú: ${esc(inv.ghiChu)}</div>`:''}`, inv.id?[inv.id]:[]);
 }
 // khoảng ngày gọn: 04/12 – 08/12/2026 (cùng năm thì ngày đầu bỏ năm)
@@ -1325,7 +1330,7 @@ function renderDS(){
     <td>${i.khachId?`<button class="linkbtn" data-cust="${i.khachId}">${esc(i.ten)}</button>`:(esc(i.ten)||'<span class="muted">Khách lẻ</span>')}<br><small class="muted">${esc(i.sdt||'')}</small></td>
     <td>${modeBadge(i.mode)}</td><td class="num"><b>${fmt(invTotal(i))}</b></td><td class="num">${fmt(i.daTra)}</td>
     <td>${(ps=>`<span class="badge b-p${ps.k}" title="${esc(ps.t)}">${ps.k==='ok'?'Đã nhận đủ':ps.k==='thieu'?'Thiếu '+fmt(invTotal(i)-(+i.daTra||0)):'Chưa trả'}</span>`)(invPay(i))}</td>
-    <td><button class="btn sm" data-tt="${i.id}"><span class="badge ${i.trangThai==='Đã giao'?'b-ok':'b-no'}">${esc(i.trangThai||'Chưa giao')}</span></button></td>
+    <td><button class="btn sm" data-tt="${i.id}"><span class="badge ${i.trangThai==='Đã giao'?'b-ok':'b-no'}">${esc(i.trangThai||'Chưa giao')}</span></button>${giaoTag(i)?'<br><small>'+giaoTag(i)+'</small>':''}</td>
     <td class="btns" style="justify-content:flex-end"><button class="btn sm" data-print="${i.id}">In</button><button class="btn sm" data-edit="${i.id}">Sửa</button><button class="btn sm danger" data-del="${i.id}">Xóa</button></td></tr>`).join('')
     +(list.length>500?`<tr><td colspan="9" class="empty">Đang hiện 500 / ${list.length} toa — hãy lọc theo ngày hoặc tìm kiếm</td></tr>`:'')
     :`<tr><td colspan="9" class="empty">Chưa có toa nào</td></tr>`;
@@ -1342,6 +1347,12 @@ $('#dsBody').addEventListener('click',async e=>{
 
 /* ================= THEO DÕI: chưa giao / đã giao / đã in / chưa trả ================= */
 const isDelivered=i=>i.trangThai==='Đã giao';
+/* ô "Ngày cần giao" chỉ hiện khi toa chưa giao */
+function fGiaoUpd(){ const on=$('#fTrangThai').value!=='Đã giao'; $('#fGiaoBox').classList.toggle('hide',!on); $('#fNgRow').classList.toggle('giao3',on); }
+$('#fTrangThai').addEventListener('change',fGiaoUpd);
+// nhãn "cần giao dd/mm" (đỏ khi đã trễ, cam khi là hôm nay)
+function giaoTag(i){ if(isDelivered(i)||!i.ngayGiao) return ''; const t=today(), c=i.ngayGiao<t?'var(--danger)':i.ngayGiao===t?'var(--warn)':'var(--muted)';
+  return `<span style="color:${c};font-weight:700">🚚 cần giao ${i.ngayGiao===t?'hôm nay':dvn(i.ngayGiao).slice(0,i.ngayGiao.slice(0,4)===t.slice(0,4)?5:10)}${i.ngayGiao<t?' (trễ)':''}</span>`; }
 // daIn: thời điểm in (1 = đã in, không rõ ngày; 0 = chưa in). Chưa từng đánh dấu thì coi toa đến ngày "chốt in toa tổng hợp" là đã in
 function isPrinted(i){ if(i.daIn!==undefined) return !!i.daIn; const c=custById(i.khachId); return !!(c&&c.lastChot&&i.ngay<=c.lastChot); }
 // phân bổ tiền khách đã trả (trả khi lấy hàng + phiếu thu) vào nợ cũ trước, rồi các toa cũ nhất → số tiền còn thiếu của từng toa
@@ -1392,9 +1403,9 @@ function renderTrack(){
     <div style="font-size:12px;font-weight:600;opacity:.85">${k.g} chưa giao · ${k.p} chưa in · ${k.n} toa còn nợ</div></button>`; }).join('');
   const L=invs.filter(i=>i.mode===kdMode);
   const its=i=>i.items.map(it=>`${esc(it.ten)} ${fmtQ(it.sl)} ${esc(it.dvt)}`).join(', ');
-  const row=(i,act)=>`<div class="trow"><div><b>${dvn(i.ngay)}</b> · Toa ${soToa(i.so)} · <b>${fmt(invTotal(i))}</b><div class="it">${its(i)}</div></div><div class="act">${act}</div></div>`;
+  const row=(i,act)=>`<div class="trow"><div><b>${dvn(i.ngay)}</b> · Toa ${soToa(i.so)} · <b>${fmt(invTotal(i))}</b>${giaoTag(i)?' · '+giaoTag(i):''}<div class="it">${its(i)}</div></div><div class="act">${act}</div></div>`;
   const box=(t,arr,f,empty,extra='')=>`<div><h3><span>${t}</span><span class="badge b-pno">${arr.length}</span></h3>${arr.length?arr.slice(0,60).map(f).join(''):`<div class="none">${empty}</div>`}${extra}</div>`;
-  const chuaGiao=L.filter(i=>!isDelivered(i)), daGiao=L.filter(isDelivered), chuaIn=L.filter(i=>!isPrinted(i)), daIn=L.filter(isPrinted), no=L.filter(i=>un.m[i.id]>0);
+  const chuaGiao=L.filter(i=>!isDelivered(i)).sort((a,b)=>(a.ngayGiao||'9').localeCompare(b.ngayGiao||'9')), daGiao=L.filter(isDelivered), chuaIn=L.filter(i=>!isPrinted(i)), daIn=L.filter(isPrinted), no=L.filter(i=>un.m[i.id]>0);
   $('#kdTrk').innerHTML=
      box('🚚 (1) Đồ đã kêu — chưa giao',chuaGiao,i=>row(i,`<button class="btn sm ok" data-giao="${i.id}">✔ Đã giao</button><button class="btn sm" data-edit="${i.id}">Sửa</button>`),'Không có đồ nào đang chờ giao')
     +box('✅ (2) Đồ đã giao',daGiao,i=>row(i,`<button class="btn sm" data-giao="${i.id}" title="Đánh dấu lại là chưa giao">↩</button>`),'Chưa có lần giao nào')
