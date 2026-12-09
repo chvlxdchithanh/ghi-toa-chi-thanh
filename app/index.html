@@ -564,7 +564,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.7.6</p>
+        <p class="note" id="verInfo">Phiên bản 1.7.7</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -604,10 +604,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.7.6';
+const APP_VERSION='1.7.7';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.7.7","d":"2026-12-09","items":["Toa tổng hợp: thay dòng \"Đã trả trong kỳ\" bằng từng lần thanh toán kèm ngày (VD: Thanh toán ngày 05/12 (chuyển khoản)); dòng tiền cọc ghi kèm ngày cọc"]},
   {"v":"1.7.6","d":"2026-12-09","items":["Trang chính: thêm ô lọc Giao xe / Giao ghe (dùng chung với ô Xem, app nhớ lựa chọn)"]},
   {"v":"1.7.5","d":"2026-12-09","items":["Lưu đồ: nhấp đúp vào dòng hàng để sửa (đưa lên ô nhập phía trên, bấm Lưu sửa); giữ chuột vào tên hàng rồi kéo để đổi thứ tự trong ngày","Bảng giá: kéo hàng sang nhóm khác để chuyển nhóm; hàng mới tự vào nhóm phù hợp (VD: Sơn kiềm → nhóm Sơn) thay vì luôn vào nhóm Khác"]},
   {"v":"1.7.4","d":"2026-12-09","items":["In toa / toa tổng hợp: tiền cọc hiện thành dòng riêng \"Trừ tiền cọc\" thay vì \"Công nợ toa trước\" số âm"]},
@@ -1275,6 +1276,12 @@ function printStatement(cid,from,to){
   const paid=invs.reduce((a,i)=>a+(+i.daTra||0),0)+DB.payments.filter(p=>p.khachId===cid&&p.ngay>=from&&p.ngay<=to).reduce((a,p)=>a+(+p.soTien||0),0);
   const sc=splitCoc(cid,open,from), cocIn=cocPays(cid).filter(p=>p.ngay>=from&&p.ngay<=to).reduce((a,p)=>a+(+p.soTien||0),0);
   const cocTot=sc.coc+cocIn, paidX=paid-cocIn, tong=sc.open+th, conNo=open+th-paid, coTru=cocTot||paidX;
+  // từng lần thanh toán trong kỳ (không tính tiền cọc — có dòng riêng), theo ngày
+  const ddm=d=>dvn(d).slice(0,d.slice(0,4)===to.slice(0,4)?5:10);
+  const tts=[...invs.filter(i=>+i.daTra).map(i=>({ngay:i.ngay,v:+i.daTra,t:'Trả khi lấy hàng'})),
+    ...DB.payments.filter(p=>p.khachId===cid&&p.ngay>=from&&p.ngay<=to&&!cocPays(cid).includes(p)&&+p.soTien).map(p=>({ngay:p.ngay,v:+p.soTien,t:+p.soTien<0?'Chi lại':'Thanh toán',g:p.ghiChu||''}))]
+    .sort((a,b)=>a.ngay.localeCompare(b.ngay));
+  const ttRows=tts.map(x=>`<tr><td colspan="6" style="text-align:right">${esc(x.t)} ngày ${ddm(x.ngay)}${x.g?' ('+esc(x.g)+')':''}</td><td class="num">${fmt(x.v)}</td></tr>`).join('');
   doPrint(()=>printHead('HÓA ĐƠN BÁN HÀNG',mau()==='khung'?`${modeName(c.hinhThuc).toUpperCase()} · ${rangeVN(from,to)}`:`<div>${rangeVN(from,to)}</div><div>${modeName(c.hinhThuc).toUpperCase()}</div>`,{ten:c.ten,sdt:c.sdt,dc:c.diachi})
   +`
   <table class="p-tbl"><thead><tr><th style="width:9%">Ngày</th><th style="width:6%">STT</th><th>Hàng hóa / Chi tiết</th><th style="width:9%">SL</th><th style="width:8%">ĐVT</th><th style="width:14%">Đơn giá</th><th style="width:17%">Thành tiền</th></tr></thead><tbody>
@@ -1282,8 +1289,8 @@ function printStatement(cid,from,to){
     <tr class="tot"><td colspan="6" style="text-align:right">Cộng tiền hàng</td><td class="num">${fmt(th)}</td></tr>
     <tr><td colspan="6" style="text-align:right">Công nợ toa trước</td><td class="num">${fmt(sc.open)}</td></tr>
     <tr class="tot"><td colspan="6" style="text-align:right">TỔNG</td><td class="num">${fmt(tong)}</td></tr>
-    ${cocTot?`<tr><td colspan="6" style="text-align:right">Trừ tiền cọc</td><td class="num">${fmt(cocTot)}</td></tr>`:''}
-    ${paidX?`<tr><td colspan="6" style="text-align:right">Đã trả trong kỳ</td><td class="num">${fmt(paidX)}</td></tr>`:''}
+    ${cocTot?`<tr><td colspan="6" style="text-align:right">Trừ tiền cọc${!cocIn&&sc.ngay?' (ngày '+ddm(sc.ngay)+')':''}</td><td class="num">${fmt(cocTot)}</td></tr>`:''}
+    ${ttRows}
     ${coTru?`<tr class="tot"><td colspan="6" style="text-align:right">Còn nợ</td><td class="num">${fmt(conNo)}</td></tr>`:''}
   </tbody></table>
   <div class="p-words">Bằng chữ: ${docSo(coTru?conNo:tong)}</div>`, invs.map(i=>i.id));
