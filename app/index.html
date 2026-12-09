@@ -567,7 +567,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.7.9</p>
+        <p class="note" id="verInfo">Phiên bản 1.8.0</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -607,10 +607,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.7.9';
+const APP_VERSION='1.8.0';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.8.0","d":"2026-12-09","items":["Toa tổng hợp in ra không còn ghi \"(Thu tiền (nhập từ Excel))\" sau dòng thanh toán — Lưu đồ vẫn hiện như cũ"]},
   {"v":"1.7.9","d":"2026-12-09","items":["Danh sách toa: thêm ô lọc In toa (Chưa in / Đã in)"]},
   {"v":"1.7.8","d":"2026-12-09","items":["Ghi toa: chọn Chưa giao thì có thêm ô Ngày cần giao (Đã giao thì ẩn); ngày cần giao hiện ở mục Đồ đã kêu — chưa giao (đỏ khi trễ), Danh sách toa và trên toa in"]},
   {"v":"1.7.7","d":"2026-12-09","items":["Toa tổng hợp: thay dòng \"Đã trả trong kỳ\" bằng từng lần thanh toán kèm ngày (VD: Thanh toán ngày 05/12 (chuyển khoản)); dòng tiền cọc ghi kèm ngày cọc"]},
@@ -1274,6 +1275,8 @@ function splitCoc(cid,open,truoc){
   if(!(open<0&&coc>0)) return {open,coc:0};
   const left=Math.min(coc,-open); return {open:open+left,coc:left,ngay:cp.length===1?cp[0].ngay:''};
 }
+// ghi chú phiếu thu khi in: bỏ phần "(nhập từ Excel)" và chữ "Thu tiền" thừa (dòng in đã ghi "Thanh toán")
+function ghiChuIn(s){ s=String(s||'').replace(/\(?\s*nhập từ excel\s*\)?/ig,'').trim(); return /^(thu tiền|thu|chi lại)?$/i.test(s)?'':s; }
 /* toa tổng hợp theo khách (giống sheet "Toa 1" trong Excel) */
 function printStatement(cid,from,to){
   const c=custById(cid); const invs=DB.invoices.filter(i=>i.khachId===cid&&i.ngay>=from&&i.ngay<=to).sort((a,b)=>a.ngay.localeCompare(b.ngay)||a.so-b.so);
@@ -1286,7 +1289,7 @@ function printStatement(cid,from,to){
   // từng lần thanh toán trong kỳ (không tính tiền cọc — có dòng riêng), theo ngày
   const ddm=d=>dvn(d).slice(0,d.slice(0,4)===to.slice(0,4)?5:10);
   const tts=[...invs.filter(i=>+i.daTra).map(i=>({ngay:i.ngay,v:+i.daTra,t:'Trả khi lấy hàng'})),
-    ...DB.payments.filter(p=>p.khachId===cid&&p.ngay>=from&&p.ngay<=to&&!cocPays(cid).includes(p)&&+p.soTien).map(p=>({ngay:p.ngay,v:+p.soTien,t:+p.soTien<0?'Chi lại':'Thanh toán',g:p.ghiChu||''}))]
+    ...DB.payments.filter(p=>p.khachId===cid&&p.ngay>=from&&p.ngay<=to&&!cocPays(cid).includes(p)&&+p.soTien).map(p=>({ngay:p.ngay,v:+p.soTien,t:+p.soTien<0?'Chi lại':'Thanh toán',g:ghiChuIn(p.ghiChu)}))]
     .sort((a,b)=>a.ngay.localeCompare(b.ngay));
   const ttRows=tts.map(x=>`<tr><td colspan="6" style="text-align:right">${esc(x.t)} ngày ${ddm(x.ngay)}${x.g?' ('+esc(x.g)+')':''}</td><td class="num">${fmt(x.v)}</td></tr>`).join('');
   doPrint(()=>printHead('HÓA ĐƠN BÁN HÀNG',mau()==='khung'?`${modeName(c.hinhThuc).toUpperCase()} · ${rangeVN(from,to)}`:`<div>${rangeVN(from,to)}</div><div>${modeName(c.hinhThuc).toUpperCase()}</div>`,{ten:c.ten,sdt:c.sdt,dc:c.diachi})
