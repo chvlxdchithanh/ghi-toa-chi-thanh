@@ -102,10 +102,13 @@ td.num,th.num{text-align:right}
 .acbox{position:fixed;z-index:60;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px var(--shadow);max-height:340px;overflow:auto;min-width:320px}
 .acbox div{display:flex;justify-content:space-between;gap:14px;padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line2)}
 .acbox div.act{background:var(--pri-soft)}
-#giaBody tr[data-id] td:nth-child(-n+2){cursor:grab;user-select:none}
-#giaBody .drag{display:inline-block;cursor:grab;touch-action:none;user-select:none;color:var(--muted);font-size:17px;line-height:1;padding:2px 8px 2px 0;opacity:.6}
-#giaBody tr[data-id]:hover .drag{opacity:1;color:var(--pri)}
-#giaBody tr.dragging td{background:var(--pri-soft)!important;box-shadow:0 2px 0 var(--pri) inset,0 -2px 0 var(--pri) inset}
+#giaBody tr[data-id] td:nth-child(-n+2),#lgBody tr[data-it] td:nth-child(2){cursor:grab;user-select:none}
+.drag{display:inline-block;cursor:grab;touch-action:none;user-select:none;color:var(--muted);font-size:17px;line-height:1;padding:2px 8px 2px 0;opacity:.6}
+#lgBody .drag{opacity:0;font-size:15px;padding-right:6px}
+#giaBody tr[data-id]:hover .drag,#lgBody tr[data-it]:hover .drag{opacity:1;color:var(--pri)}
+@media(hover:none){#lgBody .drag{opacity:.6}}
+tr.dragging td{background:var(--pri-soft)!important;box-shadow:0 2px 0 var(--pri) inset,0 -2px 0 var(--pri) inset}
+#lgBody tr.editing td{background:var(--warn-soft)!important}
 body.dragging-on,body.dragging-on *{cursor:grabbing!important;user-select:none!important}
 .acbox small{color:var(--muted);white-space:nowrap}
 .acbox .acq{color:var(--pri);font-weight:700}
@@ -447,7 +450,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
         <div><label>Số lượng</label><input id="lgSl" class="num" inputmode="decimal"></div>
         <div><label>ĐVT</label><input id="lgDvt"></div>
         <div><label>Đơn giá</label><input id="lgGia" class="num"></div>
-        <button class="btn pri" id="lgAdd">+ Ghi hàng</button>
+        <div class="btns" style="flex-wrap:nowrap"><button class="btn hide" id="lgCancel" title="Hủy sửa (Esc)">Hủy</button><button class="btn pri" id="lgAdd">+ Ghi hàng</button></div>
       </div>
       <div class="quick2" style="margin-top:10px">
         <div><label>Ngày thu / chi</label><input type="date" id="tcNgay"></div>
@@ -455,7 +458,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
         <div><label>Ghi chú</label><input id="tcNote" placeholder="Tiền mặt / chuyển khoản / trả lại hàng…"></div>
         <button class="btn ok" id="tcAdd">+ Ghi thu</button>
       </div>
-      <p class="note">Ghi hàng cùng ngày sẽ gộp chung vào một toa của ngày đó. Số tiền âm = chi lại cho khách.</p>
+      <p class="note">Ghi hàng cùng ngày sẽ gộp chung vào một toa của ngày đó. Số tiền âm = chi lại cho khách. <b>Nhấp đúp</b> vào dòng hàng để sửa; <b>giữ chuột vào tên hàng (hoặc nút ⠿) rồi kéo</b> để đổi thứ tự trong ngày.</p>
       <div class="tablewrap" style="max-height:520px;overflow:auto"><table class="ledger">
         <thead><tr><th>Ngày</th><th>Hàng hóa / Chi tiết</th><th class="num">SL</th><th>ĐVT</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th><th class="num">Thu / Chi</th><th class="num">Còn nợ</th><th></th></tr></thead>
         <tbody id="lgBody"></tbody>
@@ -560,7 +563,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.7.4</p>
+        <p class="note" id="verInfo">Phiên bản 1.7.5</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -600,10 +603,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.7.4';
+const APP_VERSION='1.7.5';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.7.5","d":"2026-12-09","items":["Lưu đồ: nhấp đúp vào dòng hàng để sửa (đưa lên ô nhập phía trên, bấm Lưu sửa); giữ chuột vào tên hàng rồi kéo để đổi thứ tự trong ngày","Bảng giá: kéo hàng sang nhóm khác để chuyển nhóm; hàng mới tự vào nhóm phù hợp (VD: Sơn kiềm → nhóm Sơn) thay vì luôn vào nhóm Khác"]},
   {"v":"1.7.4","d":"2026-12-09","items":["In toa / toa tổng hợp: tiền cọc hiện thành dòng riêng \"Trừ tiền cọc\" thay vì \"Công nợ toa trước\" số âm"]},
   {"v":"1.7.3","d":"2026-12-08","items":["Có lại bản cài macOS (kèm mục Hạn mức API của bản 1.7.2)"]},
   {"v":"1.7.2","d":"2026-12-08","items":["Cài đặt → Trợ lý AI có mục \"Hạn mức API\": xem số lượt hỏi đã dùng hôm nay, số lượt / token còn lại (Groq, OpenAI) và báo rõ khi hết hạn mức — hết loại nào, bao lâu nữa dùng lại được"]},
@@ -774,10 +778,17 @@ const prodByName=n=>DB.products.find(p=>norm(p.ten)===norm(n));
 // hàng chưa có thì thêm vào bảng giá (nhóm "Khác"), giá xe = giá ghe = giá vừa nhập
 function ensureProd(ten,dvt,gia){
   ten=String(ten||'').trim(); let p=prodByName(ten); if(p||!ten) return p;
-  p={id:uid('p'),nhom:'Khác',ten,dvt:String(dvt||'').trim(),giaXe:+gia||0,giaGhe:+gia||0};
+  p={id:uid('p'),nhom:guessGroup(ten),ten,dvt:String(dvt||'').trim(),giaXe:+gia||0,giaGhe:+gia||0};
   if(DB.shop.tachGia) DB.customers.forEach(c=>{ if(c.giaRieng) c.giaRieng[p.id]={x:p.giaXe,g:p.giaGhe}; });
   let k=-1; DB.products.forEach((x,i)=>{ if(x.nhom===p.nhom) k=i; }); if(k<0) DB.products.push(p); else DB.products.splice(k+1,0,p); numberProds();
   p.moi=1; fillProdList(); return p;
+}
+/* đoán nhóm cho hàng mới theo chữ đầu tên: "Sơn kiềm" → nhóm có nhiều hàng "Sơn …" nhất (hoặc nhóm tên "Sơn"); không đoán được → "Khác" */
+function guessGroup(ten){
+  const w=norm(ten).split(' ')[0]; if(!w) return 'Khác';
+  const cnt={}; DB.products.forEach(p=>{ if(p.nhom&&p.nhom!=='Khác'&&norm(p.ten).split(' ')[0]===w) cnt[p.nhom]=(cnt[p.nhom]||0)+1; });
+  const best=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]; if(best) return best;
+  return [...new Set(DB.products.map(p=>p.nhom))].find(g=>g&&norm(g).split(' ')[0]===w)||'Khác';
 }
 const priceOf=(p,m)=>m==='ghe'?(+p.giaGhe||0):(+p.giaXe||0);
 const custById=id=>DB.customers.find(c=>c.id===id);
@@ -1478,17 +1489,19 @@ function ledgerRows(cid){
   DB.payments.filter(p=>p.khachId===cid).forEach(p=>rows.push({ngay:p.ngay,o:2,so:0,ten:(+p.soTien<0?'Chi lại':'Thu tiền')+(p.ghiChu?' — '+p.ghiChu:''),thu:+p.soTien,pid:p.id}));
   return rows.sort((a,b)=>a.ngay.localeCompare(b.ngay)||a.o-b.o||a.so-b.so);
 }
-function renderKD(){
+function renderKD(keep){
   const c=custById(kd); if(!c) return;
   $('#kdTitle').textContent=c.ten;
   if(!['kCoc','kCocNgay'].includes(document.activeElement.id)){ const cp=cocPays(kd); $('#kCoc').value=fmt(cp.reduce((s,p)=>s+(+p.soTien||0),0)); $('#kCocNgay').value=cp.length?cp[0].ngay:today(); }
   const rows=ledgerRows(kd); let bal=+c.noDau||0,mua=0,tra=0,lastD='',body='';
+  const w0=$('#lgBody').closest('.tablewrap'), keepTop=keep?w0.scrollTop:null;
   body+=`<tr class="open"><td></td><td>TOA TRƯỚC (nợ cũ)</td><td></td><td></td><td></td><td class="num">${fmt(c.noDau)}</td><td></td><td class="num">${fmt(bal)}</td><td></td></tr>`;
   let chotShown=!c.lastChot;
   rows.forEach(r=>{
     if(!chotShown&&r.ngay>c.lastChot){ body+=`<tr class="chot"><td colspan="9">— Đã in toa tổng hợp đến ngày ${dvn(c.lastChot)} —</td></tr>`; chotShown=true; }
     if(r.tt!=null){ bal+=r.tt; mua+=r.tt; } else { bal-=r.thu; tra+=r.thu; }
-    body+=`<tr class="${r.thu!=null?'pay':''}"><td>${r.ngay!==lastD||r.thu!=null?dvn(r.ngay):''}</td><td>${esc(r.ten)}${r.tt!=null&&r.mode!==c.hinhThuc?' '+modeBadge(r.mode):''}</td>
+    const key=r.tt!=null?r.inv+'|'+r.k:'';
+    body+=`<tr class="${r.thu!=null?'pay':''}${key&&LGEDIT&&LGEDIT.iid+'|'+LGEDIT.k===key?' editing':''}"${key?` data-it="${key}"`:''}><td>${r.ngay!==lastD||r.thu!=null?dvn(r.ngay):''}</td><td>${key?'<span class="drag" title="Giữ và kéo để đổi thứ tự trong ngày">⠿</span>':''}${esc(r.ten)}${r.tt!=null&&r.mode!==c.hinhThuc?' '+modeBadge(r.mode):''}</td>
       <td class="num">${r.sl!=null?fmtQ(r.sl):''}</td><td>${esc(r.dvt||'')}</td><td class="num">${r.gia!=null?fmt(r.gia):''}</td>
       <td class="num">${r.tt!=null?fmt(r.tt):''}</td><td class="num">${r.thu!=null?fmt(-r.thu):''}</td><td class="num"><b>${fmt(bal)}</b></td>
       <td>${r.pid?`<button class="del" data-pdel="${r.pid}" title="Xóa phiếu thu">×</button>`:r.tt!=null?`<button class="del" data-ldel="${r.inv}|${r.k}" title="Xóa dòng hàng">×</button>`:''}</td></tr>`;
@@ -1501,14 +1514,40 @@ function renderKD(){
     <div class="stat"><div>Đã trả</div><b style="color:var(--ghe)">${fmt(tra)}</b></div>
     <div class="stat"><div>Còn nợ</div><b style="color:var(--warn)">${fmt(bal)}</b></div>`;
   renderGR(); renderTrack();
-  const w=$('#lgBody').closest('.tablewrap'); w.scrollTop=w.scrollHeight;
+  w0.scrollTop=keepTop!=null?keepTop:w0.scrollHeight;
+}
+/* Lưu đồ: nhấp đúp dòng hàng → đưa lên ô nhập phía trên để sửa; "Lưu sửa" ghi đè đúng dòng đó */
+let LGEDIT=null;
+function lgEdit(key){
+  const [iid,k]=key.split('|'), inv=DB.invoices.find(i=>i.id===iid), it=inv&&inv.items[+k]; if(!it) return;
+  LGEDIT={iid,k:+k};
+  $('#lgNgay').value=inv.ngay; $('#lgTen').value=it.ten; $('#lgSl').value=fmtQ(it.sl); $('#lgDvt').value=it.dvt||''; $('#lgGia').value=fmt(it.gia);
+  $('#lgAdd').textContent='💾 Lưu sửa'; $('#lgCancel').classList.remove('hide');
+  $('#lgBody').querySelectorAll('tr.editing').forEach(r=>r.classList.remove('editing'));
+  $(`#lgBody tr[data-it="${key}"]`)?.classList.add('editing');
+  $('#kdLedgerCard').scrollIntoView({block:'start',behavior:'smooth'}); $('#lgTen').focus({preventScroll:true}); $('#lgTen').select();
+  toast('Đang sửa dòng '+it.ten+' — sửa xong bấm Lưu sửa (Esc để hủy)');
+}
+function lgEditEnd(clear){
+  if(!LGEDIT) return; LGEDIT=null; $('#lgAdd').textContent='+ Ghi hàng'; $('#lgCancel').classList.add('hide');
+  $('#lgBody').querySelectorAll('tr.editing').forEach(r=>r.classList.remove('editing'));
+  if(clear){ ['#lgTen','#lgSl','#lgDvt','#lgGia'].forEach(s=>$(s).value=''); $('#lgNgay').value=today(); }
+}
+$('#lgBody').addEventListener('dblclick',e=>{ if(e.target.closest('button')) return; const tr=e.target.closest('tr[data-it]'); if(tr){ getSelection()?.removeAllRanges(); lgEdit(tr.dataset.it); } });
+$('#lgCancel').onclick=()=>lgEditEnd(1);
+['#lgNgay','#lgTen','#lgSl','#lgDvt','#lgGia'].forEach(s=>$(s).addEventListener('keydown',e=>{ if(e.key==='Escape'&&LGEDIT&&!document.querySelector('.acbox:not(.hide)')){ e.preventDefault(); lgEditEnd(1); } }));
+// toa của khách trong ngày (cùng kiểu giao) — chưa có thì tạo mới
+function lgInv(c,ngay){
+  let inv=DB.invoices.filter(i=>i.khachId===c.id&&i.ngay===ngay&&i.mode===c.hinhThuc).sort((a,b)=>b.so-a.so)[0];
+  if(!inv){ inv={id:uid('t'),so:DB.nextSo++,ngay,mode:c.hinhThuc,khachId:c.id,ten:c.ten,sdt:c.sdt,diachi:c.diachi,items:[],noTruoc:custBalance(c.id,null,addDays(ngay,1)),daTra:0,trangThai:'Đã giao',ghiChu:'',updated:Date.now()}; DB.invoices.push(inv); }
+  return inv;
 }
 $('#lgBody').addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.pdel&&await hoi('Xóa phiếu thu này?','Xóa',1)){ DB.payments=DB.payments.filter(p=>p.id!==b.dataset.pdel); save(); renderKD(); }
   if(b.dataset.ldel){ const [iid,k]=b.dataset.ldel.split('|'),inv=DB.invoices.find(i=>i.id===iid),it=inv.items[+k];
     if(!await hoi(`Xóa dòng "${it.ten}" (${fmtQ(it.sl)} ${it.dvt}) ngày ${dvn(inv.ngay)}?`,'Xóa',1)) return;
-    inv.items.splice(+k,1); if(!inv.items.length) DB.invoices=DB.invoices.filter(i=>i.id!==iid); save(); renderKD(); }
+    lgEditEnd(1); inv.items.splice(+k,1); if(!inv.items.length) DB.invoices=DB.invoices.filter(i=>i.id!==iid); save(); renderKD(true); }
 });
 // ghi nhanh hàng vào lưu đồ
 $('#lgTen').addEventListener('change',()=>{
@@ -1523,10 +1562,18 @@ $('#lgAdd').onclick=()=>{
   if(!ten){ toast('Chọn hàng hóa'); $('#lgTen').focus(); return; } if(!sl){ toast('Nhập số lượng'); $('#lgSl').focus(); return; }
   const p0=prodByName(ten),gia=parseNum($('#lgGia').value)||(p0?priceFor(p0,c.hinhThuc,c):0);
   const p=p0||ensureProd(ten,$('#lgDvt').value,gia),moi=p&&p.moi; if(p) delete p.moi;
-  let inv=DB.invoices.filter(i=>i.khachId===kd&&i.ngay===ngay&&i.mode===c.hinhThuc).sort((a,b)=>b.so-a.so)[0];
-  if(!inv){ inv={id:uid('t'),so:DB.nextSo++,ngay,mode:c.hinhThuc,khachId:kd,ten:c.ten,sdt:c.sdt,diachi:c.diachi,items:[],noTruoc:custBalance(kd,null,addDays(ngay,1)),daTra:0,trangThai:'Đã giao',ghiChu:'',updated:Date.now()}; DB.invoices.push(inv); }
-  inv.items.push({ten:p?p.ten:ten,sl,dvt:$('#lgDvt').value.trim()||(p?p.dvt:''),gia,auto:!!p&&gia===priceFor(p,c.hinhThuc,c)});
-  save(); ['#lgTen','#lgSl','#lgDvt','#lgGia'].forEach(s=>$(s).value=''); renderKD(); $('#lgTen').focus(); toast('Đã ghi '+(p?p.ten:ten)+(moi?' — đã thêm vào bảng giá (nhóm Khác)':''),moi?4500:undefined);
+  const nit={ten:p?p.ten:ten,sl,dvt:$('#lgDvt').value.trim()||(p?p.dvt:''),gia,auto:!!p&&gia===priceFor(p,c.hinhThuc,c)};
+  const moiTxt=moi?` — đã thêm vào bảng giá (nhóm ${p.nhom})`:'';
+  if(LGEDIT){   // lưu dòng đang sửa
+    const inv0=DB.invoices.find(i=>i.id===LGEDIT.iid), k=LGEDIT.k; lgEditEnd();
+    if(!inv0||!inv0.items[k]){ toast('Dòng này không còn (có thể đã bị xóa)'); return; }
+    if(inv0.ngay===ngay) inv0.items[k]={...inv0.items[k],...nit};
+    else { inv0.items.splice(k,1); if(!inv0.items.length) DB.invoices=DB.invoices.filter(i=>i.id!==inv0.id); else inv0.updated=Date.now(); lgInv(c,ngay).items.push(nit); }
+    inv0.updated=Date.now();
+    save(); ['#lgTen','#lgSl','#lgDvt','#lgGia'].forEach(s=>$(s).value=''); $('#lgNgay').value=today(); renderKD(true); toast('Đã sửa '+nit.ten+moiTxt,moi?4500:undefined); return;
+  }
+  lgInv(c,ngay).items.push(nit);
+  save(); ['#lgTen','#lgSl','#lgDvt','#lgGia'].forEach(s=>$(s).value=''); renderKD(); $('#lgTen').focus(); toast('Đã ghi '+nit.ten+moiTxt,moi?4500:undefined);
 };
 $('#tcAdd').onclick=()=>{
   const v=parseNum($('#tcTien').value); if(!v){ toast('Nhập số tiền'); $('#tcTien').focus(); return; }
@@ -1545,7 +1592,7 @@ $('#grTen').addEventListener('change',()=>{ const p=prodByName($('#grTen').value
 $('#grAdd').onclick=()=>{
   const ten=$('#grTen').value.trim(); if(!ten){ toast('Gõ tên hàng'); $('#grTen').focus(); return; }
   const v=parseNum($('#grGia').value); if(!v){ toast('Nhập giá riêng'); $('#grGia').focus(); return; }
-  const p=prodByName(ten)||ensureProd(ten,'',v),moi=p.moi; delete p.moi; if(moi) toast('Đã thêm '+p.ten+' vào bảng giá (nhóm Khác)',4500);
+  const p=prodByName(ten)||ensureProd(ten,'',v),moi=p.moi; delete p.moi; if(moi) toast('Đã thêm '+p.ten+' vào bảng giá (nhóm '+p.nhom+')',4500);
   custById(kd).giaRieng[p.id]=v; save(); $('#grTen').value=$('#grGia').value=''; renderGR(); toast('Đã đặt giá riêng '+p.ten);
 };
 $('#grBody').addEventListener('click',e=>{ const id=e.target.dataset.gr; if(id){ delete custById(kd).giaRieng[id]; save(); renderGR(); } });
@@ -1768,7 +1815,7 @@ function renderGia(){
   $('#giaNote').innerHTML=c
     ?`Đang sửa <b>bảng giá riêng của ${esc(c.ten)}</b> — chỉ khách này bị đổi, khách khác và bảng giá chung giữ nguyên. Ô <b style="color:var(--warn)">viền cam</b> là giá riêng; ô mờ là đang theo giá chung.
       <div class="btns" style="margin-top:8px"><button class="btn sm pri" id="giaSplit">📋 Tách riêng toàn bộ bảng giá cho khách này</button><button class="btn sm" id="giaUnsplit">↩ Bỏ giá riêng, dùng lại giá chung</button></div>`
-    :`Sửa giá trực tiếp trong ô — tự lưu khi rời khỏi ô. <b>Nhấp đúp</b> vào tên hàng để sửa tên / ĐVT / nhóm; <b>giữ chuột vào tên hàng (hoặc nút ⠿) rồi kéo lên / xuống</b> để đổi thứ tự. Toa đã lưu không bị đổi giá. Khách đã <b>tách bảng giá riêng</b> sẽ không bị ảnh hưởng khi sửa bảng giá chung.
+    :`Sửa giá trực tiếp trong ô — tự lưu khi rời khỏi ô. <b>Nhấp đúp</b> vào tên hàng để sửa tên / ĐVT / nhóm; <b>giữ chuột vào tên hàng (hoặc nút ⠿) rồi kéo lên / xuống</b> để đổi thứ tự, kéo sang nhóm khác để chuyển nhóm. Toa đã lưu không bị đổi giá. Khách đã <b>tách bảng giá riêng</b> sẽ không bị ảnh hưởng khi sửa bảng giá chung.
       <div class="btns" style="margin-top:8px"><button class="btn sm" id="giaSplitAll">📋 Tách bảng giá riêng cho tất cả khách</button>
       <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="giaAuto" style="width:auto" ${DB.shop.tachGia?'checked':''}> Khách mới tự có bảng giá riêng</label></div>`;
   const q=norm($('#giaQ').value); let html='',g=null;
@@ -1827,18 +1874,21 @@ function moveProd(id,d){
 /* Kéo thả đổi thứ tự trong bảng giá chung: giữ chuột vào tên / ĐVT (hoặc nút ⠿ — dùng được cả trên điện thoại) rồi kéo.
    Chỉ đổi chỗ trong cùng nhóm; kéo gần mép trên / dưới màn hình thì tự cuộn. */
 let PDRAG=null;
-$('#giaBody').addEventListener('pointerdown',e=>{
-  if($('#giaKhach').value) return;
-  const h=e.target.closest('.drag'),tr=e.target.closest('tr[data-id]'); if(!tr) return;
-  if(!h&&(e.pointerType!=='mouse'||e.button!==0||e.target.closest('input,button'))) return;
-  PDRAG={tr,y0:e.clientY,y:e.clientY,on:false}; if(h){ e.preventDefault(); dragStart(); }
-});
+/* kéo thả dòng bảng dùng chung: cfg.sel = dòng kéo được, cfg.rows(tr) = các dòng được phép chen vào, cfg.end(d) = lưu thứ tự mới */
+function dragInit(body,cfg){
+  body.addEventListener('pointerdown',e=>{
+    if(cfg.off&&cfg.off()) return;
+    const h=e.target.closest('.drag'),tr=e.target.closest(cfg.sel); if(!tr) return;
+    if(!h&&(e.pointerType!=='mouse'||e.button!==0||e.target.closest('input,button,a'))) return;
+    PDRAG={tr,cfg,y0:e.clientY,y:e.clientY,on:false}; if(h){ e.preventDefault(); dragStart(); }
+  });
+}
 function dragStart(){
-  const d=PDRAG,rows=[]; d.on=true;
-  let r=d.tr; while(r.previousElementSibling?.dataset.id) r=r.previousElementSibling;   // dòng đầu nhóm
-  for(;r&&r.dataset.id;r=r.nextElementSibling) rows.push(r);
-  d.rows=rows; d.tr.classList.add('dragging'); document.body.classList.add('dragging-on');
-  d.t=setInterval(()=>{ const m=70; if(d.y<m) scrollBy(0,-14); else if(d.y>innerHeight-m) scrollBy(0,14); else return; dragTo(d.y); },16);
+  const d=PDRAG; d.on=true; d.rows=d.cfg.rows(d.tr); d.box=d.tr.closest('.tablewrap');
+  if(d.box&&d.box.scrollHeight<=d.box.clientHeight+2) d.box=null;   // khung không tự cuộn → cuộn cả trang
+  d.tr.classList.add('dragging'); document.body.classList.add('dragging-on');
+  d.t=setInterval(()=>{ const m=d.box?40:70, b=d.box?d.box.getBoundingClientRect():{top:0,bottom:innerHeight};
+    const s=d.y<b.top+m?-14:d.y>b.bottom-m?14:0; if(!s) return; if(d.box) d.box.scrollTop+=s; else scrollBy(0,s); dragTo(d.y); },16);
 }
 function dragTo(y){
   const d=PDRAG,tr=d.tr,others=d.rows.filter(r=>r!==tr);
@@ -1851,14 +1901,34 @@ addEventListener('pointermove',e=>{ const d=PDRAG; if(!d) return; d.y=e.clientY;
 function dragEnd(){
   const d=PDRAG; PDRAG=null; if(!d||!d.on) return;
   clearInterval(d.t); d.tr.classList.remove('dragging'); document.body.classList.remove('dragging-on');
-  const ids=[...$('#giaBody').querySelectorAll('tr[data-id]')].map(r=>r.dataset.id).filter(id=>d.rows.some(r=>r.dataset.id===id));
-  const set=new Set(ids),slots=[]; DB.products.forEach((p,i)=>{ if(set.has(p.id)) slots.push(i); });
-  const byId=Object.fromEntries(DB.products.map(p=>[p.id,p])),old=slots.map(i=>DB.products[i].id).join();
-  if(old===ids.join()) return;
-  slots.forEach((i,k)=>DB.products[i]=byId[ids[k]]);
-  numberProds(); save(); fillProdList(); renderGia(); toast('Đã đổi thứ tự hàng');
+  d.cfg.end(d);
 }
 addEventListener('pointerup',dragEnd); addEventListener('pointercancel',dragEnd);
+// Bảng giá: kéo trong nhóm để đổi thứ tự, kéo qua nhóm khác để chuyển nhóm
+dragInit($('#giaBody'),{sel:'tr[data-id]',off:()=>!!$('#giaKhach').value,
+  rows:tr=>[...tr.parentNode.children],
+  end(d){
+    const trs=[...$('#giaBody').children], first=trs.find(r=>r.classList.contains('grp'));
+    let g=null,newG=null; const ids=[];
+    trs.forEach(r=>{ if(r.classList.contains('grp')) g=r.textContent; else if(r.dataset.id){ ids.push(r.dataset.id); if(r===d.tr) newG=g; } });
+    if(newG==null) newG=first?first.textContent:'Khác';   // kéo lên trên tiêu đề nhóm đầu → vào nhóm đầu
+    const byId=Object.fromEntries(DB.products.map(p=>[p.id,p])), p=byId[d.tr.dataset.id], doiNhom=p.nhom!==newG;
+    const set=new Set(ids),slots=[]; DB.products.forEach((x,i)=>{ if(set.has(x.id)) slots.push(i); });
+    if(!doiNhom&&slots.map(i=>DB.products[i].id).join()===ids.join()) return;
+    p.nhom=newG; slots.forEach((i,k)=>DB.products[i]=byId[ids[k]]);
+    // giữ hàng cùng nhóm nằm liền nhau (thứ tự nhóm như cũ)
+    const go=[...new Set(DB.products.map(x=>x.nhom))]; DB.products=DB.products.map((x,i)=>({x,i})).sort((a,b)=>go.indexOf(a.x.nhom)-go.indexOf(b.x.nhom)||a.i-b.i).map(o=>o.x);
+    numberProds(); save(); fillProdList(); renderGia(); toast(doiNhom?`Đã chuyển ${p.ten} sang nhóm ${newG}`:'Đã đổi thứ tự hàng');
+  }});
+// Lưu đồ: kéo dòng hàng để đổi thứ tự trong cùng ngày (cùng toa)
+dragInit($('#lgBody'),{sel:'tr[data-it]',
+  rows:tr=>{ const iid=tr.dataset.it.split('|')[0]; return [...tr.parentNode.querySelectorAll('tr[data-it]')].filter(r=>r.dataset.it.split('|')[0]===iid); },
+  end(d){
+    const iid=d.tr.dataset.it.split('|')[0], inv=DB.invoices.find(i=>i.id===iid); if(!inv) return;
+    const ks=[...$('#lgBody').querySelectorAll('tr[data-it]')].map(r=>r.dataset.it.split('|')).filter(a=>a[0]===iid).map(a=>+a[1]);
+    if(ks.every((k,i)=>k===i)) return;
+    lgEditEnd(1); inv.items=ks.map(k=>inv.items[k]); inv.updated=Date.now(); save(); renderKD(true); toast('Đã đổi thứ tự hàng trong ngày '+dvn(inv.ngay).slice(0,5));
+  }});
 // ghi số thứ tự vào từng hàng để máy khác (đồng bộ) xếp giống máy này
 function numberProds(){ DB.products.forEach((p,i)=>{ if(p.tt!==i) p.tt=i; }); }
 function sortProds(){ if(DB.products.some(p=>p.tt!=null)) DB.products=DB.products.map((p,i)=>({p,k:p.tt??1e6+i})).sort((a,b)=>a.k-b.k).map(x=>x.p); }
