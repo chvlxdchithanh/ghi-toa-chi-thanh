@@ -560,7 +560,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.7.3</p>
+        <p class="note" id="verInfo">Phiên bản 1.7.4</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -600,10 +600,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.7.3';
+const APP_VERSION='1.7.4';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.7.4","d":"2026-12-09","items":["In toa / toa tổng hợp: tiền cọc hiện thành dòng riêng \"Trừ tiền cọc\" thay vì \"Công nợ toa trước\" số âm"]},
   {"v":"1.7.3","d":"2026-12-08","items":["Có lại bản cài macOS (kèm mục Hạn mức API của bản 1.7.2)"]},
   {"v":"1.7.2","d":"2026-12-08","items":["Cài đặt → Trợ lý AI có mục \"Hạn mức API\": xem số lượt hỏi đã dùng hôm nay, số lượt / token còn lại (Groq, OpenAI) và báo rõ khi hết hạn mức — hết loại nào, bao lâu nữa dùng lại được"]},
   {"v":"1.7.0","d":"2026-12-08","items":["Bản cài Windows và macOS tự cập nhật: có bản mới thì app tự tải ngầm, xong bấm \"Khởi động lại để cập nhật\" là xong (cần cài tay bản 1.7.0 một lần)"]},
@@ -1217,17 +1218,20 @@ function custInfo(ten,sdt,dc){
 function printToa(inv){
   if(inv.id&&inv.khachId){ const n=noTruocNow(inv); if(n!==(+inv.noTruoc||0)){ const s=DB.invoices.find(x=>x.id===inv.id); if(s){ s.noTruoc=n; save(); } inv={...inv,noTruoc:n}; } }
   const th=invTotal(inv),tong=th+(+inv.noTruoc||0),conNo=tong-(+inv.daTra||0),ps=payState(th,inv.noTruoc,inv.daTra);
+  const sc=splitCoc(inv.khachId,+inv.noTruoc||0,inv.ngay), tong2=th+sc.open, conLai=sc.coc||+inv.daTra;
   doPrint(()=>printHead('HÓA ĐƠN BÁN HÀNG',mau()==='khung'?`Số ${soToa(inv.so)} · ${modeName(inv.mode).toUpperCase()} · Ngày ${dvn(inv.ngay)}`:`<div>Số: ${soToa(inv.so)} · ${modeName(inv.mode).toUpperCase()}</div><div>Ngày ${dvn(inv.ngay)}</div>`,{ten:inv.ten,sdt:inv.sdt,dc:inv.diachi})
   +`
   <table class="p-tbl"><thead><tr><th style="width:7%">STT</th><th>Hàng hóa / Chi tiết</th><th style="width:10%">SL</th><th style="width:9%">ĐVT</th><th style="width:15%">Đơn giá</th><th style="width:18%">Thành tiền</th></tr></thead><tbody>
     ${inv.items.map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.ten)}</td><td class="num">${fmtQ(it.sl)}</td><td style="text-align:center">${esc(it.dvt)}</td><td class="num">${fmt(it.gia)}</td><td class="num">${fmt(it.sl*it.gia)}</td></tr>`).join('')}
     ${emptyRows(inv.items.length,6)}
     <tr class="tot"><td colspan="5" style="text-align:right">Cộng tiền hàng</td><td class="num">${fmt(th)}</td></tr>
-    <tr><td colspan="5" style="text-align:right">Công nợ toa trước</td><td class="num">${fmt(inv.noTruoc)}</td></tr>
-    <tr class="tot"><td colspan="5" style="text-align:right">TỔNG CỘNG</td><td class="num">${fmt(tong)}</td></tr>
-    ${inv.daTra?`<tr><td colspan="5" style="text-align:right">Khách trả</td><td class="num">${fmt(inv.daTra)}</td></tr><tr class="tot"><td colspan="5" style="text-align:right">Còn nợ</td><td class="num">${fmt(conNo)}</td></tr>`:''}
+    <tr><td colspan="5" style="text-align:right">Công nợ toa trước</td><td class="num">${fmt(sc.open)}</td></tr>
+    <tr class="tot"><td colspan="5" style="text-align:right">TỔNG CỘNG</td><td class="num">${fmt(tong2)}</td></tr>
+    ${sc.coc?`<tr><td colspan="5" style="text-align:right">Trừ tiền cọc${sc.ngay?' ('+dvn(sc.ngay).slice(0,5)+')':''}</td><td class="num">${fmt(sc.coc)}</td></tr>`:''}
+    ${+inv.daTra?`<tr><td colspan="5" style="text-align:right">Khách trả</td><td class="num">${fmt(inv.daTra)}</td></tr>`:''}
+    ${conLai?`<tr class="tot"><td colspan="5" style="text-align:right">Còn nợ</td><td class="num">${fmt(conNo)}</td></tr>`:''}
   </tbody></table>
-  <div class="p-words">Bằng chữ: ${docSo(inv.daTra?conNo:tong)}${inv.daTra?' (còn nợ)':''}</div>
+  <div class="p-words">Bằng chữ: ${docSo(conLai?conNo:tong2)}${+inv.daTra?' (còn nợ)':''}</div>
   ${+inv.daTra?`<div class="p-pay">Thanh toán: ${ps.t.toUpperCase()}</div>`:''}
   ${inv.ghiChu?`<div>Ghi chú: ${esc(inv.ghiChu)}</div>`:''}`, inv.id?[inv.id]:[]);
 }
@@ -1242,6 +1246,13 @@ function noTruocNow(inv){
   DB.payments.forEach(p=>{ if(p.khachId!==c.id) return; if(p.ngay<inv.ngay) b-=+p.soTien||0; else later+=+p.soTien||0; });
   return b>0&&later>0?b-Math.min(b,later):b;
 }
+/* Tiền cọc in thành dòng riêng "Trừ tiền cọc" thay vì làm "Công nợ toa trước" âm:
+   phần cọc (đóng trước ngày `truoc`) chưa bị trừ hết vào các toa trước = phần âm của công nợ trước, tối đa bằng tổng cọc */
+function splitCoc(cid,open,truoc){
+  const cp=cid?cocPays(cid).filter(p=>p.ngay<truoc):[], coc=cp.reduce((s,p)=>s+(+p.soTien||0),0);
+  if(!(open<0&&coc>0)) return {open,coc:0};
+  const left=Math.min(coc,-open); return {open:open+left,coc:left,ngay:cp.length===1?cp[0].ngay:''};
+}
 /* toa tổng hợp theo khách (giống sheet "Toa 1" trong Excel) */
 function printStatement(cid,from,to){
   const c=custById(cid); const invs=DB.invoices.filter(i=>i.khachId===cid&&i.ngay>=from&&i.ngay<=to).sort((a,b)=>a.ngay.localeCompare(b.ngay)||a.so-b.so);
@@ -1249,17 +1260,20 @@ function printStatement(cid,from,to){
   invs.forEach(i=>i.items.forEach(it=>{ th+=Math.round(it.sl*it.gia); stt++;
     rows+=`<tr><td style="text-align:center">${i.ngay!==lastD?dvn(i.ngay).slice(0,5):''}</td><td style="text-align:center">${stt}</td><td>${esc(it.ten)}</td><td class="num">${fmtQ(it.sl)}</td><td style="text-align:center">${esc(it.dvt)}</td><td class="num">${fmt(it.gia)}</td><td class="num">${fmt(it.sl*it.gia)}</td></tr>`; lastD=i.ngay; }));
   const paid=invs.reduce((a,i)=>a+(+i.daTra||0),0)+DB.payments.filter(p=>p.khachId===cid&&p.ngay>=from&&p.ngay<=to).reduce((a,p)=>a+(+p.soTien||0),0);
-  const tong=open+th,conNo=tong-paid;
+  const sc=splitCoc(cid,open,from), cocIn=cocPays(cid).filter(p=>p.ngay>=from&&p.ngay<=to).reduce((a,p)=>a+(+p.soTien||0),0);
+  const cocTot=sc.coc+cocIn, paidX=paid-cocIn, tong=sc.open+th, conNo=open+th-paid, coTru=cocTot||paidX;
   doPrint(()=>printHead('HÓA ĐƠN BÁN HÀNG',mau()==='khung'?`${modeName(c.hinhThuc).toUpperCase()} · ${rangeVN(from,to)}`:`<div>${rangeVN(from,to)}</div><div>${modeName(c.hinhThuc).toUpperCase()}</div>`,{ten:c.ten,sdt:c.sdt,dc:c.diachi})
   +`
   <table class="p-tbl"><thead><tr><th style="width:9%">Ngày</th><th style="width:6%">STT</th><th>Hàng hóa / Chi tiết</th><th style="width:9%">SL</th><th style="width:8%">ĐVT</th><th style="width:14%">Đơn giá</th><th style="width:17%">Thành tiền</th></tr></thead><tbody>
     ${rows}${emptyRows(stt,7)}
     <tr class="tot"><td colspan="6" style="text-align:right">Cộng tiền hàng</td><td class="num">${fmt(th)}</td></tr>
-    <tr><td colspan="6" style="text-align:right">Công nợ toa trước</td><td class="num">${fmt(open)}</td></tr>
+    <tr><td colspan="6" style="text-align:right">Công nợ toa trước</td><td class="num">${fmt(sc.open)}</td></tr>
     <tr class="tot"><td colspan="6" style="text-align:right">TỔNG</td><td class="num">${fmt(tong)}</td></tr>
-    ${paid?`<tr><td colspan="6" style="text-align:right">Đã trả trong kỳ</td><td class="num">${fmt(paid)}</td></tr><tr class="tot"><td colspan="6" style="text-align:right">Còn nợ</td><td class="num">${fmt(conNo)}</td></tr>`:''}
+    ${cocTot?`<tr><td colspan="6" style="text-align:right">Trừ tiền cọc</td><td class="num">${fmt(cocTot)}</td></tr>`:''}
+    ${paidX?`<tr><td colspan="6" style="text-align:right">Đã trả trong kỳ</td><td class="num">${fmt(paidX)}</td></tr>`:''}
+    ${coTru?`<tr class="tot"><td colspan="6" style="text-align:right">Còn nợ</td><td class="num">${fmt(conNo)}</td></tr>`:''}
   </tbody></table>
-  <div class="p-words">Bằng chữ: ${docSo(paid?conNo:tong)}</div>`, invs.map(i=>i.id));
+  <div class="p-words">Bằng chữ: ${docSo(coTru?conNo:tong)}</div>`, invs.map(i=>i.id));
 }
 function printBaoGia(mode,cid){
   const c=cid&&custById(cid); let rows='',g=null;
