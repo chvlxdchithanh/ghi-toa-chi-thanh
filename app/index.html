@@ -296,6 +296,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       <div><label>Xem</label><select id="hmF">
         <option value="">Tất cả khách</option><option value="giao">🚚 Có đồ đã kêu chưa giao</option>
         <option value="in">🖨️ Có toa chưa in</option><option value="no">💰 Chưa trả tiền (còn nợ)</option></select></div>
+      <div><label>Giao</label><select id="hmM"><option value="">Xe & ghe</option><option value="xe">🚚 Giao xe</option><option value="ghe">⛵ Giao ghe</option></select></div>
       <div class="btns"><button class="btn pri" id="hmToa">📝 Ghi toa mới</button><button class="btn" id="hmAdd">+ Khách mới</button></div>
     </div>
     <div class="cgrid" id="hmGrid"></div>
@@ -563,7 +564,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.7.5</p>
+        <p class="note" id="verInfo">Phiên bản 1.7.6</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -603,10 +604,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.7.5';
+const APP_VERSION='1.7.6';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.7.6","d":"2026-12-09","items":["Trang chính: thêm ô lọc Giao xe / Giao ghe (dùng chung với ô Xem, app nhớ lựa chọn)"]},
   {"v":"1.7.5","d":"2026-12-09","items":["Lưu đồ: nhấp đúp vào dòng hàng để sửa (đưa lên ô nhập phía trên, bấm Lưu sửa); giữ chuột vào tên hàng rồi kéo để đổi thứ tự trong ngày","Bảng giá: kéo hàng sang nhóm khác để chuyển nhóm; hàng mới tự vào nhóm phù hợp (VD: Sơn kiềm → nhóm Sơn) thay vì luôn vào nhóm Khác"]},
   {"v":"1.7.4","d":"2026-12-09","items":["In toa / toa tổng hợp: tiền cọc hiện thành dòng riêng \"Trừ tiền cọc\" thay vì \"Công nợ toa trước\" số âm"]},
   {"v":"1.7.3","d":"2026-12-08","items":["Có lại bản cài macOS (kèm mục Hạn mức API của bản 1.7.2)"]},
@@ -1350,9 +1352,10 @@ function custSummary(c){
     toaNo:invs.filter(i=>un.m[i.id]>0).length, bal:custBalance(c.id), last:invs.reduce((a,i)=>i.ngay>a?i.ngay:a,'')};
 }
 let kdFrom=null; // mở hồ sơ khách từ trang chính thì nút quay lại về trang chính
-['#hmQ','#hmF'].forEach(s=>$(s).addEventListener('input',renderHome));
+['#hmQ','#hmF','#hmM'].forEach(s=>$(s).addEventListener('input',renderHome));
+$('#hmM').value=localStorage.getItem('chithanh_hmM')||''; $('#hmM').addEventListener('change',e=>localStorage.setItem('chithanh_hmM',e.target.value));
 function renderHome(){
-  const q=norm($('#hmQ').value), f=$('#hmF').value;
+  const q=norm($('#hmQ').value), f=$('#hmF').value, m=$('#hmM').value;
   const all=DB.customers.map(c=>({c,s:custSummary(c)}));
   const sum=k=>all.filter(x=>x.s[k]>0).length;
   $('#hmStats').innerHTML=`<div class="stat"><div>Khách hàng</div><b>${all.length}</b></div>
@@ -1360,12 +1363,12 @@ function renderHome(){
     <div class="stat"><div>🖨️ Khách có toa chưa in</div><b style="color:var(--warn)">${sum('chuaIn')}</b></div>
     <div class="stat"><div>💰 Khách chưa trả tiền</div><b style="color:var(--warn)">${sum('bal')}</b></div>`;
   const list=all.filter(({c,s})=>(!q||norm([c.ten,c.sdt,c.diachi].join(' ')).includes(q))
-      &&(!f||(f==='giao'&&s.chuaGiao)||(f==='in'&&s.chuaIn)||(f==='no'&&s.bal>0)))
+      &&(!f||(f==='giao'&&s.chuaGiao)||(f==='in'&&s.chuaIn)||(f==='no'&&s.bal>0))&&(!m||(c.hinhThuc||'xe')===m))
     .sort((a,b)=>(b.s.last||'').localeCompare(a.s.last||'')||a.c.ten.localeCompare(b.c.ten,'vi'));
   $('#hmGrid').innerHTML=list.map(({c,s})=>`<button class="ccard" data-open="${c.id}">
       <div class="nm">${esc(c.ten)}</div><div class="sub">${esc([c.sdt,c.diachi].filter(Boolean).join(' · '))||'&nbsp;'}</div>
       <div class="tags">${modeBadge(c.hinhThuc)}${s.chuaGiao?`<span class="badge b-no">🚚 ${s.chuaGiao} toa chưa giao</span>`:''}${s.chuaIn?`<span class="badge b-pthieu">🖨️ ${s.chuaIn} chưa in</span>`:''}${s.bal>0?`<span class="badge b-pthieu">💰 Nợ ${fmt(s.bal)}</span>`:s.n?`<span class="badge b-pok">✔ Đã trả đủ</span>`:''}</div></button>`).join('')
-    +(!q&&!f?`<button class="ccard add">+ Thêm khách mới</button>`:'')
+    +(!q&&!f&&!m?`<button class="ccard add">+ Thêm khách mới</button>`:'')
     ||`<div class="muted" style="padding:20px">Không có khách phù hợp</div>`;
 }
 $('#hmGrid').addEventListener('click',e=>{ const b=e.target.closest('.ccard'); if(!b) return; kdFrom='home'; showTab('kh'); openCust(b.dataset.open||null); });
