@@ -372,6 +372,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       <div><label>Đến ngày</label><input type="date" id="dsTo"></div>
       <div><label>Hình thức</label><select id="dsMode"><option value="">Tất cả</option><option value="xe">Giao xe</option><option value="ghe">Giao ghe</option></select></div>
       <div><label>Trạng thái</label><select id="dsTT"><option value="">Tất cả</option><option>Chưa giao</option><option>Đã giao</option></select></div>
+      <div><label>In toa</label><select id="dsIn"><option value="">Tất cả</option><option value="0">🖨️ Chưa in</option><option value="1">Đã in</option></select></div>
       <div><label>Thanh toán</label><select id="dsPay"><option value="">Tất cả</option><option value="ok">Đã nhận đủ tiền</option><option value="thieu">Trả thiếu</option><option value="no">Chưa trả</option></select></div>
     </div>
     <div class="tablewrap"><table>
@@ -566,7 +567,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.7.8</p>
+        <p class="note" id="verInfo">Phiên bản 1.7.9</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -606,10 +607,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.7.8';
+const APP_VERSION='1.7.9';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.7.9","d":"2026-12-09","items":["Danh sách toa: thêm ô lọc In toa (Chưa in / Đã in)"]},
   {"v":"1.7.8","d":"2026-12-09","items":["Ghi toa: chọn Chưa giao thì có thêm ô Ngày cần giao (Đã giao thì ẩn); ngày cần giao hiện ở mục Đồ đã kêu — chưa giao (đỏ khi trễ), Danh sách toa và trên toa in"]},
   {"v":"1.7.7","d":"2026-12-09","items":["Toa tổng hợp: thay dòng \"Đã trả trong kỳ\" bằng từng lần thanh toán kèm ngày (VD: Thanh toán ngày 05/12 (chuyển khoản)); dòng tiền cọc ghi kèm ngày cọc"]},
   {"v":"1.7.6","d":"2026-12-09","items":["Trang chính: thêm ô lọc Giao xe / Giao ghe (dùng chung với ô Xem, app nhớ lựa chọn)"]},
@@ -1308,13 +1310,13 @@ function printBaoGia(mode,cid){
 }
 
 /* ================= DANH SÁCH TOA ================= */
-['#dsQ','#dsFrom','#dsTo','#dsMode','#dsTT','#dsPay'].forEach(s=>$(s).addEventListener('input',renderDS));
+['#dsQ','#dsFrom','#dsTo','#dsMode','#dsTT','#dsPay','#dsIn'].forEach(s=>$(s).addEventListener('input',renderDS));
 const invPay=i=>payState(invTotal(i),i.noTruoc,i.daTra);
 function renderDS(){
   const q=norm($('#dsQ').value),f=$('#dsFrom').value,t=$('#dsTo').value,m=$('#dsMode').value,tt=$('#dsTT').value,pf=$('#dsPay').value;
   const list=DB.invoices.filter(i=>{
     if(f&&i.ngay<f) return false; if(t&&i.ngay>t) return false; if(m&&i.mode!==m) return false; if(tt&&i.trangThai!==tt) return false;
-    if(pf&&invPay(i).k!==pf) return false;
+    if(pf&&invPay(i).k!==pf) return false; const fi=$('#dsIn').value; if(fi&&+isPrinted(i)!==+fi) return false;
     if(q&&!norm([soToa(i.so),i.ten,i.sdt,i.diachi,i.items.map(x=>x.ten).join(' ')].join(' ')).includes(q)) return false;
     return true;
   }).sort((a,b)=>b.ngay.localeCompare(a.ngay)||b.so-a.so);
