@@ -429,6 +429,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
             <div><label>Tiền cọc</label><input id="kCoc" class="num" value="0" inputmode="numeric"></div>
             <div><label>Ngày cọc</label><input type="date" id="kCocNgay"></div>
           </div>
+          <label style="display:flex;gap:6px;align-items:center;margin:-4px 0 0;font-weight:400"><input type="checkbox" id="kCocTru" style="width:auto" checked> <b>Trừ vào toa</b>&nbsp;<span class="note" id="kCocNote">— tiền cọc được trừ vào công nợ của khách</span></label>
           <div><label>Ghi chú</label><input id="kNote" placeholder="VD: công trình nhà ông Tư, giao buổi sáng…"></div>
           <div class="btns"><button class="btn pri" id="kSave">💾 Lưu thông tin</button><button class="btn danger hide" id="kDel" style="margin-left:auto">Xóa khách</button></div>
         </div>
@@ -567,7 +568,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.8.1</p>
+        <p class="note" id="verInfo">Phiên bản 1.8.2</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -607,10 +608,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.8.1';
+const APP_VERSION='1.8.2';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.8.2","d":"2026-12-10","items":["Tiền cọc của khách có ô tích Trừ vào toa: bỏ tích thì tiền cọc chỉ ghi nhận, giữ riêng, không trừ vào công nợ / toa"]},
   {"v":"1.8.1","d":"2026-12-10","items":["In toa / toa tổng hợp: khách trả dư thì in \"Trừ tiền dư toa trước\" (số dương) thay cho Công nợ toa trước số âm"]},
   {"v":"1.8.0","d":"2026-12-09","items":["Toa tổng hợp in ra không còn ghi \"(Thu tiền (nhập từ Excel))\" sau dòng thanh toán — Lưu đồ vẫn hiện như cũ"]},
   {"v":"1.7.9","d":"2026-12-09","items":["Danh sách toa: thêm ô lọc In toa (Chưa in / Đã in)"]},
@@ -1471,7 +1473,7 @@ function openCust(id){
   const c=id?custById(id):{ten:'',sdt:'',diachi:'',hinhThuc:'xe',noDau:0,ghiChu:''};
   $('#kTen').value=c.ten; $('#kSdt').value=c.sdt||''; $('#kDc').value=c.diachi||''; $('#kMode').value=c.hinhThuc||'xe';
   $('#kNo').value=fmt(c.noDau); $('#kNote').value=c.ghiChu||'';
-  if(!id){ $('#kCoc').value='0'; $('#kCocNgay').value=today(); }
+  if(!id){ $('#kCoc').value='0'; $('#kCocNgay').value=today(); $('#kCocTru').checked=true; cocNoteUpd(); }
   $('#lgNgay').value=$('#tcNgay').value=today();
   ['#kdActions','#kdPriceCard','#kdLedgerCard','#kdStats','#kDel','#kdTrack'].forEach(s=>$(s).classList.toggle('hide',!id));
   $('#kdTitle').textContent=id?c.ten:'Nhập khách hàng mới';
@@ -1488,17 +1490,26 @@ $('#kSave').onclick=async()=>{
   Object.assign(c,{ten,sdt:$('#kSdt').value.trim(),diachi:$('#kDc').value.trim(),hinhThuc:$('#kMode').value,noDau:parseNum($('#kNo').value),ghiChu:$('#kNote').value.trim()});
   DB.invoices.forEach(i=>{ if(i.khachId===c.id){ i.ten=c.ten; } });
   // tiền cọc = 1 phiếu thu đánh dấu cọc (trừ vào công nợ, hiện trong lưu đồ đúng ngày cọc)
-  const cp=cocPays(c.id),coc=parseNum($('#kCoc').value),ngc=$('#kCocNgay').value||today();
-  const old=cp.reduce((s,p)=>s+(+p.soTien||0),0);
-  if(coc!==old||(cp.length===1&&cp[0].ngay!==ngc)||(coc&&cp.length>1)){
-    DB.payments=DB.payments.filter(p=>!cp.includes(p));
-    if(coc) DB.payments.push({id:uid('pm'),khachId:c.id,ngay:ngc,soTien:coc,ghiChu:'Tiền cọc',coc:1});
+  const cp=cocPays(c.id),coc=parseNum($('#kCoc').value),ngc=$('#kCocNgay').value||today(),tru=$('#kCocTru').checked,o=cocInfo(c);
+  if(coc!==o.v||(coc&&ngc!==o.ngay)||(coc&&tru!==o.tru)||(coc&&cp.length>1)){
+    DB.payments=DB.payments.filter(p=>!cp.includes(p)); delete c.cocGiu;
+    if(coc&&tru) DB.payments.push({id:uid('pm'),khachId:c.id,ngay:ngc,soTien:coc,ghiChu:'Tiền cọc',coc:1});
+    else if(coc) c.cocGiu={soTien:coc,ngay:ngc};   // giữ riêng: không phải phiếu thu, không trừ vào công nợ
   }
   save(); toast('Đã lưu thông tin khách'); openCust(c.id);
 };
 // phiếu thu là tiền cọc: đánh dấu coc, hoặc ghi chú đúng "Tiền cọc" (ghi tay trước khi có ô này)
 function cocPays(cid){ return DB.payments.filter(p=>p.khachId===cid&&(p.coc||norm(p.ghiChu||'')==='tien coc')); }
 $('#kCoc').addEventListener('change',e=>e.target.value=fmt(parseNum(e.target.value)));
+/* tiền cọc: tích "Trừ vào toa" = phiếu thu (coc:1) trừ vào công nợ; bỏ tích = giữ riêng ở c.cocGiu, không trừ */
+function cocInfo(c){
+  const cp=cocPays(c.id), v=cp.reduce((s,p)=>s+(+p.soTien||0),0);
+  if(cp.length) return {v,ngay:cp[0].ngay,tru:true};
+  if(c.cocGiu&&+c.cocGiu.soTien) return {v:+c.cocGiu.soTien,ngay:c.cocGiu.ngay||today(),tru:false};
+  return {v:0,ngay:today(),tru:true};
+}
+function cocNoteUpd(){ $('#kCocNote').textContent=$('#kCocTru').checked?'— tiền cọc được trừ vào công nợ của khách':'— đang giữ riêng, KHÔNG trừ vào công nợ / toa'; }
+$('#kCocTru').addEventListener('change',cocNoteUpd);
 $('#kDel').onclick=async()=>{
   const c=custById(kd),n=DB.invoices.filter(i=>i.khachId===kd).length;
   if(!await hoi(`Xóa khách "${c.ten}"${n?` cùng ${n} toa và các phiếu thu`:''}? Không thể hoàn tác.`,'Xóa',1)) return;
@@ -1521,7 +1532,7 @@ function ledgerRows(cid){
 function renderKD(keep){
   const c=custById(kd); if(!c) return;
   $('#kdTitle').textContent=c.ten;
-  if(!['kCoc','kCocNgay'].includes(document.activeElement.id)){ const cp=cocPays(kd); $('#kCoc').value=fmt(cp.reduce((s,p)=>s+(+p.soTien||0),0)); $('#kCocNgay').value=cp.length?cp[0].ngay:today(); }
+  if(!['kCoc','kCocNgay','kCocTru'].includes(document.activeElement.id)){ const o=cocInfo(c); $('#kCoc').value=fmt(o.v); $('#kCocNgay').value=o.ngay; $('#kCocTru').checked=o.tru; cocNoteUpd(); }
   const rows=ledgerRows(kd); let bal=+c.noDau||0,mua=0,tra=0,lastD='',body='';
   const w0=$('#lgBody').closest('.tablewrap'), keepTop=keep?w0.scrollTop:null;
   body+=`<tr class="open"><td></td><td>TOA TRƯỚC (nợ cũ)</td><td></td><td></td><td></td><td class="num">${fmt(c.noDau)}</td><td></td><td class="num">${fmt(bal)}</td><td></td></tr>`;
