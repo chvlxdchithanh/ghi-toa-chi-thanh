@@ -77,6 +77,7 @@ input[type=checkbox]{width:auto}
 .btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
 .btn.pri:hover{filter:brightness(1.08)}
 .btn.ok{background:var(--ghe);border-color:var(--ghe);color:#fff}
+.btn.warn{background:var(--warn);border-color:var(--warn);color:#fff}
 [data-theme=dark] .btn.ok{color:#06251c}
 .btn.danger{color:var(--danger)}
 .btn.sm{padding:5px 9px;font-size:13px}
@@ -192,7 +193,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 .ledger tr.open td{font-weight:700;background:var(--warn-soft)}
 .ledger tr.chot td{background:var(--grp);color:var(--muted);font-size:12px;text-align:center;font-style:italic}
 .quick{display:grid;grid-template-columns:140px 1fr 90px 80px 120px auto;gap:8px;align-items:end}
-.quick2{display:grid;grid-template-columns:140px 160px 1fr auto;gap:8px;align-items:end}
+.quick2{display:grid;grid-template-columns:140px 170px 160px 1fr auto;gap:8px;align-items:end}
 @media(max-width:800px){.quick,.quick2{grid-template-columns:1fr 1fr}}
 .note{font-size:13px;color:var(--muted)}
 .limBox{margin-top:12px;border-top:1px solid var(--line2);padding-top:10px}
@@ -459,7 +460,8 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="quick2" style="margin-top:10px">
         <div><label>Ngày thu / chi</label><input type="date" id="tcNgay"></div>
-        <div><label>Số tiền khách trả</label><input id="tcTien" class="num" placeholder="0"></div>
+        <div><label>Thu hay chi</label><select id="tcLoai"><option value="thu">💵 Thu (khách trả)</option><option value="chi">↩ Chi lại cho khách</option></select></div>
+        <div><label id="tcLbl">Số tiền khách trả</label><input id="tcTien" class="num" placeholder="0"></div>
         <div><label>Ghi chú</label><input id="tcNote" placeholder="Tiền mặt / chuyển khoản / trả lại hàng…"></div>
         <button class="btn ok" id="tcAdd">+ Ghi thu</button>
       </div>
@@ -568,7 +570,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.8.2</p>
+        <p class="note" id="verInfo">Phiên bản 1.8.3</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -608,10 +610,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.8.2';
+const APP_VERSION='1.8.3';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.8.3","d":"2026-12-14","items":["Lưu đồ: thêm ô chọn Thu (khách trả) / Chi lại cho khách — không cần gõ dấu trừ; gõ số âm (mọi kiểu dấu trừ trên điện thoại) cũng tự chuyển sang Chi"]},
   {"v":"1.8.2","d":"2026-12-10","items":["Tiền cọc của khách có ô tích Trừ vào toa: bỏ tích thì tiền cọc chỉ ghi nhận, giữ riêng, không trừ vào công nợ / toa"]},
   {"v":"1.8.1","d":"2026-12-10","items":["In toa / toa tổng hợp: khách trả dư thì in \"Trừ tiền dư toa trước\" (số dương) thay cho Công nợ toa trước số âm"]},
   {"v":"1.8.0","d":"2026-12-09","items":["Toa tổng hợp in ra không còn ghi \"(Thu tiền (nhập từ Excel))\" sau dòng thanh toán — Lưu đồ vẫn hiện như cũ"]},
@@ -702,7 +705,7 @@ const fmt=n=>(Math.round(+n||0)).toLocaleString('vi-VN');
 const fmtQ=n=>(+n||0).toLocaleString('vi-VN',{maximumFractionDigits:3});
 function parseNum(s){
   if(typeof s==='number') return s;
-  s=String(s||'').trim().replace(/\s|đ/g,''); if(!s) return 0;
+  s=String(s||'').trim().replace(/\s|đ/g,'').replace(/^[−–—]/,'-'); if(!s) return 0;   // dấu trừ kiểu khác (bàn phím điện thoại) → "-"
   if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s=s.replace(/\./g,'');
   s=s.replace(',','.'); const v=parseFloat(s); return isNaN(v)?0:v;
 }
@@ -1615,10 +1618,15 @@ $('#lgAdd').onclick=()=>{
   lgInv(c,ngay).items.push(nit);
   save(); ['#lgTen','#lgSl','#lgDvt','#lgGia'].forEach(s=>$(s).value=''); renderKD(); $('#lgTen').focus(); toast('Đã ghi '+nit.ten+moiTxt,moi?4500:undefined);
 };
+// Thu / Chi: chọn "Chi lại cho khách" hoặc gõ số âm đều được ghi là chi (số âm)
+function tcLoaiUpd(){ const chi=$('#tcLoai').value==='chi'; $('#tcLbl').textContent=chi?'Số tiền chi lại':'Số tiền khách trả'; $('#tcAdd').textContent=chi?'+ Ghi chi':'+ Ghi thu'; $('#tcAdd').className='btn '+(chi?'warn':'ok'); }
+$('#tcLoai').addEventListener('change',tcLoaiUpd);
+$('#tcTien').addEventListener('input',e=>{ if(/^\s*[-−–—]/.test(e.target.value)&&$('#tcLoai').value!=='chi'){ $('#tcLoai').value='chi'; tcLoaiUpd(); } });
 $('#tcAdd').onclick=()=>{
-  const v=parseNum($('#tcTien').value); if(!v){ toast('Nhập số tiền'); $('#tcTien').focus(); return; }
+  let v=parseNum($('#tcTien').value); if(!v){ toast('Nhập số tiền'); $('#tcTien').focus(); return; }
+  if($('#tcLoai').value==='chi') v=-Math.abs(v);
   DB.payments.push({id:uid('pm'),khachId:kd,ngay:$('#tcNgay').value||today(),soTien:v,ghiChu:$('#tcNote').value.trim()});
-  save(); $('#tcTien').value=$('#tcNote').value=''; renderKD(); toast('Đã ghi nhận '+fmt(v)+' đ');
+  save(); $('#tcTien').value=$('#tcNote').value=''; $('#tcLoai').value='thu'; tcLoaiUpd(); renderKD(); toast(v<0?'Đã ghi chi lại cho khách '+fmt(-v)+' đ':'Đã ghi nhận '+fmt(v)+' đ');
 };
 // giá riêng
 $('#grOpen').onclick=()=>openCustPrices(kd);
