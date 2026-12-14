@@ -15,7 +15,7 @@ on:
 
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: macos-15-intel   # máy Mac chip Apple của GitHub hay quá tải
     env:
       HAS_KEY: ${{ secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' }}
     steps:
