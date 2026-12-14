@@ -16,6 +16,9 @@ on:
 jobs:
   ios:
     runs-on: macos-15-intel   # máy Mac chip Apple của GitHub hay quá tải
+    defaults:
+      run:
+        shell: bash   # có pipefail: xcodebuild lỗi thì bước báo lỗi
     env:
       HAS_KEY: ${{ secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' }}
     steps:
