@@ -1,0 +1,95 @@
+name: Bản iPhone (TestFlight)
+
+# Chạy khi đẩy tag v1.2.3 (cùng lúc với bản Windows / macOS) hoặc chạy tay.
+# - Chưa có tài khoản Apple (chưa cài 4 secret bên dưới): chỉ build thử cho máy ảo iPhone để chắc chắn app đóng gói được.
+# - Đã có: ký app bằng khóa API của App Store Connect rồi đẩy thẳng lên TestFlight.
+# Secret cần có (Settings → Secrets and variables → Actions):
+#   APPLE_TEAM_ID   mã Team (10 ký tự) — developer.apple.com → Membership
+#   ASC_KEY_ID      Key ID của khóa API — App Store Connect → Users and Access → Integrations
+#   ASC_ISSUER_ID   Issuer ID (cùng trang)
+#   ASC_KEY_P8      nội dung file AuthKey_XXXX.p8 (mở bằng Notepad, dán cả file)
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-15
+    env:
+      HAS_KEY: ${{ secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Tạo dự án iOS
+        working-directory: mobile
+        run: |
+          npm install --no-audit --no-fund
+          rm -rf www && cp -R ../app www && rm -f www/sw.js
+          npx cap add ios --packagemanager SPM
+          npx cap sync ios
+
+      - name: Tên app, quyền micro, biểu tượng
+        working-directory: mobile/ios/App
+        run: |
+          P=App/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Ghi Toa" $P
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string Dùng micro để ghi âm đơn hàng khi bạn bấm nút Nói để ghi toa." $P
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" $P
+          # biểu tượng: cắt bỏ góc bo trong suốt (iPhone tự bo góc), bỏ kênh trong suốt (Apple bắt buộc)
+          ICON=App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+          sips -c 824 824 --cropOffset 100 100 ../../../build/icon.png --out /tmp/c.png
+          sips -z 1024 1024 /tmp/c.png --out /tmp/c.png
+          sips -s format jpeg -s formatOptions 100 /tmp/c.png --out /tmp/c.jpg
+          sips -s format png /tmp/c.jpg --out "$ICON"
+          sips -g hasAlpha -g pixelWidth "$ICON"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-icon
+          path: mobile/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+
+      - name: Build thử (máy ảo, không ký)
+        if: env.HAS_KEY != 'true'
+        working-directory: mobile/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -20
+          echo "::notice::Chưa có tài khoản Apple Developer (secret) — mới build thử, chưa đưa lên TestFlight."
+
+      - name: Ký app và đưa lên TestFlight
+        if: env.HAS_KEY == 'true'
+        working-directory: mobile/ios/App
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          V=$(node -p "require('../../../package.json').version")
+          B=$(( ${{ github.run_number }} + 100 ))
+          printf '%s' "$P8" > /tmp/key.p8
+          AUTH="-allowProvisioningUpdates -authenticationKeyPath /tmp/key.p8 -authenticationKeyID $KID -authenticationKeyIssuerID $ISS"
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath /tmp/App.xcarchive archive $AUTH \
+            DEVELOPMENT_TEAM=$TEAM CODE_SIGN_STYLE=Automatic PRODUCT_BUNDLE_IDENTIFIER=vn.chithanh.ghitoa \
+            MARKETING_VERSION=$V CURRENT_PROJECT_VERSION=$B | tail -20
+          cat > /tmp/export.plist <<PL
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>testFlightInternalTestingOnly</key><true/>
+          </dict></plist>
+          PL
+          xcodebuild -exportArchive -archivePath /tmp/App.xcarchive -exportOptionsPlist /tmp/export.plist \
+            -exportPath /tmp/out $AUTH
+          rm -f /tmp/key.p8
+          echo "::notice::Đã đưa bản $V ($B) lên TestFlight — Apple xử lý khoảng 5–15 phút rồi hiện trong app TestFlight."

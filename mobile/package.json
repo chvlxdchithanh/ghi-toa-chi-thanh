@@ -1,0 +1,12 @@
+{
+  "name": "ghi-toa-chi-thanh-ios",
+  "private": true,
+  "description": "Bản iPhone / iPad (TestFlight) — bọc thư mục app/ bằng Capacitor. Thư mục ios/ được tạo lại mỗi lần build trên GitHub.",
+  "dependencies": {
+    "@capacitor/cli": "^7.4.0",
+    "@capacitor/core": "^7.4.0",
+    "@capacitor/filesystem": "^7.1.0",
+    "@capacitor/ios": "^7.4.0",
+    "@capacitor/share": "^7.0.0"
+  }
+}

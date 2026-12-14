@@ -1,0 +1,10 @@
+{
+  "appId": "vn.chithanh.ghitoa",
+  "appName": "Ghi Toa",
+  "webDir": "www",
+  "backgroundColor": "#ffffff",
+  "ios": {
+    "contentInset": "never",
+    "scheme": "Ghi Toa"
+  }
+}

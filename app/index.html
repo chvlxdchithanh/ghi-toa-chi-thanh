@@ -1211,7 +1211,16 @@ function preparePDF(){   // tạo sẵn PDF ngay khi xem trước, để lúc b�
   pvPdf={job,p}; p.then(f=>{ if(pvPdf&&pvPdf.job===job){ pvPdf.file=f; const b=$('#pvPdf'); if(b){ b.disabled=false; b.textContent=pdfLabel(); } } })
    .catch(e=>{ if(pvPdf&&pvPdf.job===job){ pvPdf.err=e; const b=$('#pvPdf'); if(b){ b.disabled=false; b.textContent='📄 Thử tạo PDF lại'; } } });
 }
+/* Bản iPhone (TestFlight, Capacitor): không tải file kiểu trình duyệt được → ghi file tạm rồi mở bảng Chia sẻ (In, Lưu vào Tệp, Zalo…) */
+const IS_CAP=!!window.Capacitor?.isNativePlatform?.();
+const capCall=(p,m,o)=>window.Capacitor.Plugins?.[p]?.[m]?window.Capacitor.Plugins[p][m](o):window.Capacitor.nativePromise(p,m,o);
+async function capShare(blob,name){
+  const b64=await new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]); r.onerror=no; r.readAsDataURL(blob); });
+  const {uri}=await capCall('Filesystem','writeFile',{path:name,data:b64,directory:'CACHE'});
+  try{ await capCall('Share','share',{title:name,files:[uri]}); }catch(e){ if(!/cancel/i.test(e?.message||'')) throw e; }
+}
 function openPdfFile(f){   // không chia sẻ được: mở file PDF, trong đó có nút Chia sẻ → In
+  if(IS_CAP){ capShare(f,f.name).catch(e=>toast('❌ '+(e.message||e))); return; }
   const url=URL.createObjectURL(f),w=window.open(url,'_blank');
   if(!w){ const a=document.createElement('a'); a.href=url; a.download=f.name; a.click(); }
   setTimeout(()=>URL.revokeObjectURL(url),60000);
@@ -1223,6 +1232,7 @@ async function sharePDF(){
     if(b) b.textContent='📄 Bấm lần nữa để mở PDF'; return;
   }
   const f=pvPdf.file; markPrinted();
+  if(IS_CAP){ try{ await capShare(f,f.name); closeDlg(); refreshViews(); }catch(e){ toast('❌ '+(e.message||e)); } return; }
   try{
     if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:f.name}); closeDlg(); refreshViews(); return; }
   }catch(e){ if(e.name==='AbortError') return; if(e.name==='NotAllowedError'){ toast('Bấm nút PDF lần nữa để mở'); return; } }
@@ -2028,7 +2038,7 @@ $('#cPreview').onclick=()=>{
   printToa({so:DB.nextSo,ngay:today(),mode:'xe',ten:'Anh Ba',sdt:'0901 234 567',diachi:'Ấp 2 - Phong Thạnh Tây',noTruoc:1245000,daTra:0,ghiChu:'',
     items:DB.products.slice(0,4).map((p,i)=>({ten:p.ten,dvt:p.dvt,sl:[40,2.5,10,3.6][i],gia:priceOf(p,'xe')}))});
 };
-function download(name,content,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+function download(name,content,type){ if(IS_CAP){ capShare(new Blob([content],{type}),name).catch(e=>toast('❌ '+(e.message||e))); return; } const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
 $('#bkExport').onclick=()=>{ DB.lastBackup=Date.now(); save(); download(`saoluu-chithanh-${today()}.json`,JSON.stringify(DB,null,1),'application/json'); renderCD(); };
 $('#bkFolder').onclick=()=>window.native?.openBackupFolder();
 $('#bkImport').onclick=()=>$('#bkFile').click();
@@ -2768,6 +2778,7 @@ async function onNativeUpd(s){
 if(NATIVE_UPD) window.native.onUpd(s=>onNativeUpd(s));
 async function checkUpdate(manual){
   updLast=Date.now(); updManual=!!manual;
+  if(IS_CAP){ if(manual) $('#updMsg').textContent='Bản iPhone cập nhật qua app TestFlight — mở TestFlight, có bản mới thì bấm Cập nhật.'; return; }
   if(NATIVE_UPD){ const s=await window.native.updCheck(); if(!s||!s.dev){ if(s&&!['checking','error','manual'].includes(s.state)) onNativeUpd(s); return; } }
   return checkUpdateOld(manual);
 }
@@ -2823,6 +2834,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
     toast(`✅ Đã chuyển ${d.customers.length} khách, ${d.invoices.length} toa sang địa chỉ mới`,6000);
   }catch(e){ say('Không đọc được dữ liệu chuyển sang. Hãy vào địa chỉ cũ, tải file sao lưu rồi Khôi phục ở đây.'); }
 })();
+if(IS_CAP) $('#verInfo').textContent='Phiên bản '+APP_VERSION+' (bản iPhone)';
 if(window.native?.version) window.native.version().then(v=>$('#verInfo').textContent='Phiên bản '+v+' (bản cài đặt)');
 if(DB.invoices.length&&!window.native&&(!DB.lastBackup||Date.now()-DB.lastBackup>7*864e5)) setTimeout(()=>toast('Nhắc nhở: hãy vào Cài đặt → Tải file sao lưu',4000),1500);
 </script>
