@@ -306,7 +306,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 .pv-page.a5{width:148mm;min-height:210mm}
 @media print{
   html,body{background:#fff!important;color:#000!important;margin:0!important;padding:0!important}
-  header,main,.toast,dialog,#ai,.acbox{display:none!important}
+  header,main,.toast,dialog,#ai,.acbox,#updBar,body>*:not(#printArea):not(svg):not(script):not(style){display:none!important}   /* khi in chỉ in toa: không in thanh nhắc cập nhật, thông báo… */
   #printArea{display:block;width:100%}
 }
 </style>
@@ -677,7 +677,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.9.4</p>
+        <p class="note" id="verInfo">Phiên bản 1.9.5</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -717,10 +717,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.9.4';
+const APP_VERSION='1.9.5';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.9.5","d":"2026-12-16","items":["Sửa lỗi: khi in toa bị in kèm thanh nhắc cập nhật bản mới — giờ chỉ in đúng toa"]},
   {"v":"1.9.4","d":"2026-12-16","items":["Gõ / dán / nói đơn hàng: hiểu thêm ở đâu (địa chỉ), SĐT, đã cọc bao nhiêu, giao ngày nào (mai, mốt, thứ 7, 20/12…), lấy luôn, chuyển khoản / tiền mặt — tự điền vào toa"]},
   {"v":"1.9.3","d":"2026-12-16","items":["Sổ khách: nút Xuất Excel tổng hàng — cộng dồn số lượng từng món và tổng tiền, không ghi ngày"]},
   {"v":"1.9.2","d":"2026-12-16","items":["Đầu trang gọn lại: tên cửa hàng và các nút ở hàng trên, 7 mục nằm trên 1 dòng bên dưới (máy tính, máy tính bảng)"]},
