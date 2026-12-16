@@ -26,7 +26,7 @@
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* iPhone tự phóng to chữ làm khung xem trước bị đè chữ */
-body{margin:0;font-family:"Segoe UI",Roboto,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+body{margin:0;font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.34;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}   /* cùng kiểu chữ với Facebook: Segoe UI trên Windows, San Francisco trên iPhone/Mac, Roboto trên Android */
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--pri)}
 header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
@@ -130,7 +130,7 @@ input.num{text-align:right}
 .sum{display:flex;flex-direction:column;gap:10px}
 .sumline{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .sumline b{font-size:16px}
-.big{font-size:24px;font-weight:800;color:var(--pri)}
+.big{font-size:24px;font-weight:700;color:var(--pri)}
 [data-theme=dark] .big{color:#8db8ff}
 .sumline input{width:150px;text-align:right}
 .words{font-size:13px;color:var(--muted);font-style:italic}
@@ -149,13 +149,13 @@ hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .ccard{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;color:var(--text);font:inherit;display:flex;flex-direction:column;gap:6px;transition:border-color .15s,transform .15s}
 .ccard:hover{border-color:var(--pri,#2563eb);transform:translateY(-1px)}
-.ccard .nm{font-size:17px;font-weight:800;line-height:1.25}
+.ccard .nm{font-size:17px;font-weight:700;line-height:1.25}
 .ccard .sub{font-size:12px;color:var(--muted)}
 .ccard .tags{display:flex;flex-wrap:wrap;gap:5px}
 .ccard.add{align-items:center;justify-content:center;border-style:dashed;color:var(--muted);min-height:96px;font-weight:700}
 /* màn hình riêng của khách: theo dõi Giao xe / Giao ghe */
 .msw{display:flex;gap:8px;margin-bottom:12px}
-.msw button{flex:1;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.msw button{flex:1;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-weight:700;font-size:16px;cursor:pointer}
 .msw button.on.xe{border-color:var(--xe);background:var(--xe-soft,transparent);color:var(--xe)}
 .msw button.on.ghe{border-color:var(--ghe);background:var(--ghe-soft);color:var(--ghe)}
 .trk{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -599,7 +599,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.8.4</p>
+        <p class="note" id="verInfo">Phiên bản 1.8.5</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -639,10 +639,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.8.4';
+const APP_VERSION='1.8.5';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.8.5","d":"2026-12-16","items":["Kiểu chữ giống Facebook: Segoe UI trên Windows, San Francisco trên iPhone / Mac, Roboto trên Android; chữ đậm vừa phải, mịn hơn"]},
   {"v":"1.8.4","d":"2026-12-16","items":["Thêm tab 🚚 Cần giao: toa cần giao hôm nay, toa trễ hẹn, toa chưa hẹn ngày — bấm ✔ Đã giao ngay trong danh sách","Sửa lỗi bản web báo Mất mạng dù có mạng: thư viện đồng bộ để sẵn trong app và tự thử kết nối lại","Điện thoại: đầu trang gọn lại, không bị tràn màn hình"]},
   {"v":"1.8.3","d":"2026-12-14","items":["Lưu đồ: thêm ô chọn Thu (khách trả) / Chi lại cho khách — không cần gõ dấu trừ; gõ số âm (mọi kiểu dấu trừ trên điện thoại) cũng tự chuyển sang Chi"]},
   {"v":"1.8.2","d":"2026-12-10","items":["Tiền cọc của khách có ô tích Trừ vào toa: bỏ tích thì tiền cọc chỉ ghi nhận, giữ riêng, không trừ vào công nợ / toa"]},
