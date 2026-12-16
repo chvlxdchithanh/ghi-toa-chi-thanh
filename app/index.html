@@ -282,7 +282,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 .pdoc .p-info{margin:var(--gap) 0;line-height:1.8}
 /* mẫu khung giống toa Excel */
 .pdoc .p-box{width:100%;border-collapse:collapse;margin-bottom:var(--gap)}
-.pdoc .p-box td{border:1.5px solid #000;vertical-align:top;padding:var(--pad);font-size:var(--fs-line);line-height:1.55;color:#000}
+.pdoc .p-box td{border:calc(var(--bw,1px)*1.5) solid #000;vertical-align:top;padding:var(--pad);font-size:var(--fs-line);line-height:1.55;color:#000}
 .pdoc .p-box .bl{width:58%;text-align:center}
 .pdoc .p-box .bl .n1{font-weight:700;font-size:calc(var(--fs-shop)*.78)}
 .pdoc .p-box .bl .n2{font-weight:700;font-size:var(--fs-shop)}
@@ -291,7 +291,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 .pdoc .p-box .br div{font-weight:700}
 .pdoc .p-box .br .sm{font-weight:400}
 .pdoc .p-tbl{width:100%;border-collapse:collapse}
-.pdoc .p-tbl th,.pdoc .p-tbl td{border:1px solid #000;padding:var(--pad);font-size:var(--fs-tbl);color:#000;background:#fff;text-transform:none}
+.pdoc .p-tbl th,.pdoc .p-tbl td{border:var(--bw,1px) solid #000;padding:var(--pad);font-size:var(--fs-tbl);color:#000;background:#fff;text-transform:none}
 .pdoc .p-tbl th{text-align:center;font-weight:700}
 .pdoc .p-tbl td.num{text-align:right;white-space:nowrap}
 .pdoc .p-tbl tr.tot td{font-weight:700}
@@ -677,7 +677,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.9.6</p>
+        <p class="note" id="verInfo">Phiên bản 1.9.7</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -717,10 +717,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.9.6';
+const APP_VERSION='1.9.7';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.9.7","d":"2026-12-16","items":["iPhone: bản in rõ nét hơn, chữ đen đậm hơn (nhất là khi máy in phóng khổ A5 lên A4)","Xem trước bản in trên điện thoại: hiện đủ đường kẻ bảng"]},
   {"v":"1.9.6","d":"2026-12-16","items":["Android: sửa lỗi bấm Kiểm tra bản mới luôn báo đang dùng bản mới nhất và không nhắc cập nhật"]},
   {"v":"1.9.5","d":"2026-12-16","items":["Sửa lỗi: khi in toa bị in kèm thanh nhắc cập nhật bản mới — giờ chỉ in đúng toa"]},
   {"v":"1.9.4","d":"2026-12-16","items":["Gõ / dán / nói đơn hàng: hiểu thêm ở đâu (địa chỉ), SĐT, đã cọc bao nhiêu, giao ngày nào (mai, mốt, thứ 7, 20/12…), lấy luôn, chuyển khoản / tiền mặt — tự điền vào toa"]},
@@ -1327,7 +1328,9 @@ function openPreview(){
 function renderPreview(){
   const pg=$('#pvPage'); if(!pg) return;
   pg.className=pdocClass()+' pv-page '+(paper()==='A5'?'a5':'a4'); pg.style.zoom=1; pg.innerHTML=pvBuild();
-  const w=$('#pvWrap').clientWidth-34; if(pg.offsetWidth>w) pg.style.zoom=(w/pg.offsetWidth).toFixed(3);
+  const w=$('#pvWrap').clientWidth-34; pg.style.removeProperty('--bw');
+  if(pg.offsetWidth>w){ const z=w/pg.offsetWidth; pg.style.zoom=z.toFixed(3);
+    pg.style.setProperty('--bw',(1/z).toFixed(2)+'px'); }   // thu nhỏ trên điện thoại: đường kẻ 1px bị mất (iPhone) → kẻ dày lên cho vẫn thấy rõ
   preparePDF();
 }
 function realPrint(){
@@ -1379,7 +1382,8 @@ async function makeToaPDF(){
     const el=host.firstChild,top0=el.getBoundingClientRect().top,total=Math.ceil(el.scrollHeight);
     // chỗ được phép ngắt trang: cuối mỗi dòng bảng / mỗi khối, để không cắt ngang chữ
     const brk=[...el.querySelectorAll('tr'),...el.children].map(x=>x.getBoundingClientRect().bottom-top0);
-    const scale=Math.min(3,Math.sqrt(14e6/(wpx*total)));   // iPhone giới hạn kích thước ảnh
+    // ảnh càng nét chữ in càng rõ (A5 hay bị máy in phóng lên A4 nên cần nét hơn); iPhone giới hạn kích thước ảnh
+    const scale=Math.min(A5?5:4,Math.sqrt(14e6/(wpx*total)));
     const cv=await html2canvas(el,{scale,backgroundColor:'#fff',logging:false,windowWidth:wpx+40});
     const k=cv.width/wpx,pages=[]; let y=0;
     while(y<total-2){
@@ -1387,12 +1391,25 @@ async function makeToaPDF(){
       if(end<total){ const ok=brk.filter(b=>b>y+pagePx*.4&&b<=end+.5); if(ok.length) end=Math.max(...ok); } else end=total;
       const pc=document.createElement('canvas'); pc.width=cv.width; pc.height=Math.max(1,Math.round((end-y)*k));
       const g=pc.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,pc.width,pc.height); g.drawImage(cv,0,-Math.round(y*k));
-      const blob=await new Promise(r=>pc.toBlob(r,'image/jpeg',.92));
+      inkDarken(g,pc.width,pc.height);
+      const blob=await new Promise(r=>pc.toBlob(r,'image/jpeg',.95));
       pages.push({bytes:new Uint8Array(await blob.arrayBuffer()),w:pc.width,h:pc.height});
       y=end;
     }
     return new File([jpegPDF(pages,pw,ph,mg)],toaFileName('pdf'),{type:'application/pdf'});
   }finally{ host.remove(); }
+}
+/* Chữ in đậm, đen hẳn: viền chữ trong ảnh chụp có màu xám (khử răng cưa) nên in ra bị nhạt, mờ.
+   Kéo phần xám về đen / trắng (chỉ điểm ảnh không màu — biểu tượng màu giữ nguyên). Làm từng dải cho đỡ tốn bộ nhớ điện thoại */
+function inkDarken(g,w,h){
+  const LO=50,HI=200,lut=new Uint8ClampedArray(256);
+  for(let v=0;v<256;v++) lut[v]=v>=228?v:(v-LO)*255/(HI-LO);   // nền xám nhạt (dòng nhóm hàng) giữ nguyên
+  for(let y0=0;y0<h;y0+=256){
+    const sh=Math.min(256,h-y0),im=g.getImageData(0,y0,w,sh),d=im.data;
+    for(let i=0;i<d.length;i+=4){ const r=d[i],gg=d[i+1],b=d[i+2],mx=Math.max(r,gg,b);
+      if(mx-Math.min(r,gg,b)<48){ d[i]=lut[r]; d[i+1]=lut[gg]; d[i+2]=lut[b]; } }
+    g.putImageData(im,0,y0);
+  }
 }
 let pvPdf=null,pvPdfJob=0;
 const pdfLabel=()=>IS_IOS?'🖨️ In / Lưu PDF':'📄 Lưu / gửi PDF';
