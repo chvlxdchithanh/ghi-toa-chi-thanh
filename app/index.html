@@ -30,14 +30,20 @@ body{margin:0;font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,"Helvetica
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--pri)}
 header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
-.top{display:flex;align-items:center;gap:18px;max-width:1320px;margin:0 auto;padding:10px 18px}
-.brand{font-weight:700;font-size:18px;line-height:1.2;white-space:nowrap}
+/* đầu trang 2 hàng: hàng trên = tên cửa hàng + nút đồng bộ / AI / sáng tối; hàng dưới = các mục trên 1 dòng (kiểu tab Facebook) */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;max-width:1320px;margin:0 auto;padding:10px 18px 0}
+.brand{font-weight:700;font-size:18px;line-height:1.2;white-space:nowrap;flex:1;min-width:0}
 .brand small{display:block;font-weight:400;color:var(--muted);font-size:12px}
-nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
-nav button{border:0;background:none;padding:9px 13px;border-radius:8px;cursor:pointer;color:var(--muted);font-weight:600}
-nav button:hover{background:var(--bg)}
-nav button.on{background:var(--pri-soft);color:var(--pri)}
-[data-theme=dark] nav button.on{color:#8db8ff}
+nav{order:9;flex:1 0 100%;display:flex;gap:2px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -6px}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:1 0 auto;border:0;background:none;padding:12px 14px 13px;border-radius:0;cursor:pointer;color:var(--muted);font-weight:600;white-space:nowrap;position:relative}
+nav button::before{content:"";position:absolute;inset:4px 2px;border-radius:8px;z-index:-1}
+nav button:hover::before{background:var(--bg)}
+nav button.on{color:var(--pri)}
+nav button.on::after{content:"";position:absolute;left:6px;right:6px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--pri)}
+nav button.on:hover::before{background:none}
+nav{isolation:isolate}
+[data-theme=dark] nav button.on{color:#8db8ff} [data-theme=dark] nav button.on::after{background:#8db8ff}
 .iconbtn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 11px;cursor:pointer;font-weight:600;white-space:nowrap}
 .iconbtn:hover{background:var(--bg)}
 /* biểu tượng vẽ */
@@ -52,9 +58,18 @@ nav button[data-tab=ds] .ic{color:#8b5cf6} nav button[data-tab=kh] .ic{color:#0a
 #themeBtn .ic{color:#8a6cff} [data-theme=dark] #themeBtn .ic{color:#f7b928}
 #aiBtn .ic{color:#1877f2} #syncChip .ic{color:#1877f2}
 main{max-width:1320px;margin:0 auto;padding:18px}
+/* máy tính bảng ngang / cửa sổ hẹp: thu nhỏ tab cho đủ 7 mục trên 1 dòng */
+@media(min-width:761px) and (max-width:1020px){
+  .top{padding-left:12px;padding-right:12px}
+  nav button{padding:11px 6px 12px;font-size:14px}
+  nav button .ic{width:18px;height:18px;vertical-align:-4px}
+}
 /* điện thoại / máy tính bảng dọc: thanh chuyển mục ở dưới đáy màn hình */
 @media(max-width:760px){
-  .top{gap:8px;padding:8px 12px calc(8px);padding-top:calc(8px + env(safe-area-inset-top))}
+  .top{gap:8px;flex-wrap:nowrap;padding:8px 12px calc(8px);padding-top:calc(8px + env(safe-area-inset-top))}
+  nav{margin:0;overflow:visible}
+  nav button::after,nav button::before{display:none}
+  nav button.on{background:var(--pri-soft)}
   .brand{flex:1;font-size:16px}
   nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);flex-wrap:nowrap;gap:0;padding:4px 2px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px var(--shadow)}
   nav button{flex:1;padding:6px 1px;font-size:11px;line-height:1.2;white-space:normal;text-align:center;border-radius:8px}
@@ -661,7 +676,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.9.1</p>
+        <p class="note" id="verInfo">Phiên bản 1.9.2</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -701,10 +716,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.9.1';
+const APP_VERSION='1.9.2';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.9.2","d":"2026-12-16","items":["Đầu trang gọn lại: tên cửa hàng và các nút ở hàng trên, 7 mục nằm trên 1 dòng bên dưới (máy tính, máy tính bảng)"]},
   {"v":"1.9.1","d":"2026-12-16","items":["Tab Khách hàng: thêm lọc Giao xe / Giao ghe","Nút nhập khách từ Excel gọn lại thành \"Nhập Excel\""]},
   {"v":"1.9.0","d":"2026-12-16","items":["Android: cập nhật 1 chạm — bấm Tải bản mới, app tự tải và hiện bảng cài, chỉ cần bấm Cài đặt"]},
   {"v":"1.8.9","d":"2026-12-16","items":["Sửa lỗi in bảng giá chung: đơn giá hiện 0","Tự học tên viết tắt: sửa dòng ⚠ (AI / bộ đọc không nhận ra) thành hàng đúng thì app nhớ cách gọi đó cho lần sau"]},
