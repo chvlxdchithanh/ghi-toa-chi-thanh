@@ -481,7 +481,8 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       <div class="toolbar">
         <div class="grow"><label>Tìm khách</label><input id="khQ" placeholder="Tên, SĐT, địa chỉ…"></div>
         <div><label>Lọc</label><select id="khF"><option value="">Tất cả khách</option><option value="no">Chỉ khách còn nợ</option></select></div>
-        <div class="btns"><button class="btn pri" id="khAdd">+ Nhập khách mới</button><button class="btn" id="khImport">📥 Nhập khách từ Excel (nhiều file)</button>
+        <div><label>Giao</label><select id="khM"><option value="">Xe & ghe</option><option value="xe">🚚 Giao xe</option><option value="ghe">⛵ Giao ghe</option></select></div>
+        <div class="btns"><button class="btn pri" id="khAdd">+ Nhập khách mới</button><button class="btn" id="khImport" title="Nhập khách từ file Excel (chọn được nhiều file cùng lúc)">📥 Nhập Excel</button>
           <input type="file" id="khFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple class="hide"></div>
       </div>
       <div class="tablewrap"><table>
@@ -660,7 +661,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.9.0</p>
+        <p class="note" id="verInfo">Phiên bản 1.9.1</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -700,10 +701,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.9.0';
+const APP_VERSION='1.9.1';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.9.1","d":"2026-12-16","items":["Tab Khách hàng: thêm lọc Giao xe / Giao ghe","Nút nhập khách từ Excel gọn lại thành \"Nhập Excel\""]},
   {"v":"1.9.0","d":"2026-12-16","items":["Android: cập nhật 1 chạm — bấm Tải bản mới, app tự tải và hiện bảng cài, chỉ cần bấm Cài đặt"]},
   {"v":"1.8.9","d":"2026-12-16","items":["Sửa lỗi in bảng giá chung: đơn giá hiện 0","Tự học tên viết tắt: sửa dòng ⚠ (AI / bộ đọc không nhận ra) thành hàng đúng thì app nhớ cách gọi đó cho lần sau"]},
   {"v":"1.8.8","d":"2026-12-16","items":["Tên viết tắt cho hàng hóa: tự hiểu chữ cái đầu (xmht = Xi Măng Hà Tiên, cv = Cát Vàng, d12 = Đá 1/2) khi gõ tên hàng, khi AI điền toa và bộ đọc trong máy","Bảng giá: nhấp đúp tên hàng để đặt thêm tên viết tắt / tên gọi khác (VD: ht, hà tiên)"]},
@@ -1665,12 +1667,13 @@ function refreshViews(){
 }
 
 /* ================= KHÁCH HÀNG: DANH SÁCH ================= */
-['#khQ','#khF'].forEach(s=>$(s).addEventListener('input',renderKH));
+['#khQ','#khF','#khM'].forEach(s=>$(s).addEventListener('input',renderKH));
+$('#khM').value=localStorage.getItem('chithanh_khM')||''; $('#khM').addEventListener('change',e=>localStorage.setItem('chithanh_khM',e.target.value));
 function renderKH(){
-  const q=norm($('#khQ').value),f=$('#khF').value;
+  const q=norm($('#khQ').value),f=$('#khF').value,m=$('#khM').value;
   let list=DB.customers.map(c=>({c,b:custBalance(c.id),n:DB.invoices.filter(i=>i.khachId===c.id).length}));
   const totalNo=list.reduce((a,x)=>a+Math.max(0,x.b),0),soNo=list.filter(x=>x.b>0).length;
-  list=list.filter(x=>(!q||norm([x.c.ten,x.c.sdt,x.c.diachi].join(' ')).includes(q))&&(!f||x.b>0)).sort((a,b)=>b.b-a.b||a.c.ten.localeCompare(b.c.ten));
+  list=list.filter(x=>(!q||norm([x.c.ten,x.c.sdt,x.c.diachi].join(' ')).includes(q))&&(!f||x.b>0)&&(!m||(x.c.hinhThuc||'xe')===m)).sort((a,b)=>b.b-a.b||a.c.ten.localeCompare(b.c.ten));
   $('#khStats').innerHTML=`<div class="stat"><div>Tổng số khách</div><b>${DB.customers.length}</b></div>
     <div class="stat"><div>Khách còn nợ</div><b>${soNo}</b></div>
     <div class="stat"><div>Tổng công nợ phải thu</div><b style="color:var(--warn)">${fmt(totalNo)}</b></div>`;
@@ -1678,7 +1681,7 @@ function renderKH(){
     <td><button class="linkbtn" data-open="${c.id}">${esc(c.ten)}</button>${c.ghiChu?`<br><small class="muted">${esc(c.ghiChu)}</small>`:''}</td><td>${esc(c.sdt||'')}</td><td>${esc(c.diachi||'')}</td><td>${modeBadge(c.hinhThuc)}</td><td class="num">${n}</td>
     <td class="num"><b style="color:${b>0?'var(--warn)':'var(--ghe)'}">${fmt(b)}</b></td>
     <td class="btns" style="justify-content:flex-end"><button class="btn sm" data-open="${c.id}">Mở sổ</button><button class="btn sm ok" data-pay="${c.id}">Thu tiền</button><button class="btn sm" data-toa="${c.id}">Ghi toa</button></td></tr>`).join('')
-    :`<tr><td colspan="7" class="empty">Chưa có khách hàng. Bấm "Nhập khách mới" hoặc "Nhập từ file Excel".</td></tr>`;
+    :`<tr><td colspan="7" class="empty">Chưa có khách hàng. Bấm "Nhập khách mới" hoặc "Nhập Excel".</td></tr>`;
 }
 $('#khBody').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
