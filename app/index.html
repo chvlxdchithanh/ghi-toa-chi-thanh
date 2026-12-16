@@ -599,7 +599,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.8.5</p>
+        <p class="note" id="verInfo">Phiên bản 1.8.6</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -639,10 +639,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.8.5';
+const APP_VERSION='1.8.6';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.8.6","d":"2026-12-16","items":["Có bản cài cho điện thoại Android (file .apk) — tải ở trang Releases, bản sau cài đè lên giữ nguyên dữ liệu"]},
   {"v":"1.8.5","d":"2026-12-16","items":["Kiểu chữ giống Facebook: Segoe UI trên Windows, San Francisco trên iPhone / Mac, Roboto trên Android; chữ đậm vừa phải, mịn hơn"]},
   {"v":"1.8.4","d":"2026-12-16","items":["Thêm tab 🚚 Cần giao: toa cần giao hôm nay, toa trễ hẹn, toa chưa hẹn ngày — bấm ✔ Đã giao ngay trong danh sách","Sửa lỗi bản web báo Mất mạng dù có mạng: thư viện đồng bộ để sẵn trong app và tự thử kết nối lại","Điện thoại: đầu trang gọn lại, không bị tràn màn hình"]},
   {"v":"1.8.3","d":"2026-12-14","items":["Lưu đồ: thêm ô chọn Thu (khách trả) / Chi lại cho khách — không cần gõ dấu trừ; gõ số âm (mọi kiểu dấu trừ trên điện thoại) cũng tự chuyển sang Chi"]},

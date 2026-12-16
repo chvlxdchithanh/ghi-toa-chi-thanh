@@ -4,6 +4,7 @@
 |---|---|
 | **Windows 10 / 11** | `GhiToa-ChiThanh-…-Windows-Setup.exe` |
 | **macOS (chip Intel)** | `GhiToa-ChiThanh-…-macOS-Intel.dmg` |
+| **Điện thoại / máy tính bảng Android** | `GhiToa-ChiThanh-…-Android.apk` |
 | Không muốn cài đặt (chạy bằng trình duyệt) | `GhiToa-ChiThanh-…-BanChayNgay-KhongCanCai.zip` |
 
 ### Cài trên Windows
@@ -16,6 +17,13 @@
 2. Lần đầu mở: vào Applications, **bấm chuột phải** vào ứng dụng → **Open** → **Open**.
    Nếu máy vẫn chặn: **System Settings → Privacy & Security** → kéo xuống bấm **Open Anyway**.
    Nếu báo *"bị hỏng / damaged"*: mở Terminal, chạy `xattr -cr "/Applications/Ghi Toa Chi Thanh.app"` rồi mở lại.
+
+### Cài trên Android
+1. Mở trang này trên điện thoại Android, bấm vào file `.apk` để tải về.
+2. Tải xong bấm vào file. Nếu máy hỏi: cho phép **Cài ứng dụng không rõ nguồn gốc** (cho Chrome / trình duyệt đang dùng) → **Cài đặt**.
+3. Nếu Google Play Protect cảnh báo: bấm **Vẫn cài đặt** (app không qua Google Play nên chưa được quét, không phải virus).
+4. Mở app **Ghi Toa** → đăng nhập tài khoản đồng bộ để có dữ liệu.
+5. Bản mới: vào **Cài đặt → Kiểm tra cập nhật**, tải file `.apk` mới rồi cài đè lên — dữ liệu vẫn giữ nguyên.
 
 ### Chuyển dữ liệu từ máy cũ
 Máy cũ: **Cài đặt → Tải file sao lưu**. Máy mới: **Cài đặt → Khôi phục từ file**.
