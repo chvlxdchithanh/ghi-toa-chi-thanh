@@ -660,7 +660,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.8.8</p>
+        <p class="note" id="verInfo">Phiên bản 1.8.9</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -700,10 +700,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.8.8';
+const APP_VERSION='1.8.9';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.8.9","d":"2026-12-16","items":["Sửa lỗi in bảng giá chung: đơn giá hiện 0","Tự học tên viết tắt: sửa dòng ⚠ (AI / bộ đọc không nhận ra) thành hàng đúng thì app nhớ cách gọi đó cho lần sau"]},
   {"v":"1.8.8","d":"2026-12-16","items":["Tên viết tắt cho hàng hóa: tự hiểu chữ cái đầu (xmht = Xi Măng Hà Tiên, cv = Cát Vàng, d12 = Đá 1/2) khi gõ tên hàng, khi AI điền toa và bộ đọc trong máy","Bảng giá: nhấp đúp tên hàng để đặt thêm tên viết tắt / tên gọi khác (VD: ht, hà tiên)"]},
   {"v":"1.8.7","d":"2026-12-16","items":["Giao diện: biểu tượng vẽ gọn kiểu Facebook thay cho emoji (menu, nút bấm, thông báo)","Cài đặt: bỏ nút Có gì mới — chỉ còn Kiểm tra bản mới","Có bản cài cho điện thoại Android (file .apk)"]},
   {"v":"1.8.6","d":"2026-12-16","items":["Có bản cài cho điện thoại Android (file .apk) — tải ở trang Releases, bản sau cài đè lên giữ nguyên dữ liệu"]},
@@ -935,6 +936,14 @@ function tatForAI(p){
   return [...String(p.tat||'').split(/[,;\n]/).map(s=>s.trim()).filter(Boolean),...prodKeys(p).a.filter(x=>!taken.has(x))];
 }
 // tìm hàng theo tên viết tắt: tên tự đặt ưu tiên; tên tự suy chỉ dùng khi không trùng với hàng khác
+// tự học: dòng ⚠ (AI / bộ đọc không nhận ra) được sửa thành hàng có trong bảng giá → nhớ chữ gốc làm tên viết tắt của hàng đó
+function learnAlias(p,raw){
+  raw=String(raw||'').trim(); const k=ckey(raw);
+  if(!k||k.length>40||k===ckey(p.ten)||findByAlias(raw)===p) return;
+  const other=DB.products.find(x=>x!==p&&(userTat(x).includes(k)||ckey(x.ten)===k)); if(other) return;
+  p.tat=[p.tat,raw].filter(Boolean).join(', '); save();
+  toast(`Đã nhớ: "${raw}" = ${p.ten} — lần sau tự hiểu (sửa / xóa ở Bảng giá)`,5000);
+}
 // amb (mảng, không bắt buộc): khi trùng nhiều hàng thì lấy hàng đứng trước trong bảng giá và ghi chú lại để người dùng kiểm tra
 function findByAlias(q,amb){
   const qc=ckey(q); if(!qc) return null;
@@ -962,7 +971,8 @@ const priceOf=(p,m)=>m==='ghe'?(+p.giaGhe||0):(+p.giaXe||0);
 const custById=id=>DB.customers.find(c=>c.id===id);
 // giá riêng của khách: giaRieng[id] = số (dùng cho cả xe & ghe, bản cũ) hoặc {x:giá xe, g:giá ghe}
 function riengOf(c,p,m){
-  const v=c&&c.giaRieng&&c.giaRieng[p.id]; if(v==null) return null;
+  if(!c||!c.giaRieng||!p) return null;   // không có khách (vd in bảng giá chung) → không có giá riêng
+  const v=c.giaRieng[p.id]; if(v==null||v==='') return null;
   if(typeof v==='object'){ const r=v[m==='ghe'?'g':'x']; return r==null?null:+r; }
   return +v;
 }
@@ -1043,6 +1053,7 @@ $('#itemBody').addEventListener('change',e=>{
   const tr=e.target.closest('tr'); if(!tr) return; const i=+tr.dataset.i,it=cur.items[i],el=e.target;
   if(el.classList.contains('i-ten')){
     it.ten=el.value.trim(); const p=prodByName(it.ten);
+    if(p&&it.hoc){ learnAlias(p,it.hoc); delete it.hoc; }
     const q=el.dataset.qty?+el.dataset.qty:0;
     if(p){ it.ten=p.ten; it.dvt=p.dvt; it.gia=priceFor(p,cur.mode,custById(cur.khachId)); it.auto=true; if(q) it.sl=q; else if(it.sl==='') it.sl=1; }
     refreshRow(i); recalc();
@@ -1481,7 +1492,7 @@ function printStatement(cid,from,to){
   <div class="p-words">Bằng chữ: ${docSo(coTru?conNo:tong)}</div>`, invs.map(i=>i.id));
 }
 function printBaoGia(mode,cid){
-  const c=cid&&custById(cid); let rows='',g=null;
+  const c=cid?custById(cid):null; let rows='',g=null;
   DB.products.forEach(p=>{ if(p.nhom!==g){g=p.nhom; rows+=`<tr class="p-grp"><td colspan="3">${esc(g)}</td></tr>`;} rows+=`<tr><td>${esc(p.ten)}</td><td style="text-align:center">${esc(p.dvt)}</td><td class="num">${fmt(priceFor(p,mode,c))}</td></tr>`; });
   doPrint(()=>printHead('BẢNG BÁO GIÁ',mau()==='khung'?`${modeName(mode).toUpperCase()} · Ngày ${dvn(today())}`:`<div>${modeName(mode).toUpperCase()}</div><div>Ngày ${dvn(today())}</div>`,c?{ten:c.ten,sdt:c.sdt,dc:c.diachi}:null)
    +`<table class="p-tbl"><thead><tr><th>Tên hàng</th><th style="width:14%">ĐVT</th><th style="width:22%">Đơn giá</th></tr></thead><tbody>${rows}</tbody></table>`);
@@ -2560,12 +2571,12 @@ async function applyOrder(j,src){
   if(j.hinhThuc==='xe'||j.hinhThuc==='ghe') setMode(j.hinhThuc);
   cur.items=cur.items.filter(x=>x.ten); const c=custById(cur.khachId),added=[];
   (j.items||[]).forEach(it=>{ const p=prodByName(it.ten)||findByAlias(it.ten),sl=+it.sl||1,gia=it.gia?+it.gia:(p?priceFor(p,cur.mode,c):0);
-    cur.items.push({ten:p?p.ten:it.ten,sl,dvt:p?p.dvt:'',gia,auto:!!p&&!it.gia});
+    cur.items.push({ten:p?p.ten:it.ten,sl,dvt:p?p.dvt:'',gia,auto:!!p&&!it.gia,...(p?{}:{hoc:it.ten})});   // hoc: chữ gốc của dòng ⚠ — sửa thành hàng đúng thì app nhớ làm tên viết tắt
     added.push(`${p?'✓':'⚠'} ${p?p.ten:it.ten}: ${fmtQ(sl)} ${p?p.dvt:''}${p?'':' (không có trong bảng giá — sửa tên hoặc nhập giá tay)'}`); });
   if(j.ghiChu) $('#fGhiChu').value=j.ghiChu;
   renderItems(); recalc();
   if(added.length){ $('#aiToaText').value=''; $('#aiToaText').placeholder='Đã điền vào toa. Dán / nói đơn tiếp theo ở đây…'; }   // ô trống sẵn cho đơn tiếp theo
-  $('#aiToaOut').innerHTML=`<div class="msg a">${esc(src)}\nĐã điền ${added.length} dòng vào toa${j.hinhThuc?' ('+modeName(j.hinhThuc).toLowerCase()+')':''}${j.khach?' cho '+esc(j.khach.ten):''}:\n${esc(added.join('\n'))||'(không nhận ra mặt hàng nào)'}${j.canhBao?'\n\n⚠ '+esc(j.canhBao):''}\n\nKiểm tra lại rồi bấm Lưu toa.</div>`;
+  $('#aiToaOut').innerHTML=`<div class="msg a">${esc(src)}\nĐã điền ${added.length} dòng vào toa${j.hinhThuc?' ('+modeName(j.hinhThuc).toLowerCase()+')':''}${j.khach?' cho '+esc(j.khach.ten):''}:\n${esc(added.join('\n'))||'(không nhận ra mặt hàng nào)'}${j.canhBao?'\n\n⚠ '+esc(j.canhBao):''}${added.some(x=>x.startsWith('⚠'))?'\n\nSửa tên dòng ⚠ thành hàng đúng trong toa — app sẽ nhớ cách gọi đó cho lần sau.':''}\n\nKiểm tra lại rồi bấm Lưu toa.</div>`;
 }
 async function fillFromText(){
   const text=$('#aiToaText').value.trim(); if(!text){ toast('Nói hoặc gõ nội dung đơn hàng'); return; }
