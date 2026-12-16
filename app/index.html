@@ -3021,6 +3021,24 @@ async function checkUpdateOld(manual){
   if(!manual&&later.v===L.v&&Date.now()-later.t<864e5) return;   // đã bấm "Để sau": nhắc lại sau 1 ngày
   showUpdBar(L);
 }
+/* Android: tải APK ngay trong app rồi mở bảng "Cài đặt" của Android — người dùng chỉ bấm Cài đặt 1 lần.
+   Lần đầu Android hỏi quyền "Cho phép cài từ nguồn này": bật lên, quay lại app bấm Cập nhật lần nữa. */
+async function apkUpdate(L){
+  const b=$('#updGo'), old=b.innerHTML, reset=()=>{ b.disabled=false; b.innerHTML=old; };
+  const fallback=()=>{ location.href=L.url; toast('Đang tải file APK — tải xong bấm vào file để cài đè lên bản cũ (dữ liệu vẫn giữ nguyên)',7000); };
+  if(!window.Capacitor?.Plugins?.ApkUpdater&&!window.Capacitor?.isPluginAvailable?.('ApkUpdater')){ fallback(); return; }   // bản APK cũ chưa có phần cài 1 chạm
+  try{
+    const {ok}=await capCall('ApkUpdater','canInstall',{});
+    if(!ok){
+      toast('Lần đầu: bật "Cho phép từ nguồn này" cho Ghi Toa, rồi quay lại bấm Tải bản mới lần nữa',9000);
+      await capCall('ApkUpdater','openInstallSettings',{}); return;
+    }
+    b.disabled=true; b.innerHTML='⏳ Đang tải bản mới…';
+    await capCall('ApkUpdater','downloadAndInstall',{url:L.url});
+    toast('Bấm "Cài đặt" (hoặc "Cập nhật") trên bảng Android vừa hiện — dữ liệu vẫn giữ nguyên',8000);
+    reset();
+  }catch(e){ reset(); toast('❌ Không tải được bản mới: '+(e?.message||e)+' — thử tải qua trình duyệt',6000); setTimeout(fallback,1500); }
+}
 function showUpdBar(L){
   const news=L.news.length?`<small>Có gì mới: ${L.news.map(esc).join(' · ')}</small>`:'';
   $('#updBar').innerHTML=`<span class="grow">🎉 Đã có bản mới ${esc(L.v)} <span style="font-weight:400">(bạn đang dùng ${APP_VERSION})</span>${news}</span>`
@@ -3029,7 +3047,7 @@ function showUpdBar(L){
     +`<button class="btn sm" id="updLater">Để sau</button>`;
   $('#updBar').classList.remove('hide');
   $('#updGo').onclick=async()=>{
-    if(IS_CAP){ location.href=L.url; toast('Đang tải file APK — tải xong bấm vào file để cài đè lên bản cũ (dữ liệu vẫn giữ nguyên)',7000); return; }   // Android: mở trình duyệt của máy để tải
+    if(IS_CAP){ apkUpdate(L); return; }
     if(!IS_WEB){ window.open(L.url,'_blank'); toast('Đang tải file cài — tải xong bấm đúp để cài đè lên bản cũ (dữ liệu vẫn giữ nguyên)',6000); return; }
     $('#updGo').disabled=true; $('#updGo').textContent='⏳ Đang cập nhật…';
     // cài bộ đệm (service worker) mới trước, chờ nó chạy rồi mới tải lại trang

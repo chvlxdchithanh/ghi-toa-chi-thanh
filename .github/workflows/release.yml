@@ -72,6 +72,14 @@ jobs:
           M=app/src/main/AndroidManifest.xml
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />#' $M
           grep -c RECORD_AUDIO $M
+          # cập nhật 1 chạm: quyền mở bảng cài APK + mã Java tải và mở bảng cài (mobile/android-src)
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />#' $M
+          grep -c REQUEST_INSTALL_PACKAGES $M
+          J=app/src/main/java/vn/chithanh/ghitoa; ls $J
+          cp ../android-src/*.java $J/
+          FP=app/src/main/res/xml/file_paths.xml; cat $FP
+          grep -q '<cache-path' $FP || sed -i 's#</paths>#    <cache-path name="cache_all" path="." />\n</paths>#' $FP
+          grep -q 'fileprovider' $M
           V=$(node -p "require('../../package.json').version")
           IFS=. read a b c <<< "$V"; CODE=$((a*10000+b*100+c))
           sed -i "s/versionCode [0-9]*/versionCode $CODE/; s/versionName \"[^\"]*\"/versionName \"$V\"/" app/build.gradle

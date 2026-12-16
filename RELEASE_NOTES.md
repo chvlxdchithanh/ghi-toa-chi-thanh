@@ -23,7 +23,7 @@
 2. Tải xong bấm vào file. Nếu máy hỏi: cho phép **Cài ứng dụng không rõ nguồn gốc** (cho Chrome / trình duyệt đang dùng) → **Cài đặt**.
 3. Nếu Google Play Protect cảnh báo: bấm **Vẫn cài đặt** (app không qua Google Play nên chưa được quét, không phải virus).
 4. Mở app **Ghi Toa** → đăng nhập tài khoản đồng bộ để có dữ liệu.
-5. Bản mới: vào **Cài đặt → Kiểm tra cập nhật**, tải file `.apk` mới rồi cài đè lên — dữ liệu vẫn giữ nguyên.
+5. Bản mới: app tự báo → bấm **Tải bản mới (Android)** → app tự tải và hiện bảng cài → bấm **Cài đặt** (lần đầu Android hỏi quyền "Cho phép từ nguồn này" cho Ghi Toa: bật lên rồi quay lại bấm lần nữa). Dữ liệu vẫn giữ nguyên.
 
 ### Chuyển dữ liệu từ máy cũ
 Máy cũ: **Cài đặt → Tải file sao lưu**. Máy mới: **Cài đặt → Khôi phục từ file**.
