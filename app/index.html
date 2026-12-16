@@ -660,7 +660,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.8.7</p>
+        <p class="note" id="verInfo">Phiên bản 1.8.8</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -700,10 +700,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.8.7';
+const APP_VERSION='1.8.8';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.8.8","d":"2026-12-16","items":["Tên viết tắt cho hàng hóa: tự hiểu chữ cái đầu (xmht = Xi Măng Hà Tiên, cv = Cát Vàng, d12 = Đá 1/2) khi gõ tên hàng, khi AI điền toa và bộ đọc trong máy","Bảng giá: nhấp đúp tên hàng để đặt thêm tên viết tắt / tên gọi khác (VD: ht, hà tiên)"]},
   {"v":"1.8.7","d":"2026-12-16","items":["Giao diện: biểu tượng vẽ gọn kiểu Facebook thay cho emoji (menu, nút bấm, thông báo)","Cài đặt: bỏ nút Có gì mới — chỉ còn Kiểm tra bản mới","Có bản cài cho điện thoại Android (file .apk)"]},
   {"v":"1.8.6","d":"2026-12-16","items":["Có bản cài cho điện thoại Android (file .apk) — tải ở trang Releases, bản sau cài đè lên giữ nguyên dữ liệu"]},
   {"v":"1.8.5","d":"2026-12-16","items":["Kiểu chữ giống Facebook: Segoe UI trên Windows, San Francisco trên iPhone / Mac, Roboto trên Android; chữ đậm vừa phải, mịn hơn"]},
@@ -915,6 +916,33 @@ $('#cTheme').onchange=e=>setTheme(e.target.value);
 
 /* ================= GIÁ & CÔNG NỢ ================= */
 const prodByName=n=>DB.products.find(p=>norm(p.ten)===norm(n));
+/* ===== Tên viết tắt của hàng =====
+   - Tự suy: chữ cái đầu mỗi từ, số giữ nguyên: Xi Măng Hà Tiên → xmht, Cát Vàng → cv, Đá 1/2 → d12, Sắt 10 VAS → s10v / s10
+   - Tự đặt thêm (Bảng giá → nhấp đúp tên hàng → ô "Tên viết tắt"): cách nhau bằng dấu phẩy, VD "ht, xm ht, hà tiên" */
+const ckey=s=>norm(s).replace(/[^a-z0-9]/g,'');
+function abbrOf(ten){
+  const w=norm(ten).replace(/[()\-+]/g,' ').split(/\s+/).filter(Boolean); if(w.length<1) return [];
+  const parts=w.map(x=>/\d/.test(x)?x.replace(/[^0-9]/g,''):x[0]), out=new Set();
+  const full=parts.join(''); if(w.length>1||/\d/.test(full)) out.add(full);
+  const k=parts.findIndex((x,i)=>i>0&&/\d/.test(x)); if(k>0) out.add(parts.slice(0,k+1).join(''));   // bỏ phần đuôi sau số: s10v → s10
+  return [...out].filter(x=>x.length>=2&&x!==ckey(ten));
+}
+const userTat=p=>String(p.tat||'').split(/[,;\n]/).map(ckey).filter(x=>x.length>=1);
+function prodKeys(p){ const u=userTat(p); return {u,a:abbrOf(p.ten).filter(x=>!u.includes(x))}; }
+// danh sách tên viết tắt gửi cho AI: tên tự đặt (giữ nguyên cách viết) + tên tự suy chưa bị hàng khác "giành" bằng tên tự đặt
+function tatForAI(p){
+  const taken=new Set(DB.products.filter(x=>x!==p).flatMap(userTat));
+  return [...String(p.tat||'').split(/[,;\n]/).map(s=>s.trim()).filter(Boolean),...prodKeys(p).a.filter(x=>!taken.has(x))];
+}
+// tìm hàng theo tên viết tắt: tên tự đặt ưu tiên; tên tự suy chỉ dùng khi không trùng với hàng khác
+// amb (mảng, không bắt buộc): khi trùng nhiều hàng thì lấy hàng đứng trước trong bảng giá và ghi chú lại để người dùng kiểm tra
+function findByAlias(q,amb){
+  const qc=ckey(q); if(!qc) return null;
+  const u=DB.products.find(p=>userTat(p).includes(qc)); if(u) return u;
+  const a=DB.products.filter(p=>abbrOf(p.ten).includes(qc)); if(a.length===1) return a[0];
+  if(a.length>1&&amb){ amb.push(`"${q}" hiểu là ${a[0].ten} (cũng có thể là ${a.slice(1,4).map(p=>p.ten).join(', ')} — đặt tên viết tắt riêng trong Bảng giá để khỏi nhầm)`); return a[0]; }
+  return null;
+}
 // hàng chưa có thì thêm vào bảng giá (nhóm "Khác"), giá xe = giá ghe = giá vừa nhập
 function ensureProd(ten,dvt,gia){
   ten=String(ten||'').trim(); let p=prodByName(ten); if(p||!ten) return p;
@@ -1053,7 +1081,11 @@ function acSearch(q){
   DB.products.forEach((p,i)=>{
     const n=norm(p.ten),c=n.replace(/[^a-z0-9]/g,''),words=n.split(/[\s()]+/).filter(Boolean);
     let s=0;
-    if(n.startsWith(q)) s=100;
+    const K=prodKeys(p);
+    if(K.u.includes(qc)) s=110;                                                                  // tên viết tắt tự đặt
+    else if(n.startsWith(q)) s=100;
+    else if(K.a.includes(qc)) s=90;                                                              // tên viết tắt tự suy: xmht, cv, d12
+    else if(qc.length>=2&&K.u.some(x=>x.startsWith(qc))) s=85;
     else if(qt.every(t=>words.some(w=>w.startsWith(t)||w.replace('/','').startsWith(t)))) s=80;   // "xm ha" -> chưa; "xi ha" -> Xi Măng Hà Tiên
     else if(qt.every(t=>n.includes(t))) s=60;
     else if(qc.length>=2&&c.includes(qc)) s=50;                                                    // "da12" -> Đá 1/2
@@ -2039,12 +2071,12 @@ function renderGia(){
   $('#giaNote').innerHTML=c
     ?`Đang sửa <b>bảng giá riêng của ${esc(c.ten)}</b> — chỉ khách này bị đổi, khách khác và bảng giá chung giữ nguyên. Ô <b style="color:var(--warn)">viền cam</b> là giá riêng; ô mờ là đang theo giá chung.
       <div class="btns" style="margin-top:8px"><button class="btn sm pri" id="giaSplit">📋 Tách riêng toàn bộ bảng giá cho khách này</button><button class="btn sm" id="giaUnsplit">↩ Bỏ giá riêng, dùng lại giá chung</button></div>`
-    :`Sửa giá trực tiếp trong ô — tự lưu khi rời khỏi ô. <b>Nhấp đúp</b> vào tên hàng để sửa tên / ĐVT / nhóm; <b>giữ chuột vào tên hàng (hoặc nút ⠿) rồi kéo lên / xuống</b> để đổi thứ tự, kéo sang nhóm khác để chuyển nhóm. Toa đã lưu không bị đổi giá. Khách đã <b>tách bảng giá riêng</b> sẽ không bị ảnh hưởng khi sửa bảng giá chung.
+    :`Sửa giá trực tiếp trong ô — tự lưu khi rời khỏi ô. <b>Nhấp đúp</b> vào tên hàng để sửa tên / ĐVT / nhóm / tên viết tắt; <b>giữ chuột vào tên hàng (hoặc nút ⠿) rồi kéo lên / xuống</b> để đổi thứ tự, kéo sang nhóm khác để chuyển nhóm. Toa đã lưu không bị đổi giá. Khách đã <b>tách bảng giá riêng</b> sẽ không bị ảnh hưởng khi sửa bảng giá chung.
       <div class="btns" style="margin-top:8px"><button class="btn sm" id="giaSplitAll">📋 Tách bảng giá riêng cho tất cả khách</button>
       <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="giaAuto" style="width:auto" ${DB.shop.tachGia?'checked':''}> Khách mới tự có bảng giá riêng</label></div>`;
   const q=norm($('#giaQ').value); let html='',g=null;
   DB.products.forEach(p=>{
-    if(cv&&p.nhom!==cv) return; if(q&&!norm(p.ten).includes(q)) return;
+    if(cv&&p.nhom!==cv) return; if(q&&!norm(p.ten).includes(q)&&!norm(p.tat||'').includes(q)&&!abbrOf(p.ten).includes(q.replace(/[^a-z0-9]/g,''))) return;
     if(p.nhom!==g){ g=p.nhom; html+=`<tr class="grp"><td colspan="5">${esc(g)}</td></tr>`; }
     if(c){
       const st=m=>riengOf(c,p,m)!=null?'border-color:var(--warn);font-weight:700':'opacity:.55';
@@ -2055,7 +2087,7 @@ function renderGia(){
       return;
     }
     const diff=+p.giaXe!==+p.giaGhe;
-    html+=`<tr data-id="${p.id}"><td><span class="drag" title="Giữ chuột và kéo lên / xuống để đổi chỗ">⠿</span>${esc(p.ten)}</td><td>${esc(p.dvt)}</td>
+    html+=`<tr data-id="${p.id}"><td><span class="drag" title="Giữ chuột và kéo lên / xuống để đổi chỗ">⠿</span>${esc(p.ten)}${p.tat?` <small class="muted" title="Tên viết tắt">· ${esc(p.tat)}</small>`:''}</td><td>${esc(p.dvt)}</td>
       <td class="num"><input class="pricein" data-f="giaXe" value="${fmt(p.giaXe)}"></td>
       <td class="num"><input class="pricein" data-f="giaGhe" value="${fmt(p.giaGhe)}" style="${diff?'border-color:var(--ghe);font-weight:600':''}"></td>
       <td class="btns" style="justify-content:flex-end"><button class="btn sm" data-ped="${p.id}">Sửa</button></td></tr>`;
@@ -2165,12 +2197,19 @@ function dlgProd(id){
   openDlg(`<h3>${id?'Sửa mặt hàng':'Thêm mặt hàng'}</h3><div class="row">
     <div><label>Nhóm hàng (chọn hoặc gõ nhóm mới)</label><input id="gNhom" list="grpList" value="${esc(p.nhom)}"><datalist id="grpList">${groups().map(g=>`<option value="${esc(g)}">`).join('')}</datalist></div>
     <div class="row r2"><div><label>Tên hàng</label><input id="gTen" value="${esc(p.ten)}"></div><div><label>Đơn vị tính</label><input id="gDvt" value="${esc(p.dvt)}"></div></div>
+    <div><label>Tên viết tắt / tên gọi khác <span class="muted" style="font-weight:400">(cách nhau dấu phẩy — AI và ô gõ tên hàng đều hiểu)</span></label><input id="gTat" value="${esc(p.tat||'')}" placeholder="VD: ht, hà tiên">
+      <div class="note" id="gTatAuto" style="margin-top:4px"></div></div>
     <div class="row r2"><div><label>Giá giao xe</label><input id="gXe" class="num" value="${fmt(p.giaXe)}"></div><div><label>Giá giao ghe</label><input id="gGhe" class="num" value="${fmt(p.giaGhe)}"></div></div></div>
     <div class="btns">${id?`<button class="btn danger" id="gDel" style="margin-right:auto">Xóa hàng</button>`:''}<button class="btn" onclick="closeDlg()">Hủy</button><button class="btn pri" id="gOk">Lưu</button></div>`);
+  const tatUpd=()=>{ const a=abbrOf($('#gTen').value); $('#gTatAuto').innerHTML=a.length?'Tự hiểu sẵn (không cần gõ): <b>'+a.map(esc).join(', ')+'</b>':''; };
+  $('#gTen').addEventListener('input',tatUpd); tatUpd();
   $('#gOk').onclick=()=>{
     const ten=$('#gTen').value.trim(); if(!ten){toast('Nhập tên hàng');return;}
+    const tat=$('#gTat').value.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);
+    const dup=tat.find(t=>DB.products.some(x=>x.id!==id&&(userTat(x).includes(ckey(t))||ckey(x.ten)===ckey(t))));
+    if(dup){ toast('Tên viết tắt "'+dup+'" đã dùng cho hàng khác',4000); return; }
     if(DB.products.find(x=>norm(x.ten)===norm(ten)&&x.id!==id)){toast('Tên hàng đã có trong bảng giá');return;}
-    const o=id?p:{id:uid('p')}; o.nhom=$('#gNhom').value.trim()||'Khác'; o.ten=ten; o.dvt=$('#gDvt').value.trim(); o.giaXe=parseNum($('#gXe').value); o.giaGhe=parseNum($('#gGhe').value);
+    const o=id?p:{id:uid('p')}; o.nhom=$('#gNhom').value.trim()||'Khác'; o.ten=ten; o.tat=tat.join(', '); if(!o.tat) delete o.tat; o.dvt=$('#gDvt').value.trim(); o.giaXe=parseNum($('#gXe').value); o.giaGhe=parseNum($('#gGhe').value);
     if(!id&&DB.shop.tachGia) DB.customers.forEach(c=>{ if(c.giaRieng) c.giaRieng[o.id]={x:o.giaXe,g:o.giaGhe}; });
     if(!id){ let k=-1; DB.products.forEach((x,i)=>{if(x.nhom===o.nhom)k=i;}); if(k<0) DB.products.push(o); else DB.products.splice(k+1,0,o); numberProds(); }
     save(); fillProdList(); closeDlg(); renderGia(); toast('Đã lưu');
@@ -2441,8 +2480,9 @@ function wordsToNum(t){
   }
   return t.trim();
 }
-function matchProduct(q){
+function matchProduct(q,amb){
   const qt=q.split(' ').filter(Boolean); if(!qt.length) return null;
+  const al=findByAlias(q,amb); if(al) return al;                                                 // "xmht", "cv", "d12"
   const qc=qt.join(''); let best=null,bs=0;
   DB.products.forEach(p=>{
     const pc=compact(p.ten),pt=norm(p.ten).replace(/[^a-z0-9/. ]/g,' ').split(/\s+/).map(x=>x.replace(/^\.+|\.+$/g,'')).filter(Boolean);
@@ -2479,7 +2519,7 @@ function parseOrderLocal(text){
   const cs=[...DB.customers].sort((a,b)=>b.ten.length-a.ten.length).find(c=>norm(c.ten).length>1&&t.includes(' '+norm(c.ten)+' '));
   if(cs){ res.khach={ten:cs.ten}; t=t.replace(' '+norm(cs.ten)+' ',' '); }
   const segs=t.split(/[\n,;]| va | voi | them | roi | con | them nua /).map(s=>s.trim()).filter(Boolean);
-  const unk=[];
+  const unk=[],amb=[];
   segs.forEach(seg=>{
     // giữ lại các tên hàng trùng với từ xưng hô: "gạch ống" (≠ ông), "cọ lăn / cọ quét" (≠ cô)
     seg=seg.replace(/\bgach ong\b/g,'gach_ong').replace(/\bco (lan|quet)\b/g,'co_$1');
@@ -2496,11 +2536,12 @@ function parseOrderLocal(text){
     rest=' '+rest+' '; UNITW.filter(u=>!['tam','ba','ghe','xe'].includes(u)).forEach(u=>rest=rest.replace(new RegExp(' '+u+' ','g'),' '));
     rest=rest.replace(/(^| )(\d+) (\d+)(?= |$)/g,'$1$2/$3').replace(/\s+/g,' ').trim();   // "da 1 2" -> "da 1/2"
     if(!rest) return;
-    const p=matchProduct(rest.replace(/\//g,' ').replace(/\s+/g,' '))||matchProduct(rest);
+    const p=matchProduct(rest.replace(/\//g,' ').replace(/\s+/g,' '),amb)||matchProduct(rest);
     if(p) res.items.push({ten:p.ten,sl:sl??1,gia:null});
     else if(rest.length>1){ res.items.push({ten:rest,sl:sl??1,gia:null}); unk.push(rest); }
   });
   if(unk.length) res.canhBao='Không nhận ra: '+unk.join(', ')+' — sửa lại tên hàng trong toa.';
+  if(amb.length) res.canhBao=(res.canhBao?res.canhBao+'\n':'')+'Kiểm tra: '+amb.join('; ');
   return res;
 }
 // hỏi bằng hộp thoại của app (không dùng confirm của Windows — làm ô nhập mất bàn phím trên bản cài)
@@ -2518,7 +2559,7 @@ async function applyOrder(j,src){
     if(c) pickCust(c.id); else { $('#fTen').value=j.khach.ten; $('#fSdt').value=j.khach.sdt||''; $('#fDiaChi').value=j.khach.diachi||''; updateDebt(); } }
   if(j.hinhThuc==='xe'||j.hinhThuc==='ghe') setMode(j.hinhThuc);
   cur.items=cur.items.filter(x=>x.ten); const c=custById(cur.khachId),added=[];
-  (j.items||[]).forEach(it=>{ const p=prodByName(it.ten),sl=+it.sl||1,gia=it.gia?+it.gia:(p?priceFor(p,cur.mode,c):0);
+  (j.items||[]).forEach(it=>{ const p=prodByName(it.ten)||findByAlias(it.ten),sl=+it.sl||1,gia=it.gia?+it.gia:(p?priceFor(p,cur.mode,c):0);
     cur.items.push({ten:p?p.ten:it.ten,sl,dvt:p?p.dvt:'',gia,auto:!!p&&!it.gia});
     added.push(`${p?'✓':'⚠'} ${p?p.ten:it.ten}: ${fmtQ(sl)} ${p?p.dvt:''}${p?'':' (không có trong bảng giá — sửa tên hoặc nhập giá tay)'}`); });
   if(j.ghiChu) $('#fGhiChu').value=j.ghiChu;
@@ -2535,11 +2576,12 @@ async function fillFromText(){
 {"khach":{"ten":"","sdt":"","diachi":""} hoặc null,"hinhThuc":"xe"|"ghe"|null,"items":[{"ten":"","sl":0,"gia":null}],"ghiChu":"","canhBao":""}
 Quy tắc:
 - "ten" của hàng PHẢI chép đúng y nguyên một tên trong DANH SÁCH HÀNG nếu có hàng tương ứng (hiểu tiếng địa phương: "khối"=M³, "bao hà tiên"=Xi Măng Hà Tiên, "đá 1 2"=Đá 1/2, "sắt phi 10"/"sắt 10"=Sắt 10 VAS, "rưỡi"=0.5, "3 khối 6"=3.6...). Không có trong danh sách thì giữ tên như người nói và ghi vào canhBao.
+- Người bán hay VIẾT TẮT tên hàng bằng chữ cái đầu mỗi từ, số giữ nguyên (VD "xmht" = Xi Măng Hà Tiên, "cv" = Cát Vàng, "d12" = Đá 1/2, "s10" = Sắt 10...). Gặp chữ viết tắt thì đối chiếu cột "tắt" trong DANH SÁCH HÀNG, không có thì tự suy từ chữ cái đầu của tên hàng trong danh sách rồi chép đúng tên đầy đủ.
 - "sl" là số (dùng dấu chấm thập phân). "gia" chỉ điền khi người nói nêu giá riêng, còn lại null.
 - "hinhThuc": "ghe" nếu nói giao ghe/xuồng/đường sông, "xe" nếu nói giao xe/xe tải, không nói thì null.
 - "khach": LUÔN điền tên người lấy hàng nếu đơn có nhắc tới (kể cả khách MỚI chưa có trong danh sách — vẫn điền, KHÔNG đưa vào canhBao). Giữ cả cách xưng hô, VD "chị Hai", "anh Tư Bến Tre", "chú Ba". Nếu khớp một khách trong DANH SÁCH KHÁCH thì chép đúng tên đó. Có SĐT / địa chỉ thì điền vào sdt / diachi. Chỉ để null khi đơn không nói tên ai.
-DANH SÁCH HÀNG (tên | ĐVT):
-${DB.products.map(p=>p.ten+' | '+p.dvt).join('\n')}
+DANH SÁCH HÀNG (tên | ĐVT | tắt = các tên viết tắt):
+${DB.products.map(p=>{ const t=tatForAI(p); return p.ten+' | '+p.dvt+(t.length?' | tắt: '+t.join(', '):''); }).join('\n')}
 DANH SÁCH KHÁCH (tên | SĐT):
 ${DB.customers.slice(0,400).map(c=>c.ten+' | '+(c.sdt||'')).join('\n')||'(chưa có)'}`;
   try{
@@ -2682,7 +2724,7 @@ function aiContext(){
     .map(i=>`${i.ngay}|toa ${i.so}|${i.ten||'khách lẻ'}|${i.mode}|${invTotal(i)}|${i.trangThai}|`+i.items.map(it=>`${it.ten} x${it.sl}`).join('; '));
   return `Hôm nay: ${today()}. Cửa hàng: ${shopName()}. Tiền tệ VNĐ.
 BẢNG GIÁ (tên|ĐVT|giá giao xe|giá giao ghe):
-${DB.products.map(p=>`${p.ten}|${p.dvt}|${p.giaXe}|${p.giaGhe}`).join('\n')}
+${DB.products.map(p=>{ const t=tatForAI(p); return `${p.ten}|${p.dvt}|${p.giaXe}|${p.giaGhe}${t.length?"|tắt: "+t.join(", "):""}`; }).join("\n")}
 KHÁCH HÀNG (tên|SĐT|địa chỉ|hình thức|còn nợ):
 ${DB.customers.map(c=>`${c.ten}|${c.sdt||''}|${c.diachi||''}|${c.hinhThuc}|${custBalance(c.id)}`).join('\n')||'(chưa có)'}
 CÁC TOA 120 NGÀY GẦN NHẤT (ngày|số|khách|hình thức|tổng tiền|giao hàng|hàng):
