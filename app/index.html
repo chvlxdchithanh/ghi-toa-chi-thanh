@@ -660,7 +660,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.8.9</p>
+        <p class="note" id="verInfo">Phiên bản 1.9.0</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -700,10 +700,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.8.9';
+const APP_VERSION='1.9.0';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.9.0","d":"2026-12-16","items":["Android: cập nhật 1 chạm — bấm Tải bản mới, app tự tải và hiện bảng cài, chỉ cần bấm Cài đặt"]},
   {"v":"1.8.9","d":"2026-12-16","items":["Sửa lỗi in bảng giá chung: đơn giá hiện 0","Tự học tên viết tắt: sửa dòng ⚠ (AI / bộ đọc không nhận ra) thành hàng đúng thì app nhớ cách gọi đó cho lần sau"]},
   {"v":"1.8.8","d":"2026-12-16","items":["Tên viết tắt cho hàng hóa: tự hiểu chữ cái đầu (xmht = Xi Măng Hà Tiên, cv = Cát Vàng, d12 = Đá 1/2) khi gõ tên hàng, khi AI điền toa và bộ đọc trong máy","Bảng giá: nhấp đúp tên hàng để đặt thêm tên viết tắt / tên gọi khác (VD: ht, hà tiên)"]},
   {"v":"1.8.7","d":"2026-12-16","items":["Giao diện: biểu tượng vẽ gọn kiểu Facebook thay cho emoji (menu, nút bấm, thông báo)","Cài đặt: bỏ nút Có gì mới — chỉ còn Kiểm tra bản mới","Có bản cài cho điện thoại Android (file .apk)"]},
