@@ -101,17 +101,23 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           V=$(node -p "require('../../package.json').version")
           if [ "$HAS_KS" = "true" ]; then
-            printf '%s' "$KS" | base64 -d > /tmp/ks.p12; PASS="$KS_PASS"; OUT="GhiToa-ChiThanh-$V-Android.apk"
+            # khóa tạo bằng OpenSSL: tách ra file khóa + chứng chỉ rồi ký thẳng (không qua keystore của Java)
+            printf '%s' "$KS" | base64 -d > /tmp/ks.p12; OUT="GhiToa-ChiThanh-$V-Android.apk"
+            export KS_PASS
+            openssl pkcs12 -in /tmp/ks.p12 -passin env:KS_PASS -nocerts -nodes | openssl pkcs8 -topk8 -nocrypt -outform DER -out /tmp/key.pk8
+            openssl pkcs12 -in /tmp/ks.p12 -passin env:KS_PASS -clcerts -nokeys -out /tmp/cert.pem
+            SIGN="--key /tmp/key.pk8 --cert /tmp/cert.pem"
           else
             PASS=thu123456; OUT="ban-thu-$V-Android.apk"
             keytool -genkeypair -keystore /tmp/ks.p12 -storetype PKCS12 -storepass $PASS -alias thu -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Thu"
+            SIGN="--ks /tmp/ks.p12 --ks-type PKCS12 --ks-pass pass:$PASS"
             echo "::warning::Chưa có khóa ký cố định (secret ANDROID_KS) — APK này chỉ để thử, không đăng lên Releases."
           fi
           mkdir -p /tmp/apk
           $BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
-          $BT/apksigner sign --ks /tmp/ks.p12 --ks-type PKCS12 --ks-pass "pass:$PASS" --out "/tmp/apk/$OUT" /tmp/aligned.apk
+          $BT/apksigner sign $SIGN --out "/tmp/apk/$OUT" /tmp/aligned.apk
           $BT/apksigner verify --print-certs "/tmp/apk/$OUT" | head -3
-          rm -f /tmp/ks.p12; ls -la /tmp/apk
+          rm -f /tmp/ks.p12 /tmp/key.pk8 /tmp/cert.pem; ls -la /tmp/apk
       - uses: actions/upload-artifact@v4
         if: env.HAS_KS == 'true'
         with:
