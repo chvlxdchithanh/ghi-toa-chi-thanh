@@ -515,6 +515,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
         <button class="btn" id="kdToa">📝 Ghi toa</button>
         <button class="btn ok" id="kdPay">💵 Thu tiền</button>
         <button class="btn pri" id="kdStmt">🖨️ In toa tổng hợp</button>
+        <button class="btn" id="kdXl" title="File Excel cộng dồn số lượng từng món hàng và tổng tiền — không ghi ngày">📊 Xuất Excel tổng hàng</button>
       </span>
     </div>
     <div class="stats" id="kdStats"></div>
@@ -676,7 +677,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.9.2</p>
+        <p class="note" id="verInfo">Phiên bản 1.9.3</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -716,10 +717,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.9.2';
+const APP_VERSION='1.9.3';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.9.3","d":"2026-12-16","items":["Sổ khách: nút Xuất Excel tổng hàng — cộng dồn số lượng từng món và tổng tiền, không ghi ngày"]},
   {"v":"1.9.2","d":"2026-12-16","items":["Đầu trang gọn lại: tên cửa hàng và các nút ở hàng trên, 7 mục nằm trên 1 dòng bên dưới (máy tính, máy tính bảng)"]},
   {"v":"1.9.1","d":"2026-12-16","items":["Tab Khách hàng: thêm lọc Giao xe / Giao ghe","Nút nhập khách từ Excel gọn lại thành \"Nhập Excel\""]},
   {"v":"1.9.0","d":"2026-12-16","items":["Android: cập nhật 1 chạm — bấm Tải bản mới, app tự tải và hiện bảng cài, chỉ cần bấm Cài đặt"]},
@@ -1761,6 +1763,77 @@ $('#kDel').onclick=async()=>{
 $('#kdToa').onclick=()=>toaForCust(kd);
 $('#kdPay').onclick=()=>dlgPay(kd,renderKD);
 $('#kdStmt').onclick=()=>dlgStmt(kd);
+$('#kdXl').onclick=()=>dlgTongHang(kd);
+
+/* ===== Xuất Excel tổng hàng cho khách: cộng dồn số lượng từng món (cùng tên, ĐVT, đơn giá), tổng tiền — KHÔNG ghi ngày ===== */
+function tongHang(cid,f,t){
+  const m=new Map();
+  DB.invoices.filter(i=>i.khachId===cid&&(!f||i.ngay>=f)&&(!t||i.ngay<=t)).sort((a,b)=>a.ngay.localeCompare(b.ngay)||a.so-b.so)
+    .forEach(i=>i.items.forEach(it=>{ if(!it.ten) return; const k=norm(it.ten)+'|'+norm(it.dvt||'')+'|'+(+it.gia||0);
+      const r=m.get(k)||{ten:it.ten,dvt:it.dvt||'',gia:+it.gia||0,sl:0,tt:0}; r.sl+=+it.sl||0; r.tt+=Math.round((+it.sl||0)*(+it.gia||0)); m.set(k,r); }));
+  // xếp theo thứ tự trong bảng giá, hàng không có trong bảng giá để cuối
+  const ord=new Map(DB.products.map((p,i)=>[norm(p.ten),i]));
+  return [...m.values()].map(r=>(r.sl=Math.round(r.sl*1000)/1000,r)).sort((a,b)=>(ord.get(norm(a.ten))??1e9)-(ord.get(norm(b.ten))??1e9)||a.gia-b.gia);
+}
+function dlgTongHang(id){
+  const c=custById(id),dates=DB.invoices.filter(i=>i.khachId===id).map(i=>i.ngay).sort();
+  if(!dates.length){ toast('Khách này chưa có toa nào'); return; }
+  openDlg(`<h3>Xuất Excel tổng hàng — ${esc(c.ten)}</h3>
+    <p class="note" style="margin-top:-6px">Cộng dồn số lượng từng món hàng của các toa trong khoảng ngày chọn. File Excel <b>không ghi ngày</b>, chỉ có tên hàng, số lượng và tiền.</p>
+    <div class="row r2"><div><label>Lấy toa từ ngày</label><input type="date" id="thFrom" value="${dates[0]}"></div><div><label>Đến ngày</label><input type="date" id="thTo" value="${today()>dates[dates.length-1]?today():dates[dates.length-1]}"></div></div>
+    <label class="btns" style="margin-top:12px;font-weight:400;color:var(--text);justify-content:flex-start"><input type="checkbox" id="thGia" checked> Có cột đơn giá</label>
+    <label class="btns" style="font-weight:400;color:var(--text);justify-content:flex-start"><input type="checkbox" id="thNo"> Thêm dòng đã trả và còn nợ (toàn bộ công nợ hiện tại)</label>
+    <div id="thPv" class="note" style="margin:10px 0"></div>
+    <div class="btns"><button class="btn" onclick="closeDlg()">Hủy</button><button class="btn pri" id="thOk">📊 Xuất Excel</button></div>`);
+  const pv=()=>{ const L=tongHang(id,$('#thFrom').value,$('#thTo').value); $('#thPv').innerHTML=L.length?`${L.length} món hàng · tổng tiền <b>${fmt(L.reduce((a,r)=>a+r.tt,0))}</b>`:'Không có hàng trong khoảng ngày này'; };
+  ['#thFrom','#thTo'].forEach(s=>$(s).addEventListener('input',pv)); pv();
+  $('#thOk').onclick=()=>{
+    const f=$('#thFrom').value,t=$('#thTo').value; if(f&&t&&f>t){ toast('Khoảng ngày không hợp lệ'); return; }
+    const L=tongHang(id,f,t); if(!L.length){ toast('Không có hàng trong khoảng ngày này'); return; }
+    const gia=$('#thGia').checked,no=$('#thNo').checked,sum=L.reduce((a,r)=>a+r.tt,0);
+    // kiểu ô: 1 tiêu đề lớn, 2 chữ đậm, 3 ô tiêu đề cột, 4 ô chữ, 5 ô số lượng, 6 ô tiền, 7 ô chữ đậm, 8 ô tiền đậm
+    const head=['STT','Tên hàng','ĐVT','Số lượng',...(gia?['Đơn giá']:[]),'Thành tiền'], W=head.length, rows=[];
+    rows.push([[shopName(),1]],[[DB.shop.stores?.[0]?.dc?DB.shop.stores.map(s=>s.dc+(s.sdt?' - '+s.sdt:'')).join('  ·  '):'',0]],[],
+      [['BẢNG TỔNG HỢP HÀNG HÓA',1]],[['Khách hàng: '+c.ten+(c.diachi?' — '+c.diachi:'')+(c.sdt?' — ĐT '+c.sdt:''),2]],[],head.map(h=>[h,3]));
+    L.forEach((r,i)=>rows.push([[i+1,5],[r.ten,4],[r.dvt,4],[r.sl,5],...(gia?[[r.gia,6]]:[]),[r.tt,6]]));
+    const tot=(lbl,v)=>rows.push([['',7],[lbl,7],...Array(W-3).fill(['',7]),[v,8]]);
+    tot('TỔNG CỘNG',sum);
+    if(no){ const b=custBalance(id); tot('Còn nợ (tất cả)',b); }
+    const blob=xlsxBlob(rows,[6,34,9,11,...(gia?[13]:[]),15],'Tong hang',[[1,W],[2,W],[4,W],[5,W]]);
+    download('Tong-hang-'+c.ten.replace(/[\\/:*?"<>|]+/g,' ').trim()+'.xlsx',blob,blob.type); closeDlg();
+  };
+}
+/* Ghi file Excel .xlsx tối giản (không cần thư viện): rows = [[giá trị, kiểu], ...], cols = độ rộng cột, merges = [[dòng, số cột], ...] */
+function xlsxBlob(rows,cols,sheet,merges){
+  const X=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'), col=i=>String.fromCharCode(65+i);
+  const sd=rows.map((r,ri)=>`<row r="${ri+1}">`+r.map(([v,s],ci)=>{ const ref=col(ci)+(ri+1);
+    return typeof v==='number'?`<c r="${ref}" s="${s||0}"><v>${v}</v></c>`:v===''?`<c r="${ref}" s="${s||0}"/>`:`<c r="${ref}" s="${s||0}" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`; }).join('')+'</row>').join('');
+  const mg=(merges||[]).map(([r,n])=>`<mergeCell ref="A${r}:${col(n-1)}${r}"/>`).join('');
+  const files={
+    '[Content_Types].xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+    '_rels/.rels':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    'xl/workbook.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${X(sheet||'Sheet1')}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    'xl/styles.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts><fonts count="3"><font><sz val="12"/><name val="Times New Roman"/></font><font><b/><sz val="14"/><name val="Times New Roman"/></font><font><b/><sz val="12"/><name val="Times New Roman"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EEF6"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="9"><xf/><xf fontId="1" applyFont="1"/><xf fontId="2" applyFont="1"/><xf fontId="2" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf borderId="1" applyBorder="1"/><xf borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="164" borderId="1" applyNumberFormat="1" applyBorder="1"/><xf fontId="2" borderId="1" applyFont="1" applyBorder="1"/><xf numFmtId="164" fontId="2" borderId="1" applyNumberFormat="1" applyFont="1" applyBorder="1"/></cellXfs></styleSheet>`,
+    'xl/worksheets/sheet1.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sd}</sheetData>${mg?`<mergeCells count="${merges.length}">${mg}</mergeCells>`:''}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/></worksheet>`
+  };
+  return new Blob([zipStore(files)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+// nén ZIP kiểu "lưu thẳng" (không nén) — đủ cho file Excel
+function zipStore(files){
+  const te=new TextEncoder(), T=zipStore.T||(zipStore.T=Array.from({length:256},(_,n)=>{ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; return c>>>0; }));
+  const crc=b=>{ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=T[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
+  const parts=[],cen=[]; let off=0;
+  for(const [name,txt] of Object.entries(files)){
+    const nb=te.encode(name),db=te.encode(txt),cr=crc(db);
+    const h=new DataView(new ArrayBuffer(30)); h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint32(14,cr,true); h.setUint32(18,db.length,true); h.setUint32(22,db.length,true); h.setUint16(26,nb.length,true);
+    parts.push(new Uint8Array(h.buffer),nb,db);
+    const c=new DataView(new ArrayBuffer(46)); c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true); c.setUint32(16,cr,true); c.setUint32(20,db.length,true); c.setUint32(24,db.length,true); c.setUint16(28,nb.length,true); c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nb); off+=30+nb.length+db.length;
+  }
+  const cs=cen.reduce((a,b)=>a+b.length,0), e=new DataView(new ArrayBuffer(22)); e.setUint32(0,0x06054b50,true); e.setUint16(8,Object.keys(files).length,true); e.setUint16(10,Object.keys(files).length,true); e.setUint32(12,cs,true); e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)]);
+}
 
 function ledgerRows(cid){
   const rows=[];
