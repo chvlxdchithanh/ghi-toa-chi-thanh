@@ -40,6 +40,17 @@ nav button.on{background:var(--pri-soft);color:var(--pri)}
 [data-theme=dark] nav button.on{color:#8db8ff}
 .iconbtn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 11px;cursor:pointer;font-weight:600;white-space:nowrap}
 .iconbtn:hover{background:var(--bg)}
+/* biểu tượng vẽ */
+.ic{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;fill:currentColor;flex-shrink:0}
+.btn .ic,.iconbtn .ic{margin-right:1px}
+.ic-ok{color:var(--ghe)}.ic-err{color:var(--danger)}.ic-warn{color:var(--warn)}
+.btn.ok .ic,.btn.pri .ic,.btn.danger .ic,.btn.warn .ic{color:inherit}
+nav button .ic{width:20px;height:20px;vertical-align:-5px;margin-right:3px}
+nav button[data-tab=home] .ic{color:#1877f2} nav button[data-tab=giao] .ic{color:#f2711c} nav button[data-tab=toa] .ic{color:#12a594}
+nav button[data-tab=ds] .ic{color:#8b5cf6} nav button[data-tab=kh] .ic{color:#0a9cf5} nav button[data-tab=gia] .ic{color:#2ea44f} nav button[data-tab=cd] .ic{color:#65676b}
+[data-theme=dark] nav button[data-tab=cd] .ic{color:#b0b3b8}
+#themeBtn .ic{color:#8a6cff} [data-theme=dark] #themeBtn .ic{color:#f7b928}
+#aiBtn .ic{color:#1877f2} #syncChip .ic{color:#1877f2}
 main{max-width:1320px;margin:0 auto;padding:18px}
 /* điện thoại / máy tính bảng dọc: thanh chuyển mục ở dưới đáy màn hình */
 @media(max-width:760px){
@@ -51,7 +62,9 @@ main{max-width:1320px;margin:0 auto;padding:18px}
   .toast{bottom:calc(84px + env(safe-area-inset-bottom))!important}
   .ccard .nm{font-size:16px}
   .msw button{font-size:14px;padding:10px 6px}
-  nav button{min-width:0;overflow-wrap:anywhere}
+  nav button{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+  nav button .ic{width:23px;height:23px;margin:0}
+  nav button .gnum{position:absolute;top:0;left:calc(50% + 6px);margin:0}
   .brand{min-width:0;overflow:hidden}
 }
 /* điện thoại hẹp: đầu trang gọn lại cho vừa màn hình */
@@ -284,6 +297,54 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 </style>
 </head>
 <body>
+<!-- Bộ biểu tượng vẽ (thay cho emoji): mỗi emoji trong app tự đổi thành biểu tượng tương ứng — xem ICO trong phần script -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M12 2.8 2.6 10.7a1.1 1.1 0 0 0 1.4 1.7l.9-.7V20a1 1 0 0 0 1 1h4.3v-6.2h3.6V21h4.3a1 1 0 0 0 1-1v-8.3l.9.7a1.1 1.1 0 0 0 1.4-1.7z"/></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24"><path d="M2.5 5.5A1.5 1.5 0 0 1 4 4h10a1.5 1.5 0 0 1 1.5 1.5V7h2.9a1.5 1.5 0 0 1 1.2.6l2.1 2.8a1.5 1.5 0 0 1 .3.9v4.2a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 15.5zm13 3.5v3h4.2l-1.9-3z" fill-rule="evenodd"/><circle cx="7" cy="17.6" r="2.4"/><circle cx="17.2" cy="17.6" r="2.4"/></symbol>
+<symbol id="i-boat" viewBox="0 0 24 24"><path d="M11 2.5v10H4.2zM13 5l6 7.5h-6z"/><path d="M2.5 14.5h19l-2.6 5.3a2 2 0 0 1-1.8 1.2H6.9a2 2 0 0 1-1.8-1.2z"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M5 3h9.5L11 6.5H6v11.5h11.5V13l3.5-3.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2"/><path d="M18.3 2.6a1.9 1.9 0 0 1 2.7 0l.4.4a1.9 1.9 0 0 1 0 2.7l-8.3 8.3-4 1.1 1.1-4z"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 2h6a1.5 1.5 0 0 1 1.5 1.5V4H18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1.5v-.5A1.5 1.5 0 0 1 9 2M7.5 9.2v1.8h9V9.2zm0 4v1.8h9v-1.8zm0 4V19h5.5v-1.8z"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="7.8" r="3.8"/><path d="M1.5 19.2c0-3.6 3.3-6.4 7.5-6.4s7.5 2.8 7.5 6.4V21h-15z"/><circle cx="17.3" cy="8.6" r="3"/><path d="M17.6 13.6c2.8.2 4.9 2.3 4.9 5V21h-4.3v-1.8c0-2.2-.8-4.1-2.2-5.5.5-.1 1-.1 1.6-.1"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5"/><path d="M3.5 20c0-4 3.8-7 8.5-7s8.5 3 8.5 7v1h-17z"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2.5 4A1.5 1.5 0 0 1 4 2.5h7.4a1.5 1.5 0 0 1 1 .4l8.7 8.7a1.5 1.5 0 0 1 0 2.1l-7.5 7.5a1.5 1.5 0 0 1-2.1 0L2.9 12.5a1.5 1.5 0 0 1-.4-1zm5 1.8a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M21.95 9.77L21.95 14.23L19.11 14.68L18.92 15.14L20.61 17.46L17.46 20.61L15.14 18.92L14.68 19.11L14.23 21.95L9.77 21.95L9.32 19.11L8.86 18.92L6.54 20.61L3.39 17.46L5.08 15.14L4.89 14.68L2.05 14.23L2.05 9.77L4.89 9.32L5.08 8.86L3.39 6.54L6.54 3.39L8.86 5.08L9.32 4.89L9.77 2.05L14.23 2.05L14.68 4.89L15.14 5.08L17.46 3.39L20.61 6.54L18.92 8.86L19.11 9.32ZM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 19.5a5.2 5.2 0 0 1-1-10.3 6.6 6.6 0 0 1 12.4-1A5.6 5.6 0 0 1 17.5 19.5z"/></symbol>
+<symbol id="i-bot" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M11 2h2v3h4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3h4zM9 10.2a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2m6 0a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2M9.5 15.5v1.3h5v-1.3z"/><path d="M1 10h2v5H1zm20 0h2v5h-2zM8 20h8l-1 2H9z"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.6 14.6A8.8 8.8 0 1 1 9.4 3.4a7.2 7.2 0 0 0 11.2 11.2"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 2.2v2M12 19.8v2M2.2 12h2M19.8 12h2M5.1 5.1l1.4 1.4M17.5 17.5l1.4 1.4M5.1 18.9l1.4-1.4M17.5 6.5l1.4-1.4"/></symbol>
+<symbol id="i-print" viewBox="0 0 24 24"><path d="M7 2.5h10V7H7z"/><path d="M5 8h14a3 3 0 0 1 3 3v6h-3.5v-4h-13v4H2v-6a3 3 0 0 1 3-3"/><path d="M7 14.5h10v7H7z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.5 5 5 10-11"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m4.6 6.6-5.6 6.9-3.6-3.2 1.4-1.6 2 1.8 4.2-5.2z"/></symbol>
+<symbol id="i-err" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M8.6 7.2 12 10.6l3.4-3.4 1.4 1.4-3.4 3.4 3.4 3.4-1.4 1.4-3.4-3.4-3.4 3.4-1.4-1.4 3.4-3.4-3.4-3.4z"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3.8 3.8 0 0 1 3.8 3.8v5.7a3.8 3.8 0 0 1-7.6 0V5.8A3.8 3.8 0 0 1 12 2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="2.5"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M20 12a8 8 0 1 1-2.6-5.9M20.5 3.5v5h-5"/></symbol>
+<symbol id="i-money" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3.5 5.5h17A1.5 1.5 0 0 1 22 7v10a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 17V7a1.5 1.5 0 0 1 1.5-1.5M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4M5 8.5v2a2 2 0 0 0 2-2zm12 0a2 2 0 0 0 2 2v-2zM5 13.5v2h2a2 2 0 0 0-2-2m14 0a2 2 0 0 0-2 2h2z"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a7.2 7.2 0 0 1 7.2 7.2c0 5.2-7.2 12.8-7.2 12.8S4.8 14.4 4.8 9.2A7.2 7.2 0 0 1 12 2m0 4.6a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10.3 3.5a2 2 0 0 1 3.4 0l8.6 14.6a2 2 0 0 1-1.7 3H3.4a2 2 0 0 1-1.7-3zM10.9 8.5l.3 6h1.6l.3-6zm1.1 7.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6"/></symbol>
+<symbol id="i-wait" viewBox="0 0 24 24"><path d="M6 2h12v2h-1v3.3L13.6 12l3.4 4.7V20h1v2H6v-2h1v-3.3l3.4-4.7L7 7.3V4H6z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 3.5v11.5M7 10.5l5 5 5-5M4 20.5h16"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 15.5V4M7 8.5l5-5 5 5M4 20.5h16"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2h7.5v6.5H20V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2M15.5 2.4l4.1 4.1h-4.1z"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 3h11.2L21 7.8V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2m2 2v4h8.5V5zm5 8a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 5c5.2 0 9 4.4 10 7-1 2.6-4.8 7-10 7S3 14.6 2 12c1-2.6 4.8-7 10-7m0 3.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.7 2.3 9 1.8l2.2 4.9-2.3 1.8a12.6 12.6 0 0 0 6.6 6.6l1.8-2.3 4.9 2.2-.5 2.3a2.2 2.2 0 0 1-2.2 1.7C10.6 19 5 13.4 5 4.5a2.2 2.2 0 0 1 1.7-2.2"/></symbol>
+<symbol id="i-mobile" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.5 1.5h9a2 2 0 0 1 2 2v17a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-17a2 2 0 0 1 2-2M10 18.2v1.4h4v-1.4z"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zM5 9.5V19h14V9.5z"/><path d="M7 11.5h3v3H7z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20m-1.1 4.5v6.3l4.6 2.8 1.1-1.8-3.5-2.1V6.5z"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8zM18 13l.9 2.6 2.6.9-2.6.9L18 20l-.9-2.6-2.6-.9 2.6-.9z"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M2.5 6a2 2 0 0 1 2-2h4.7l2.2 2.5h8.1a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 7.5h14M15 4l3.5 3.5L15 11M20 16.5H6M9 13l-3.5 3.5L9 20"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 10V7.2a5 5 0 0 1 10 0V10h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm2.2 0h5.6V7.2a2.8 2.8 0 0 0-5.6 0z"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><rect x="3.5" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="16.5" y="3" width="4" height="18" rx="1"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M9 14.5 4 9.5l5-5M4.5 9.5h10a5.5 5.5 0 0 1 0 11H11"/></symbol>
+<symbol id="i-import" viewBox="0 0 24 24"><path d="M4 14h4.5l1.5 2.5h4l1.5-2.5H20v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 3v9M8 8.5l4 4 4-4"/></symbol>
+<symbol id="i-kbd" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3.5 5h17A1.5 1.5 0 0 1 22 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 17.5v-11A1.5 1.5 0 0 1 3.5 5M5 8v2h2V8zm4 0v2h2V8zm4 0v2h2V8zm4 0v2h2V8zM5 11.5v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2zM7.5 15v1.6h9V15z"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/></symbol>
+</defs></svg>
 <header>
   <div class="top">
     <div class="brand" id="brandName">VLXD CHÍ THÀNH<small>Phần mềm ghi toa</small></div>
@@ -599,8 +660,8 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.8.6</p>
-        <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
+        <p class="note" id="verInfo">Phiên bản 1.8.7</p>
+        <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
     </div>
@@ -639,10 +700,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.8.6';
+const APP_VERSION='1.8.7';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.8.7","d":"2026-12-16","items":["Giao diện: biểu tượng vẽ gọn kiểu Facebook thay cho emoji (menu, nút bấm, thông báo)","Cài đặt: bỏ nút Có gì mới — chỉ còn Kiểm tra bản mới","Có bản cài cho điện thoại Android (file .apk)"]},
   {"v":"1.8.6","d":"2026-12-16","items":["Có bản cài cho điện thoại Android (file .apk) — tải ở trang Releases, bản sau cài đè lên giữ nguyên dữ liệu"]},
   {"v":"1.8.5","d":"2026-12-16","items":["Kiểu chữ giống Facebook: Segoe UI trên Windows, San Francisco trên iPhone / Mac, Roboto trên Android; chữ đậm vừa phải, mịn hơn"]},
   {"v":"1.8.4","d":"2026-12-16","items":["Thêm tab 🚚 Cần giao: toa cần giao hôm nay, toa trễ hẹn, toa chưa hẹn ngày — bấm ✔ Đã giao ngay trong danh sách","Sửa lỗi bản web báo Mất mạng dù có mạng: thư viện đồng bộ để sẵn trong app và tự thử kết nối lại","Điện thoại: đầu trang gọn lại, không bị tràn màn hình"]},
@@ -716,6 +778,36 @@ function uid(p){ DB.seq++; return p+DB.seq+'_'+Date.now().toString(36)+Math.rand
 
 /* ================= TIỆN ÍCH ================= */
 const $=s=>document.querySelector(s);
+/* ===== Biểu tượng vẽ thay emoji =====
+   Chữ trong app vẫn viết emoji cho dễ đọc code; khi hiện ra màn hình, emoji tự đổi thành biểu tượng vẽ (bộ <symbol id="i-…"> ở đầu trang).
+   Trong ô chọn (option) không vẽ được hình → bỏ emoji, chỉ để chữ. */
+const ICO={'🏠':'home','🚚':'truck','⛵':'boat','🚤':'boat','📝':'edit','✏️':'edit','✏':'edit','📋':'list','👥':'users','👤':'user','💲':'tag','⚙️':'gear','⚙':'gear',
+  '☁️':'cloud','☁':'cloud','🤖':'bot','🌙':'moon','☀️':'sun','☀':'sun','🖨️':'print','🖨':'print','✔':'check','✓':'check','✅':'ok','❌':'err','⛔':'err','✕':'close',
+  '🎤':'mic','⏹':'stop','🔄':'refresh','💰':'money','💵':'money','📍':'pin','⚠️':'warn','⚠':'warn','⏳':'wait','➕':'plus','⬇️':'down','⬇':'down','⬆️':'up','⬆':'up',
+  '📥':'import','📄':'file','💾':'save','👁️':'eye','👁':'eye','📞':'phone','📱':'mobile','📅':'cal','🕓':'clock','🎉':'spark','✨':'spark','📂':'folder','🔀':'swap',
+  '🔒':'lock','🔐':'lock','📊':'chart','↩':'undo','⌨️':'kbd','⌨':'kbd','◀':'prev','▶':'next'};
+const ICO_RE=new RegExp('('+Object.keys(ICO).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\uFE0F?','gu');
+const ic=n=>`<svg class="ic ic-${n}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+function icText(t){   // 1 đoạn chữ có emoji → thay bằng các biểu tượng
+  const p=t.parentNode; if(!p||!p.closest||p.closest("svg")) return;
+  if(p.closest('option,optgroup,select,textarea,script,style,title,.pdoc,#printArea')){ if(p.closest('option,optgroup')){ const s=t.data.replace(ICO_RE,'').replace(/^\s+/,''); if(s!==t.data) t.data=s; } return; }
+  const s=t.data; ICO_RE.lastIndex=0; if(!ICO_RE.test(s)) return; ICO_RE.lastIndex=0;
+  const f=document.createDocumentFragment(); let last=0,m;
+  while((m=ICO_RE.exec(s))){ if(m.index>last) f.appendChild(document.createTextNode(s.slice(last,m.index)));
+    const tpl=document.createElement('template'); tpl.innerHTML=ic(ICO[m[1]]); f.appendChild(tpl.content.firstChild); last=m.index+m[0].length; }
+  if(last<s.length) f.appendChild(document.createTextNode(s.slice(last)));
+  p.replaceChild(f,t);
+}
+function iconize(root){
+  if(!root) return; if(root.nodeType===3) return icText(root); if(root.nodeType!==1&&root.nodeType!==11) return;
+  if(root.nodeType===1&&root.closest('svg')) return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), L=[]; let n;
+  while((n=w.nextNode())){ ICO_RE.lastIndex=0; if(ICO_RE.test(n.data)) L.push(n); }
+  L.forEach(icText);
+}
+new MutationObserver(ms=>{ for(const m of ms){ if(m.type==='characterData') icText(m.target); else m.addedNodes.forEach(iconize); } })
+  .observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+iconize(document.body);
 // Bản cài máy tính: sau hộp thoại confirm/alert/prompt của Windows, ô nhập không gõ được nữa (lỗi của Electron).
 // Gọi xong hộp thoại thì xin cửa sổ lấy lại bàn phím, rồi trả con trỏ về ô đang gõ dở.
 if(window.native?.refocus) ['confirm','alert','prompt'].forEach(fn=>{
@@ -2902,8 +2994,6 @@ function showUpdBar(L){
   }
   localStorage.setItem('chithanh_seen_ver',APP_VERSION); })();
 $('#updCheck').onclick=()=>{ $('#updMsg').textContent='Đang kiểm tra…'; checkUpdate(true); };
-$('#updNews').onclick=()=>openDlg(`<h3>📋 Có gì mới</h3>${CHANGES.map(c=>`<p style="margin:10px 0 4px"><b>Bản ${c.v}</b> <span class="muted">· ${dvn(c.d)}</span></p><ul style="margin:0;padding-left:20px">${c.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`).join('')}
-  <div class="btns"><button class="btn pri" onclick="closeDlg()">Đóng</button></div>`);
 setTimeout(()=>checkUpdate(false),5000);
 setInterval(()=>checkUpdate(false),3*3600e3);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&Date.now()-updLast>30*60e3) checkUpdate(false); });
