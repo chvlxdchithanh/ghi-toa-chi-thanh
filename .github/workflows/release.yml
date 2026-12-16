@@ -77,6 +77,7 @@ jobs:
           sed -i "s/versionCode [0-9]*/versionCode $CODE/; s/versionName \"[^\"]*\"/versionName \"$V\"/" app/build.gradle
           grep -E "versionCode|versionName" app/build.gradle
           # biểu tượng: cắt bỏ góc bo trong suốt rồi vẽ đủ các cỡ (máy tự bo tròn / vuông theo hãng)
+          command -v convert >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null; }
           IMG=$(command -v magick || command -v convert)
           $IMG ../../build/icon.png -crop 824x824+100+100 +repage -background '#1a6ea0' -alpha remove -alpha off /tmp/sq.png
           for d in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
