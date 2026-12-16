@@ -171,6 +171,12 @@ jobs:
           # luôn đánh dấu bản có số phiên bản cao nhất là mới nhất (app tự cập nhật dựa vào đây)
           MAX=$(gh release list --limit 100 --json tagName -q '.[].tagName' | sort -V | tail -1)
           [ -n "$MAX" ] && gh release edit "$MAX" --latest
+          # chỉ giữ bản phát hành mới nhất: xóa các bản cũ (giữ lại tag trong lịch sử code, chỉ xóa trang phát hành + file cài)
+          if [ -n "$MAX" ] && [ "$MAX" = "$GITHUB_REF_NAME" ]; then
+            gh release list --limit 200 --json tagName -q '.[].tagName' | grep -vxF "$MAX" | while read -r T; do
+              echo "Xóa bản cũ $T"; gh release delete "$T" --yes
+            done
+          fi
       - name: Lưu bản build thử
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v4
