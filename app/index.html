@@ -677,7 +677,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.9.3</p>
+        <p class="note" id="verInfo">Phiên bản 1.9.4</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -717,10 +717,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.9.3';
+const APP_VERSION='1.9.4';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.9.4","d":"2026-12-16","items":["Gõ / dán / nói đơn hàng: hiểu thêm ở đâu (địa chỉ), SĐT, đã cọc bao nhiêu, giao ngày nào (mai, mốt, thứ 7, 20/12…), lấy luôn, chuyển khoản / tiền mặt — tự điền vào toa"]},
   {"v":"1.9.3","d":"2026-12-16","items":["Sổ khách: nút Xuất Excel tổng hàng — cộng dồn số lượng từng món và tổng tiền, không ghi ngày"]},
   {"v":"1.9.2","d":"2026-12-16","items":["Đầu trang gọn lại: tên cửa hàng và các nút ở hàng trên, 7 mục nằm trên 1 dòng bên dưới (máy tính, máy tính bảng)"]},
   {"v":"1.9.1","d":"2026-12-16","items":["Tab Khách hàng: thêm lọc Giao xe / Giao ghe","Nút nhập khách từ Excel gọn lại thành \"Nhập Excel\""]},
@@ -2603,9 +2604,10 @@ function matchProduct(q,amb){
   return best;
 }
 /* Tên khách mới trong đơn: "chị Hai lấy 20 ký sắt 6", "Khách: anh Tư Bến Tre, ...", "Ghi cho chú Ba 10 bao..." */
-const XUNG_HO='anh|chị|chú|cô|ông|bà|em|dì|cậu|thím|bác|mợ|dượng|chủ|nhà|quán|tiệm|cửa hàng|công trình';
+const XUNG_HO='anh|chị|chú|cô|ông|bà|em|dì|cậu|thím|bác|mợ|dượng|chủ|nhà|quán|tiệm|cửa hàng|công trình', XUNG_HO_VN=XUNG_HO;
 function extractCustName(text){
   const s=String(text||'').trim().replace(/\s+/g,' ');
+  const XUNG_HO=XUNG_HO_VN+'|chi|chu|co|ong|ba|di|cau|thim|bac|mo|duong|quan|tiem|cua hang|cong trinh';   // cả khi gõ không dấu
   let m=s.match(/^(?:tên )?khách(?: hàng)?\s*[:\-]\s*([^,;\n]+?)(?=[,;\n]|\s+\d|$)/i)
     ||s.match(new RegExp(`^(?:ghi (?:toa )?cho |toa cho |cho )?((?:${XUNG_HO})\\s+[^\\d,;:\\n]+?)\\s+(?:lấy|mua|đặt|cần|kêu|lay|dat|can|keu)\\b`,'i'))
     ||s.match(new RegExp(`^(?:ghi (?:toa )?cho |toa cho )((?:${XUNG_HO})?\\s*[^\\d,;:\\n]+?)\\s*[:,]?\\s+\\d`,'i'));
@@ -2613,10 +2615,85 @@ function extractCustName(text){
   const ten=m[1].trim().replace(/[.:]+$/,''); if(ten.length<2||ten.split(' ').length>6) return null;
   return ten.charAt(0).toUpperCase()+ten.slice(1);
 }
+/* ===== Đọc chi tiết trong đơn: ở đâu (địa chỉ), SĐT, đã cọc / trả trước bao nhiêu, giao ngày nào, lấy luôn hay chưa, trả tiền mặt / chuyển khoản.
+   Chạy trên chữ đã bỏ dấu nhưng giữ đúng vị trí từng ký tự, để lấy lại địa chỉ có dấu từ câu gốc. Phần đã đọc được xóa khỏi câu trước khi tách hàng. */
+const VN_DOW=['chủ nhật','thứ hai','thứ ba','thứ tư','thứ năm','thứ sáu','thứ bảy'];
+function moneyVN(num,unit,tail){
+  let v=parseFloat(String(num).replace(/[.,](?=\d{3}(\D|$))/g,'').replace(',','.')); if(!isFinite(v)) return null;
+  const u=(unit||'').trim(), mul=/^(trieu|tr|cu|chai|m)$/.test(u)?1e6:/^(nghin|ngan|k|ng|ca|lit|xi)$/.test(u)?1e3:1;
+  if(mul===1e6&&tail){ v+=tail==='ruoi'?0.5:+('0.'+tail); }
+  else if(mul===1e3&&tail==='ruoi') v+=0.5;
+  v*=mul; if(mul===1&&v<1000) v*=1000;   // "cọc 500" = 500 nghìn
+  return Math.round(v);
+}
+function dateVN(s){
+  const T=today(), dow=new Date(T+'T12:00:00').getDay();
+  let m;
+  if(/^(hom nay|bua nay|ngay hom nay)$/.test(s)) return T;
+  if(/^(ngay )?(mai|bua mai)$/.test(s)) return addDays(T,1);
+  if(/^(ngay )?(mot|bua mot|kia|ngay kia)$/.test(s)) return addDays(T,2);
+  if(/^tuan (sau|toi)$/.test(s)) return addDays(T,7);
+  if((m=s.match(/^(?:thu (2|3|4|5|6|7|hai|ba|tu|nam|sau|bay)|(chu nhat|cn))( tuan (?:sau|toi))?$/))){
+    const map={2:1,3:2,4:3,5:4,6:5,7:6,hai:1,ba:2,tu:3,nam:4,sau:5,bay:6}, d=m[2]?0:map[m[1]];
+    let k=(d-dow+7)%7||7; if(m[3]&&k<7) k+=7; return addDays(T,k);
+  }
+  if((m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/))){
+    const d=+m[1],mo=+m[2]; if(d<1||d>31||mo<1||mo>12) return null;
+    let y=m[3]?+m[3]:+T.slice(0,4); if(y<100) y+=2000;
+    let r=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`; if(!m[3]&&r<addDays(T,-60)) r=`${y+1}`+r.slice(4); return r;
+  }
+  if((m=s.match(/^(?:ngay )?(\d{1,2})$/))){ const d=+m[1]; if(d<1||d>31) return null;
+    let r=T.slice(0,8)+String(d).padStart(2,'0'); if(r<T){ const n=new Date(T+'T12:00:00'); n.setMonth(n.getMonth()+1,d); r=n.toISOString().slice(0,10); } return r; }
+  return null;
+}
+function extractDetails(text){
+  text=String(text||'').normalize('NFC');
+  const chars=[...text], n=chars.map(ch=>/\s/.test(ch)?ch:(norm(ch)||ch)).join('').toLowerCase();
+  const raw=chars.join(''); let mask=n; const out={diachi:'',sdt:'',daTra:null,ngayGiao:'',daGiao:null,thanhToan:''};
+  // n và raw cùng độ dài nếu mỗi ký tự norm ra đúng 1 ký tự; không thì chỉ lấy chữ không dấu
+  const same=n.length===raw.length, pick=(a,b)=>same?raw.slice(a,b):n.slice(a,b);
+  const cut=(a,b)=>{ mask=mask.slice(0,a)+' '.repeat(b-a)+mask.slice(b); };
+  const STOP=`(?=\\s*[,;\\n.!]|\\s*$|\\s+(?:lay|mua|dat|can|keu|giao|coc|da|ngay|mai|mot|thu|chu nhat|sdt|dt|so dt|so dien|bang|di|tra|dua|chuyen|ck|tien|hen|muon|toi|em|anh|chi|chu|nha|nhe|voi|va|roi|gom|gui|ung)(?=\\s|$)|\\s+\\d{1,2}[\\/\\-.]\\d{1,2}(?:[\\/\\-.]\\d{2,4})?(?=\\s|$|[,;.]))`;
+  let m;
+  // SĐT
+  if((m=/(?:(?:sdt|so dt|so dien thoai|dt)\s*:?\s*)?(?<![\d.])(0\d{2,3}[\s.\-]?\d{3}[\s.\-]?\d{3,4})(?![\d])/.exec(mask))){ const d=m[1].replace(/\D/g,''); if(d.length===10||d.length===11){ out.sdt=d; cut(m.index,m.index+m[0].length); } }
+  // tiền cọc / trả trước
+  const KW='(?:da\\s+)?(?:dat\\s+coc|coc|tra\\s+truoc|dua\\s+truoc|ung\\s+truoc|gui\\s+truoc|da\\s+dua|da\\s+tra|da\\s+chuyen(?:\\s+khoan)?|chuyen(?:\\s+khoan)?\\s+truoc|tra|dua)';
+  const re=new RegExp(`(?:^|[\\s,;])(${KW})(?:\\s+(?:truoc|roi|la|duoc|cho))*\\s*:?\\s*(\\d+(?:[.,]\\d+)*)\\s*(trieu|tr|cu|m|nghin|ngan|k|ng|dong|d|xi)?(?:\\s*(\\d{1,3}|ruoi))?(?=\\s|$|[,;.])`,'g');
+  while((m=re.exec(mask))){
+    const unit=(m[3]||''), after=mask.slice(m.index+m[0].length).trim().split(/\s+/)[0]||'';
+    if(!unit&&UNITW.includes(after)) continue;   // "đưa 2 bao" là hàng, không phải tiền
+    const v=moneyVN(m[2],unit,m[4]); if(v>0){ out.daTra=(out.daTra||0)+v; const st=m.index+(m[0].match(/^[\s,;]/)?1:0); cut(st,m.index+m[0].length); }
+  }
+  // thanh toán
+  if((m=/(?:^|\s)(chuyen khoan|ck|tien mat)(?=\s|$|[,;.])/.exec(mask))){ out.thanhToan=m[1]==='tien mat'?'Tiền mặt':'Chuyển khoản'; cut(m.index,m.index+m[0].length); }
+  // ở đâu: "ở Ấp 3", "tại chợ Phong Thạnh", "giao về / tới / xuống Tân Phong", "địa chỉ: ..." (đọc trước ngày giao: "giao về Tân Phong 20/12")
+  const ra=new RegExp(`(?:^|[\\s,;])(?:o|tai|dia chi|d/c|dc|(giao (?:hang )?)(?:ve|toi|den|len|xuong|vo|vao|ra|tai|o|qua|cho)|(cho )(?:ve|toi|den|xuong|vo|vao|ra|qua))\\s*:?\\s+([^,;\\n!]{2,60}?)${STOP}`,'g');
+  while((m=ra.exec(mask))){
+    const s=m.index+m[0].length-m[3].length, v=pick(s,s+m[3].length).trim().replace(/[.:]+$/,'');
+    if(!v||/^\d+([.,]\d+)?$/.test(v)) continue;
+    const w1=norm(v).split(' ')[0];
+    if(/^\s*o\s/.test(m[0])&&/\d\s*$/.test(mask.slice(0,m.index))&&/^(khoa|cam|dien|bi|cung|dia|banh|gach|chuot|kh)/.test(w1)) continue;   // "2 ổ khóa" là hàng
+    if(/^(nha|day|do|kia|nay|cua hang|tiem|ben nay)$/.test(norm(v))) continue;                              // "ở nhà", "ở đây": không phải địa chỉ
+    out.diachi=v.split(' ').map(w=>w&&w[0].toUpperCase()+w.slice(1)).join(' ');
+    // giữ lại chữ "giao" / "chở" để còn đọc được ngày giao đứng sau địa chỉ
+    const st=m.index+(m[0].match(/^[\s,;]/)?1:0)+((m[1]||m[2]||'').length); cut(st,m.index+m[0].length); break;
+  }
+  // giao ngày nào
+  const DT='(hom nay|bua nay|ngay mai|bua mai|mai|ngay mot|bua mot|ngay kia|mot|tuan sau|tuan toi|(?:thu (?:2|3|4|5|6|7|hai|ba|tu|nam|sau|bay)|chu nhat|cn)(?: tuan (?:sau|toi))?|\\d{1,2}[\\/\\-.]\\d{1,2}(?:[\\/\\-.]\\d{2,4})?|ngay \\d{1,2})';
+  const rd=new RegExp(`(?:^|[\\s,;])(?:(?:giao|hen|cho|lay|den|toi|ve|chuyen)(?:\\s+(?:hang|do|vao|luc|cho khach))*\\s+(?:(?:sang|chieu|trua|toi)\\s+)?|ngay giao\\s*:?\\s*|(?:sang|chieu|trua)\\s+|(?=ngay mai|ngay mot|ngay kia|thu |chu nhat|tuan sau|tuan toi|hom nay))(?:vao\\s+)?(?:ngay\\s+)?${DT}(?=\\s|$|[,;.!])`,'g');
+  while((m=rd.exec(mask))){ const d=dateVN(m[1].replace(/^ngay (\d)/,'$1')); if(d){ out.ngayGiao=d; const st=m.index+(m[0].match(/^[\s,;]/)?1:0); cut(st,m.index+m[0].length); break; } }
+  if((m=/(?:^|\s)(lay luon|lay lien|cho luon|cho lien|giao luon|giao lien|da giao|giao roi|lay ve luon|lay lien tay)(?=\s|$|[,;.])/.exec(mask))){ out.daGiao=true; cut(m.index,m.index+m[0].length); }
+  // phần còn lại (có dấu) để đọc tên khách và hàng
+  let rest=''; for(let i=0;i<chars.length;i++) rest+=mask[i]===' '&&n[i]!==' '?' ':chars[i];
+  out.rest=same?rest.replace(/[ \t]+/g,' '):mask;
+  return out;
+}
 function parseOrderLocal(text){
+  const D=extractDetails(text); text=D.rest;
   let t=' '+norm(text).replace(/(\d),(\d)/g,'$1.$2').replace(/[^a-z0-9./\n,;]/g,' ')+' ';
-  const res={khach:null,hinhThuc:null,items:[],ghiChu:'',canhBao:''};
-  if(/ (ghe|xuong|ghe tau|duong song) /.test(t)) res.hinhThuc='ghe'; else if(/ (giao xe|xe tai|bang xe|cho xe|xe ben) /.test(t)) res.hinhThuc='xe';
+  const res={khach:null,hinhThuc:null,items:[],ghiChu:'',canhBao:'',daTra:D.daTra,giao:{ngay:D.ngayGiao||null,daGiao:D.daGiao},thanhToan:D.thanhToan||null};
+  if(/ (ghe|xuong|ghe tau|duong song) /.test(t)) res.hinhThuc='ghe'; else if(/ (giao xe|xe tai|bang xe|cho xe|xe ben|di xe|xe cho|xe giao) /.test(t)) res.hinhThuc='xe';
   // tên khách (cũ hoặc mới) bỏ ra trước khi tách hàng, để "chị Hai" không bị hiểu thành số 2
   const nm=extractCustName(text); if(nm){ res.khach={ten:nm}; t=t.replace(new RegExp('\\b'+norm(nm).replace(/[^a-z0-9 ]/g,'').replace(/ +/g,'\\s+')+'\\b'),' '); }
   t=t.replace(/\b(giao|cho toi|cho|bang|di|xe tai|xe ben|xe|ghe tau|ghe|xuong|duong song|khach hang|khach|ten)\b/g,' ');
@@ -2644,6 +2721,7 @@ function parseOrderLocal(text){
     if(p) res.items.push({ten:p.ten,sl:sl??1,gia:null});
     else if(rest.length>1){ res.items.push({ten:rest,sl:sl??1,gia:null}); unk.push(rest); }
   });
+  if(D.diachi||D.sdt){ res.khach=res.khach||{ten:''}; if(D.diachi) res.khach.diachi=D.diachi; if(D.sdt) res.khach.sdt=D.sdt; }
   if(unk.length) res.canhBao='Không nhận ra: '+unk.join(', ')+' — sửa lại tên hàng trong toa.';
   if(amb.length) res.canhBao=(res.canhBao?res.canhBao+'\n':'')+'Kiểm tra: '+amb.join('; ');
   return res;
@@ -2659,17 +2737,32 @@ function askNewToa(){ return new Promise(ok=>{
 async function applyOrder(j,src){
   showTab('toa');
   if(cur.id||itemsClean().length){ if(await askNewToa()) newToa(); }
-  if(j.khach&&j.khach.ten){ const c=findCustomer(j.khach.ten,j.khach.sdt)||DB.customers.find(c=>norm(c.ten)===norm(j.khach.ten));
-    if(c) pickCust(c.id); else { $('#fTen').value=j.khach.ten; $('#fSdt').value=j.khach.sdt||''; $('#fDiaChi').value=j.khach.diachi||''; updateDebt(); } }
+  const K=j.khach||{}, det=[];
+  if(K.ten){
+    // trùng tên nhiều khách: ưu tiên đúng SĐT, rồi đúng địa chỉ (ở đâu)
+    const same=DB.customers.filter(c=>norm(c.ten)===norm(K.ten)), ns=String(K.sdt||'').replace(/\D/g,''), nd=norm(K.diachi||'');
+    const c=(ns&&same.find(c=>String(c.sdt||'').replace(/\D/g,'')===ns))||(nd&&same.find(c=>c.diachi&&(norm(c.diachi).includes(nd)||nd.includes(norm(c.diachi)))))||findCustomer(K.ten,K.sdt)||same[0];
+    if(c) pickCust(c.id); else { $('#fTen').value=K.ten; $('#fSdt').value=''; $('#fDiaChi').value=''; updateDebt(); }
+  }
+  if(K.sdt&&!$('#fSdt').value.trim()) $('#fSdt').value=K.sdt;
+  if(K.diachi){ $('#fDiaChi').value=K.diachi; det.push('Ở đâu: '+K.diachi); }
   if(j.hinhThuc==='xe'||j.hinhThuc==='ghe') setMode(j.hinhThuc);
+  const G=j.giao||{};
+  if(G.daGiao===true){ $('#fTrangThai').value='Đã giao'; fGiaoUpd(); det.push('Giao hàng: đã giao (khách lấy luôn)'); }
+  else if(/^\d{4}-\d{2}-\d{2}$/.test(G.ngay||'')){ $('#fTrangThai').value='Chưa giao'; $('#fNgayGiao').value=G.ngay; fGiaoUpd();
+    const d=new Date(G.ngay+'T12:00:00'); det.push(`Giao ngày: ${VN_DOW[d.getDay()]} ${dvn(G.ngay)}`); }
+  const dt=+j.daTra||0; if(dt>0){ $('#fDaTra').value=fmt(dt); det.push('Đã cọc / trả trước: '+fmt(dt)+(j.thanhToan?' ('+j.thanhToan.toLowerCase()+')':'')); }
+  else if(j.thanhToan) det.push('Thanh toán: '+j.thanhToan.toLowerCase());
+  if(j.hinhThuc) det.push('Hình thức: '+modeName(j.hinhThuc).toLowerCase());
   cur.items=cur.items.filter(x=>x.ten); const c=custById(cur.khachId),added=[];
   (j.items||[]).forEach(it=>{ const p=prodByName(it.ten)||findByAlias(it.ten),sl=+it.sl||1,gia=it.gia?+it.gia:(p?priceFor(p,cur.mode,c):0);
     cur.items.push({ten:p?p.ten:it.ten,sl,dvt:p?p.dvt:'',gia,auto:!!p&&!it.gia,...(p?{}:{hoc:it.ten})});   // hoc: chữ gốc của dòng ⚠ — sửa thành hàng đúng thì app nhớ làm tên viết tắt
     added.push(`${p?'✓':'⚠'} ${p?p.ten:it.ten}: ${fmtQ(sl)} ${p?p.dvt:''}${p?'':' (không có trong bảng giá — sửa tên hoặc nhập giá tay)'}`); });
-  if(j.ghiChu) $('#fGhiChu').value=j.ghiChu;
+  const gc=[j.ghiChu,j.thanhToan&&!norm(j.ghiChu||'').includes(norm(j.thanhToan))?(dt>0?'Cọc '+j.thanhToan.toLowerCase():j.thanhToan):''].filter(Boolean).join('. ');
+  if(gc) $('#fGhiChu').value=gc;
   renderItems(); recalc();
   if(added.length){ $('#aiToaText').value=''; $('#aiToaText').placeholder='Đã điền vào toa. Dán / nói đơn tiếp theo ở đây…'; }   // ô trống sẵn cho đơn tiếp theo
-  $('#aiToaOut').innerHTML=`<div class="msg a">${esc(src)}\nĐã điền ${added.length} dòng vào toa${j.hinhThuc?' ('+modeName(j.hinhThuc).toLowerCase()+')':''}${j.khach?' cho '+esc(j.khach.ten):''}:\n${esc(added.join('\n'))||'(không nhận ra mặt hàng nào)'}${j.canhBao?'\n\n⚠ '+esc(j.canhBao):''}${added.some(x=>x.startsWith('⚠'))?'\n\nSửa tên dòng ⚠ thành hàng đúng trong toa — app sẽ nhớ cách gọi đó cho lần sau.':''}\n\nKiểm tra lại rồi bấm Lưu toa.</div>`;
+  $('#aiToaOut').innerHTML=`<div class="msg a">${esc(src)}\nĐã điền ${added.length} dòng vào toa${j.hinhThuc?' ('+modeName(j.hinhThuc).toLowerCase()+')':''}${j.khach&&j.khach.ten?' cho '+esc(j.khach.ten):''}:\n${det.length?esc(det.join('\n'))+'\n':''}${esc(added.join('\n'))||'(không nhận ra mặt hàng nào)'}${j.canhBao?'\n\n⚠ '+esc(j.canhBao):''}${added.some(x=>x.startsWith('⚠'))?'\n\nSửa tên dòng ⚠ thành hàng đúng trong toa — app sẽ nhớ cách gọi đó cho lần sau.':''}\n\nKiểm tra lại rồi bấm Lưu toa.</div>`;
 }
 async function fillFromText(){
   const text=$('#aiToaText').value.trim(); if(!text){ toast('Nói hoặc gõ nội dung đơn hàng'); return; }
@@ -2677,8 +2770,13 @@ async function fillFromText(){
   if(!hasAIKey()){ applyOrder(parseOrderLocal(text),'📋 Bộ đọc trong máy (không dùng AI).'); return; }
   btn.disabled=true; out.innerHTML='<div class="note"><span class="spin"></span> AI đang đọc đơn hàng…</div>';
   const sys=`Bạn là trợ lý ghi toa (hóa đơn) cho cửa hàng vật liệu xây dựng ở miền Tây Việt Nam. Đọc nội dung đơn hàng (có thể là lời nói được chép lại, sai chính tả) và trả về DUY NHẤT một JSON:
-{"khach":{"ten":"","sdt":"","diachi":""} hoặc null,"hinhThuc":"xe"|"ghe"|null,"items":[{"ten":"","sl":0,"gia":null}],"ghiChu":"","canhBao":""}
+{"khach":{"ten":"","sdt":"","diachi":""} hoặc null,"hinhThuc":"xe"|"ghe"|null,"giao":{"ngay":"YYYY-MM-DD"|null,"daGiao":true|false|null},"daTra":số|null,"thanhToan":"Tiền mặt"|"Chuyển khoản"|null,"items":[{"ten":"","sl":0,"gia":null}],"ghiChu":"","canhBao":""}
+Hôm nay là ${VN_DOW[new Date(today()+'T12:00:00').getDay()]}, ngày ${today()}.
 Quy tắc:
+- "khach.diachi": người đó Ở ĐÂU / giao tới đâu (VD "chị Hai ở Ấp 3" → diachi "Ấp 3"; "giao về Tân Phong" → "Tân Phong"). Viết hoa chữ đầu, KHÔNG để địa chỉ dính vào tên.
+- "giao.ngay": ngày hẹn giao, đổi sang YYYY-MM-DD theo hôm nay ("mai", "mốt", "thứ 7", "chủ nhật tuần sau", "20/12", "ngày 25"). "giao.daGiao": true nếu khách lấy luôn / đã giao rồi; có hẹn ngày thì false.
+- "daTra": số tiền khách ĐÃ cọc / trả trước / đưa trước, đổi ra số đồng ("2 triệu"=2000000, "2tr5"=2500000, "500k"="500 nghìn"=500000, "1 triệu rưỡi"=1500000). Không nói thì null. "thanhToan": chuyển khoản / CK → "Chuyển khoản", tiền mặt → "Tiền mặt".
+- Địa chỉ, ngày giao, tiền cọc, cách thanh toán KHÔNG phải mặt hàng — không đưa vào items.
 - "ten" của hàng PHẢI chép đúng y nguyên một tên trong DANH SÁCH HÀNG nếu có hàng tương ứng (hiểu tiếng địa phương: "khối"=M³, "bao hà tiên"=Xi Măng Hà Tiên, "đá 1 2"=Đá 1/2, "sắt phi 10"/"sắt 10"=Sắt 10 VAS, "rưỡi"=0.5, "3 khối 6"=3.6...). Không có trong danh sách thì giữ tên như người nói và ghi vào canhBao.
 - Người bán hay VIẾT TẮT tên hàng bằng chữ cái đầu mỗi từ, số giữ nguyên (VD "xmht" = Xi Măng Hà Tiên, "cv" = Cát Vàng, "d12" = Đá 1/2, "s10" = Sắt 10...). Gặp chữ viết tắt thì đối chiếu cột "tắt" trong DANH SÁCH HÀNG, không có thì tự suy từ chữ cái đầu của tên hàng trong danh sách rồi chép đúng tên đầy đủ.
 - "sl" là số (dùng dấu chấm thập phân). "gia" chỉ điền khi người nói nêu giá riêng, còn lại null.
@@ -2693,6 +2791,10 @@ ${DB.customers.slice(0,400).map(c=>c.ten+' | '+(c.sdt||'')).join('\n')||'(chưa 
     t=t.replace(/^```(json)?|```$/gm,'').trim();
     const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)),loc=parseOrderLocal(text);
     if(!(j.khach&&j.khach.ten)&&loc.khach) j.khach=loc.khach;   // AI bỏ sót tên khách (thường là khách mới) -> lấy tên bộ đọc trong máy tìm được
+    // AI bỏ sót chi tiết nào thì lấy của bộ đọc trong máy
+    if(j.khach&&loc.khach){ if(!j.khach.diachi&&loc.khach.diachi) j.khach.diachi=loc.khach.diachi; if(!j.khach.sdt&&loc.khach.sdt) j.khach.sdt=loc.khach.sdt; }
+    j.giao=j.giao||{}; if(!j.giao.ngay&&loc.giao.ngay) j.giao.ngay=loc.giao.ngay; if(j.giao.daGiao==null&&loc.giao.daGiao!=null) j.giao.daGiao=loc.giao.daGiao;
+    if(!(+j.daTra>0)&&loc.daTra) j.daTra=loc.daTra; if(!j.thanhToan&&loc.thanhToan) j.thanhToan=loc.thanhToan;
     if(!(j.items||[]).length&&loc.items.length) await applyOrder({...loc,khach:j.khach||loc.khach,hinhThuc:j.hinhThuc||loc.hinhThuc},`🤖 AI ${AI_NAME[aiCfg().prov]} không tách được mặt hàng — đã dùng bộ đọc trong máy.`);
     else await applyOrder(j,`🤖 AI ${AI_NAME[aiCfg().prov]} đã đọc đơn.`);
   }catch(e){
