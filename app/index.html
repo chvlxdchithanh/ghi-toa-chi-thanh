@@ -601,7 +601,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
         <h2>Phiên bản</h2>
         <p class="note" id="verInfo">Phiên bản 1.8.5</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><button class="btn" id="updNews">📋 Có gì mới</button><span class="note" id="updMsg"></span></div>
-        <p class="note">Tải bản mới nhất cho Windows / macOS tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
+        <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
     </div>
   </div>
@@ -2830,7 +2830,7 @@ async function fetchLatest(){
   }
   const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status);
   const j=await r.json(),v=String(j.tag_name||'').replace(/^v/,''),ua=navigator.userAgent;
-  const want=!window.native?/KhongCanCai\.zip$/:/Mac/.test(ua)?/macOS.*\.dmg$/:/Windows-Setup\.exe$/;
+  const want=IS_CAP?/Android\.apk$/:!window.native?/KhongCanCai\.zip$/:/Mac/.test(ua)?/macOS.*\.dmg$/:/Windows-Setup\.exe$/;
   const a=(j.assets||[]).find(x=>want.test(x.name));
   let news=[]; try{ news=newsSince(changesFrom(await (await fetch(WEB_URL+'index.html?check='+Date.now(),{cache:'no-store'})).text()),APP_VERSION); }catch(e){}
   return {v,news,url:a?a.browser_download_url:j.html_url,page:j.html_url,file:a?a.name:''};
@@ -2863,7 +2863,7 @@ async function onNativeUpd(s){
 if(NATIVE_UPD) window.native.onUpd(s=>onNativeUpd(s));
 async function checkUpdate(manual){
   updLast=Date.now(); updManual=!!manual;
-  if(IS_CAP){ if(manual) $('#updMsg').textContent='Bản iPhone cập nhật qua app TestFlight — mở TestFlight, có bản mới thì bấm Cập nhật.'; return; }
+  if(IS_CAP&&IS_IOS){ if(manual) $('#updMsg').textContent='Bản iPhone cập nhật qua app TestFlight — mở TestFlight, có bản mới thì bấm Cập nhật.'; return; }
   if(NATIVE_UPD){ const s=await window.native.updCheck(); if(!s||!s.dev){ if(s&&!['checking','error','manual'].includes(s.state)) onNativeUpd(s); return; } }
   return checkUpdateOld(manual);
 }
@@ -2879,10 +2879,11 @@ function showUpdBar(L){
   const news=L.news.length?`<small>Có gì mới: ${L.news.map(esc).join(' · ')}</small>`:'';
   $('#updBar').innerHTML=`<span class="grow">🎉 Đã có bản mới ${esc(L.v)} <span style="font-weight:400">(bạn đang dùng ${APP_VERSION})</span>${news}</span>`
     +(IS_WEB?`<button class="btn ok sm" id="updGo">🔄 Cập nhật ngay</button>`
-            :`<button class="btn ok sm" id="updGo">⬇️ Tải bản mới${L.file?(/\.dmg$/.test(L.file)?' (macOS)':/\.exe$/.test(L.file)?' (Windows)':''):''}</button><a class="btn sm" href="${esc(L.page)}" target="_blank">Hướng dẫn cài</a>`)
+            :`<button class="btn ok sm" id="updGo">⬇️ Tải bản mới${L.file?(/\.dmg$/.test(L.file)?' (macOS)':/\.exe$/.test(L.file)?' (Windows)':/\.apk$/.test(L.file)?' (Android)':''):''}</button><a class="btn sm" href="${esc(L.page)}" target="_blank">Hướng dẫn cài</a>`)
     +`<button class="btn sm" id="updLater">Để sau</button>`;
   $('#updBar').classList.remove('hide');
   $('#updGo').onclick=async()=>{
+    if(IS_CAP){ location.href=L.url; toast('Đang tải file APK — tải xong bấm vào file để cài đè lên bản cũ (dữ liệu vẫn giữ nguyên)',7000); return; }   // Android: mở trình duyệt của máy để tải
     if(!IS_WEB){ window.open(L.url,'_blank'); toast('Đang tải file cài — tải xong bấm đúp để cài đè lên bản cũ (dữ liệu vẫn giữ nguyên)',6000); return; }
     $('#updGo').disabled=true; $('#updGo').textContent='⏳ Đang cập nhật…';
     // cài bộ đệm (service worker) mới trước, chờ nó chạy rồi mới tải lại trang
@@ -2919,7 +2920,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
     toast(`✅ Đã chuyển ${d.customers.length} khách, ${d.invoices.length} toa sang địa chỉ mới`,6000);
   }catch(e){ say('Không đọc được dữ liệu chuyển sang. Hãy vào địa chỉ cũ, tải file sao lưu rồi Khôi phục ở đây.'); }
 })();
-if(IS_CAP) $('#verInfo').textContent='Phiên bản '+APP_VERSION+' (bản iPhone)';
+if(IS_CAP) $('#verInfo').textContent='Phiên bản '+APP_VERSION+(IS_IOS?' (bản iPhone)':' (bản Android)');
 if(window.native?.version) window.native.version().then(v=>$('#verInfo').textContent='Phiên bản '+v+' (bản cài đặt)');
 if(DB.invoices.length&&!window.native&&(!DB.lastBackup||Date.now()-DB.lastBackup>7*864e5)) setTimeout(()=>toast('Nhắc nhở: hãy vào Cài đặt → Tải file sao lưu',4000),1500);
 </script>

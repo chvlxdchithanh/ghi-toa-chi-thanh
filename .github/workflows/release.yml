@@ -41,8 +41,90 @@ jobs:
             dist/*-macOS-Intel.zip
           if-no-files-found: error
 
+  # Bản Android (.apk, cài thẳng không qua Google Play). Ký bằng khóa cố định (secret ANDROID_KS / ANDROID_KS_PASS)
+  # để bản sau cài đè lên bản trước, không mất dữ liệu. Chưa có khóa thì chỉ build thử, không đăng.
+  android:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KS: ${{ secrets.ANDROID_KS != '' && secrets.ANDROID_KS_PASS != '' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Tạo dự án Android
+        working-directory: mobile
+        run: |
+          npm install --no-audit --no-fund
+          rm -rf www && cp -R ../app www && rm -f www/sw.js
+          npx cap add android
+          npx cap sync android
+      - name: Quyền micro, số phiên bản, biểu tượng
+        working-directory: mobile/android
+        run: |
+          M=app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />#' $M
+          grep -c RECORD_AUDIO $M
+          V=$(node -p "require('../../package.json').version")
+          IFS=. read a b c <<< "$V"; CODE=$((a*10000+b*100+c))
+          sed -i "s/versionCode [0-9]*/versionCode $CODE/; s/versionName \"[^\"]*\"/versionName \"$V\"/" app/build.gradle
+          grep -E "versionCode|versionName" app/build.gradle
+          # biểu tượng: cắt bỏ góc bo trong suốt rồi vẽ đủ các cỡ (máy tự bo tròn / vuông theo hãng)
+          IMG=$(command -v magick || command -v convert)
+          $IMG ../../build/icon.png -crop 824x824+100+100 +repage -background '#1a6ea0' -alpha remove -alpha off /tmp/sq.png
+          for d in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
+            IFS=: read n s f <<< "$d"; R=app/src/main/res/mipmap-$n
+            $IMG /tmp/sq.png -resize ${s}x${s} $R/ic_launcher.png
+            $IMG /tmp/sq.png -resize ${s}x${s} \( -size ${s}x${s} xc:none -fill white -draw "circle $((s/2)),$((s/2)) $((s/2)),0" \) -compose DstIn -composite $R/ic_launcher_round.png
+            # biểu tượng thích ứng (Android 8+): ảnh nền trước 108dp, phần giữa 72dp là vùng an toàn
+            $IMG /tmp/sq.png -resize $((f*2/3))x$((f*2/3)) -background none -gravity center -extent ${f}x${f} $R/ic_launcher_foreground.png
+          done
+          V=app/src/main/res/values/ic_launcher_background.xml
+          [ -f $V ] && sed -i 's/#[0-9A-Fa-f]\{6\}/#1A6EA0/' $V || true
+      - name: Build APK
+        working-directory: mobile/android
+        run: ./gradlew --no-daemon assembleRelease
+      - name: Ký APK
+        working-directory: mobile/android
+        env:
+          KS: ${{ secrets.ANDROID_KS }}
+          KS_PASS: ${{ secrets.ANDROID_KS_PASS }}
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          V=$(node -p "require('../../package.json').version")
+          if [ "$HAS_KS" = "true" ]; then
+            printf '%s' "$KS" | base64 -d > /tmp/ks.p12; PASS="$KS_PASS"; OUT="GhiToa-ChiThanh-$V-Android.apk"
+          else
+            PASS=thu123456; OUT="ban-thu-$V-Android.apk"
+            keytool -genkeypair -keystore /tmp/ks.p12 -storetype PKCS12 -storepass $PASS -alias thu -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Thu"
+            echo "::warning::Chưa có khóa ký cố định (secret ANDROID_KS) — APK này chỉ để thử, không đăng lên Releases."
+          fi
+          mkdir -p /tmp/apk
+          $BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
+          $BT/apksigner sign --ks /tmp/ks.p12 --ks-type PKCS12 --ks-pass "pass:$PASS" --out "/tmp/apk/$OUT" /tmp/aligned.apk
+          $BT/apksigner verify --print-certs "/tmp/apk/$OUT" | head -3
+          rm -f /tmp/ks.p12; ls -la /tmp/apk
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_KS == 'true'
+        with:
+          name: dist-android
+          path: /tmp/apk/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_KS != 'true'
+        with:
+          name: android-ban-thu
+          path: /tmp/apk/*.apk
+
   release:
-    needs: build
+    needs: [build, android]
     # vẫn đăng khi một bản build lỗi / bị hủy (vd. GitHub thiếu máy Mac) — miễn là có bản Windows;
     # chạy lại phần build còn thiếu sau đó thì file được bổ sung vào cùng bản phát hành
     if: ${{ always() }}
@@ -52,6 +134,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: out
+          pattern: dist-*
           merge-multiple: true
       - name: Bản chạy ngay không cần cài (HTML)
         run: |

@@ -11,3 +11,4 @@ saoluu-*.json
 # bản iPhone: tạo lại khi build
 mobile/ios/
 mobile/www/
+mobile/android/
