@@ -723,7 +723,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.9.9</p>
+        <p class="note" id="verInfo">Phiên bản 2.0.0</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -763,10 +763,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.9.9';
+const APP_VERSION='2.0.0';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"2.0.0","d":"2026-12-17","items":["Bản cài máy tính: in đúng khổ giấy đã chọn (A4 / A5) — sửa lỗi toa A5 in ra bị dồn xuống dưới, lệch khoảng trống"]},
   {"v":"1.9.9","d":"2026-12-17","items":["In 2 liên: trong Xem trước bản in chọn \"Số liên: 2 liên\" — liên 1 khách giữ, liên 2 tài xế đem về cửa hàng; mỗi liên 1 trang, có chỗ ký người nhận / người giao"]},
   {"v":"1.9.8","d":"2026-12-17","items":["Mới: 🎓 Dạy AI đọc đơn hàng (nút cạnh \"Điền vào toa\" và trong Cài đặt): dạy cách khách gọi tên hàng, ghi quy tắc riêng của cửa hàng, xem đơn mẫu","Điền toa từ đơn gõ / dán rồi sửa lại cho đúng và bấm Lưu: app tự lưu làm đơn mẫu để AI học","Điện thoại: chữ to hơn, thanh mục dưới đáy dùng tên ngắn cho dễ đọc; bảng hàng trong Ghi toa thành từng thẻ, ô nhập to dễ bấm"]},
   {"v":"1.9.7","d":"2026-12-16","items":["iPhone: bản in rõ nét hơn, chữ đen đậm hơn (nhất là khi máy in phóng khổ A5 lên A4)","Xem trước bản in trên điện thoại: hiện đủ đường kẻ bảng"]},
@@ -1429,6 +1430,8 @@ function realPrint(){
   st.textContent=`@media print{@page{size:${paper()};margin:8mm}}`;   // ép đúng khổ giấy đã chọn
   $('#printArea').className=pdocClass(); $('#printArea').innerHTML=pvHTML(); closeDlg();
   const n=markPrinted();
+  // bản cài máy tính: gửi lệnh in kèm đúng khổ giấy (window.print của bản cài luôn in theo khổ mặc định của máy in → toa A5 bị lệch)
+  if(window.native?.print){ window.native.print({pageSize:paper()}).then(r=>{ if(r&&!r.success&&r.reason&&!/cancel/i.test(r.reason)) toast('❌ Không in được: '+r.reason); }); if(n) setTimeout(refreshViews,300); return; }
   window.print();   // gọi ngay trong lúc bấm: iPhone / iPad bỏ qua lệnh in nếu gọi trễ
   if(n) setTimeout(refreshViews,300);
 }

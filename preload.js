@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('native', {
   openBackupFolder: () => ipcRenderer.invoke('backup:open'),
   version: () => ipcRenderer.invoke('app:version'),
   refocus: () => ipcRenderer.send('win:refocus'),
+  print: (opts) => ipcRenderer.invoke('win:print', opts),   // in đúng khổ giấy A4 / A5
   // tự cập nhật (Windows + macOS)
   updCheck: () => ipcRenderer.invoke('upd:check'),
   updInstall: () => ipcRenderer.send('upd:install'),

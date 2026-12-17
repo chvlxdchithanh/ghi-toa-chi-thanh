@@ -116,6 +116,15 @@ ipcMain.handle('backup:write', async (_e, json) => {
 });
 ipcMain.handle('backup:open', () => { fs.mkdirSync(backupDir(), { recursive: true }); return shell.openPath(backupDir()); });
 ipcMain.handle('app:version', () => app.getVersion());
+// In toa: window.print() của Electron gửi lệnh in theo khổ giấy mặc định của máy in (thường A4) → toa A5 bị đặt giữa trang A4,
+// in ra giấy A5 thì bị dồn xuống dưới / lệch. Gửi kèm đúng khổ giấy đã chọn trong phần mềm.
+ipcMain.handle('win:print', (e, opts) => new Promise((ok) => {
+  const pageSize = ['A4', 'A5'].includes(opts && opts.pageSize) ? opts.pageSize : 'A4';
+  e.sender.print({ silent: false, printBackground: true, pageSize }, (success, reason) => {
+    ok({ success, reason });
+    if (win && !win.isDestroyed()) { win.focus(); win.webContents.focus(); }
+  });
+}));
 // Lỗi của Electron trên Windows: sau hộp thoại confirm()/alert() các ô nhập không nhận bàn phím nữa.
 // Trang gọi lệnh này ngay sau mỗi hộp thoại để trả lại bàn phím cho cửa sổ.
 ipcMain.on('win:refocus', () => {
