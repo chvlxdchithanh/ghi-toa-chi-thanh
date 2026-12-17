@@ -753,6 +753,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
           <input type="file" id="bkFile" accept=".json" class="hide">
         </div>
         <p class="note" id="bkLast"></p>
+        <p class="note" id="bkLocal"></p>
         <hr style="margin:16px 0">
         <h2>Xuất Excel</h2>
         <div class="btns">
@@ -763,7 +764,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 2.0.8</p>
+        <p class="note" id="verInfo">Phiên bản 2.0.9</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -803,10 +804,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='2.0.8';
+const APP_VERSION='2.0.9';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"2.0.9","d":"2026-12-17","items":["Cài đặt → Sao lưu: hiện trên máy này đang lưu bao nhiêu toa / khách / phiếu thu, chiếm bao nhiêu chỗ, còn trống bao nhiêu"]},
   {"v":"2.0.8","d":"2026-12-17","items":["\"Kiểm tra lại toàn bộ\": hiện bảng đang kiểm tra và báo kết quả (trên tài khoản có bao nhiêu toa / khách, máy này nhận thêm hay gửi lên bao nhiêu, hay đã khớp)"]},
   {"v":"2.0.7","d":"2026-12-17","items":["Cài đặt → Tài khoản: nút \"Xóa toàn bộ dữ liệu\" (tự tải file sao lưu trước, hỏi xác nhận 2 lần, các máy cùng tài khoản tự xóa theo)","Đăng nhập tài khoản mới chưa có dữ liệu: chọn đưa dữ liệu máy này lên, hoặc bắt đầu trống"]},
   {"v":"2.0.6","d":"2026-12-17","items":["Sửa: nhắc tải file sao lưu hằng tuần hiện lại bình thường"]},
@@ -2567,6 +2569,7 @@ function dlgProd(id){
 function renderCD(){
   $('#cTen').value=DB.shop.ten||''; $('#cTen2').value=DB.shop.ten2||''; $('#cStores').value=(DB.shop.stores||[]).map(s=>s.dc+(s.sdt?' | '+s.sdt:'')).join('\n');
   $('#cTheme').value=document.documentElement.dataset.theme; $('#cPaper').value=paper(); $('#cMau').value=mau(); fillInCH();
+  showLocalInfo();
   $('#bkLast').textContent=(DB.lastBackup?'Lần tải file sao lưu gần nhất: '+new Date(DB.lastBackup).toLocaleString('vi-VN'):'Chưa tải file sao lưu lần nào.')
     +(window.native?' · Bản cài đặt tự sao lưu mỗi ngày vào thư mục Documents/Ghi toa Chi Thanh/Sao luu (giữ 60 bản gần nhất).':'');
   $('#bkFolder').classList.toggle('hide',!window.native);
@@ -3486,6 +3489,17 @@ async function wipeBackup(tag){
   download(`saoluu-chithanh-${tag}-${today()}.json`,j,'application/json');
 }
 function clearCols(cols){ cols.forEach(c=>DB[c]=[]); }
+// Cài đặt → Sao lưu: trên máy này đang lưu những gì, chiếm bao nhiêu chỗ
+async function showLocalInfo(){
+  const el=$('#bkLocal'); if(!el) return;
+  const mb=b=>b<1048576?Math.max(1,Math.round(b/1024)).toLocaleString('vi-VN')+' KB':(b/1048576).toLocaleString('vi-VN',{maximumFractionDigits:1})+' MB';
+  let size=0; LDB.ls.forEach(s=>size+=s.length*1.1);
+  let txt=`💾 Đang lưu trên máy này: <b>${DB.invoices.length} toa, ${DB.customers.length} khách, ${DB.payments.length} phiếu thu, ${DB.products.length} mặt hàng</b>`
+    +` — khoảng <b>${mb(size)}</b> (${LDB.db?'trong bộ nhớ IndexedDB của '+(window.native||IS_CAP?'app':'trình duyệt'):'trong localStorage, tối đa ~5 MB'})`;
+  try{ const e=await navigator.storage?.estimate?.(); if(e?.quota&&LDB.db) txt+=`, còn trống khoảng <b>${(e.quota-(e.usage||0))>1073741824?((e.quota-(e.usage||0))/1073741824).toLocaleString('vi-VN',{maximumFractionDigits:1})+' GB':mb(e.quota-(e.usage||0))}</b>`; }catch(e){}
+  try{ const p=await navigator.storage?.persisted?.(); if(LDB.db&&!window.native&&!IS_CAP&&p===false) txt+='. <span style="color:var(--warn)">Trình duyệt chưa cho giữ dữ liệu lâu dài — nên cài app lên màn hình chính hoặc dùng bản cài, và tải file sao lưu thường xuyên.</span>'; }catch(e){}
+  el.innerHTML=/[.>]$/.test(txt)?txt:txt+'.';
+}
 function defaultProducts(){ return DEFAULT_PRODUCTS.map(p=>({id:uid('p'),nhom:p.n,ten:p.t,dvt:p.d,giaXe:p.x,giaGhe:p.g})); }
 // máy khác báo xóa: bỏ các bản ghi đã có trên tài khoản (giữ bản ghi tạo sau lúc xóa, hoặc chưa từng gửi lên)
 function wipeLocal(w){
