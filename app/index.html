@@ -336,6 +336,12 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 .pdoc .p-words{font-style:italic;margin-top:var(--gap)}
 .pdoc .p-pay{margin-top:4px;font-weight:700}
 .pdoc .p-grp td{font-weight:700;background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+/* in 2 liên: liên 1 khách giữ, liên 2 tài xế đem về cửa hàng — mỗi liên 1 trang, có chỗ ký nhận */
+.pdoc .p-lien{text-align:right;font-style:italic;font-weight:700;font-size:var(--fs-line);margin-bottom:3px}
+.pdoc .p-ky{display:flex;justify-content:space-around;text-align:center;margin-top:var(--gap);min-height:24mm;font-size:var(--fs-line)}
+.pdoc .p-ky b,.pdoc .p-ky i{display:block}
+.pdoc .lien2{break-before:page;page-break-before:always}
+.pv-page .lien2{border-top:2px dashed #9aa3ad;margin-top:8mm;padding-top:8mm}
 /* khung xem trước */
 .pv-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .pv-wrap{background:#8a8f98;border-radius:10px;padding:16px;max-height:70vh;overflow:auto}
@@ -717,7 +723,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.9.8</p>
+        <p class="note" id="verInfo">Phiên bản 1.9.9</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -757,10 +763,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.9.8';
+const APP_VERSION='1.9.9';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.9.9","d":"2026-12-17","items":["In 2 liên: trong Xem trước bản in chọn \"Số liên: 2 liên\" — liên 1 khách giữ, liên 2 tài xế đem về cửa hàng; mỗi liên 1 trang, có chỗ ký người nhận / người giao"]},
   {"v":"1.9.8","d":"2026-12-17","items":["Mới: 🎓 Dạy AI đọc đơn hàng (nút cạnh \"Điền vào toa\" và trong Cài đặt): dạy cách khách gọi tên hàng, ghi quy tắc riêng của cửa hàng, xem đơn mẫu","Điền toa từ đơn gõ / dán rồi sửa lại cho đúng và bấm Lưu: app tự lưu làm đơn mẫu để AI học","Điện thoại: chữ to hơn, thanh mục dưới đáy dùng tên ngắn cho dễ đọc; bảng hàng trong Ghi toa thành từng thẻ, ô nhập to dễ bấm"]},
   {"v":"1.9.7","d":"2026-12-16","items":["iPhone: bản in rõ nét hơn, chữ đen đậm hơn (nhất là khi máy in phóng khổ A5 lên A4)","Xem trước bản in trên điện thoại: hiện đủ đường kẻ bảng"]},
   {"v":"1.9.6","d":"2026-12-16","items":["Android: sửa lỗi bấm Kiểm tra bản mới luôn báo đang dùng bản mới nhất và không nhắc cập nhật"]},
@@ -1380,14 +1387,21 @@ function paper(){ return DB.shop.paper==='A5'?'A5':'A4'; }
 function setPaper(p){ DB.shop.paper=p; save(); $('#qPaper').value=p; $('#cPaper').value=p; }
 function pdocClass(){ return 'pdoc '+(paper()==='A5'?'a5':'a4')+(mau()==='khung'?' khung':''); }
 // build = hàm tạo HTML bản in (tạo lại khi đổi khổ giấy / mẫu trong khung xem trước)
-let pvBuild=null, pvMark=[];   // pvMark: id các toa sẽ đánh dấu "đã in" khi bấm In
-function doPrint(build,mark){ pvBuild=build; pvMark=mark||[]; openPreview(); }
+let pvBuild=null, pvMark=[], pvLienOK=false;   // pvMark: id các toa sẽ đánh dấu "đã in" khi bấm In; pvLienOK: bản in này cho in 2 liên (toa)
+function doPrint(build,mark,opt){ pvBuild=build; pvMark=mark||[]; pvLienOK=!!opt?.lien; openPreview(); }
+const lien=()=>pvLienOK&&+DB.shop.lien===2?2:1;
+const LIEN=['Liên 1: Giao khách','Liên 2: Lưu cửa hàng (tài xế đem về)'];
+const KY_TEN=`<div class="p-ky"><div><b>Người nhận hàng</b><i>(ký, ghi rõ họ tên)</i></div><div><b>Người giao hàng</b><i>(ký, ghi rõ họ tên)</i></div></div>`;
+// các liên cần in (mỗi liên 1 trang)
+function pvParts(){ const h=pvBuild(); return lien()===1?[h]:LIEN.map(t=>`<div class="p-lien">${t}</div>${h}${KY_TEN}`); }
+const pvHTML=()=>pvParts().map((h,i)=>`<div class="lien${i?' lien2':''}">${h}</div>`).join('');
 function openPreview(){
   const st=DB.shop.stores||[];
   openDlg(`<h3>👁️ Xem trước bản in</h3>
     <div class="pv-bar">
       <label style="margin:0">Khổ giấy</label><select id="pvPaper" style="width:auto"><option value="A4">A4</option><option value="A5">A5</option></select>
       <label style="margin:0">Mẫu</label><select id="pvMau" style="width:auto"><option value="khung">Khung (giống toa Excel)</option><option value="don">Đơn giản</option></select>
+      ${pvLienOK?`<label style="margin:0">Số liên</label><select id="pvLien" style="width:auto"><option value="1">1 liên</option><option value="2">2 liên (khách giữ + tài xế đem về)</option></select>`:''}
       <label style="margin:0">Địa chỉ in</label><select id="pvCH" style="width:auto"><option value="all">Tất cả ${st.length} cửa hàng</option>${st.map((s,i)=>`<option value="${i}">${esc(s.dc)}</option>`).join('')}</select>
       <span style="flex:1"></span><button class="btn" onclick="closeDlg()">Đóng</button>${IS_MOBILE?`<button class="btn${IS_IOS?" ok":""}" id="pvPdf">${pdfLabel()}</button>`:``}${IS_IOS?"":`<button class="btn ok" id="pvPrint">🖨️ In ngay</button>`}
     </div>
@@ -1397,13 +1411,14 @@ function openPreview(){
   $('#pvPaper').onchange=e=>{ setPaper(e.target.value); renderPreview(); };
   $('#pvMau').onchange=e=>{ DB.shop.mau=e.target.value; save(); renderPreview(); };
   $('#pvCH').onchange=e=>{ DB.shop.inCH=e.target.value; save(); renderPreview(); };
+  if($('#pvLien')){ $('#pvLien').value=String(lien()); $('#pvLien').onchange=e=>{ DB.shop.lien=+e.target.value; save(); renderPreview(); }; }
   if($('#pvPrint')) $('#pvPrint').onclick=realPrint;   // iPhone/iPad không có nút này: in qua file PDF (Chia sẻ → In)
   if($('#pvPdf')) $('#pvPdf').onclick=sharePDF;
   renderPreview(); ($('#pvPrint')||$('#pvPdf')).focus();
 }
 function renderPreview(){
   const pg=$('#pvPage'); if(!pg) return;
-  pg.className=pdocClass()+' pv-page '+(paper()==='A5'?'a5':'a4'); pg.style.zoom=1; pg.innerHTML=pvBuild();
+  pg.className=pdocClass()+' pv-page '+(paper()==='A5'?'a5':'a4'); pg.style.zoom=1; pg.innerHTML=pvHTML();
   const w=$('#pvWrap').clientWidth-34; pg.style.removeProperty('--bw');
   if(pg.offsetWidth>w){ const z=w/pg.offsetWidth; pg.style.zoom=z.toFixed(3);
     pg.style.setProperty('--bw',(1/z).toFixed(2)+'px'); }   // thu nhỏ trên điện thoại: đường kẻ 1px bị mất (iPhone) → kẻ dày lên cho vẫn thấy rõ
@@ -1412,7 +1427,7 @@ function renderPreview(){
 function realPrint(){
   let st=document.getElementById('pageStyle'); if(!st){st=document.createElement('style');st.id='pageStyle';document.head.appendChild(st);}
   st.textContent=`@media print{@page{size:${paper()};margin:8mm}}`;   // ép đúng khổ giấy đã chọn
-  $('#printArea').className=pdocClass(); $('#printArea').innerHTML=pvBuild(); closeDlg();
+  $('#printArea').className=pdocClass(); $('#printArea').innerHTML=pvHTML(); closeDlg();
   const n=markPrinted();
   window.print();   // gọi ngay trong lúc bấm: iPhone / iPad bỏ qua lệnh in nếu gọi trễ
   if(n) setTimeout(refreshViews,300);
@@ -1450,9 +1465,10 @@ function jpegPDF(pages,pw,ph,mg){   // pages: [{bytes,w,h}] ảnh JPEG; khổ gi
 async function makeToaPDF(){
   await loadLib('lib/html2canvas.min.js',()=>window.html2canvas);
   const A5=paper()==='A5',pw=A5?148:210,ph=A5?210:297,mg=8,PX=96/25.4;
-  const wpx=Math.round((pw-2*mg)*PX),pagePx=(ph-2*mg)*PX;
+  const wpx=Math.round((pw-2*mg)*PX),pagePx=(ph-2*mg)*PX,pages=[];
+  for(const part of pvParts()){   // mỗi liên bắt đầu ở trang mới
   const host=document.createElement('div'); host.style.cssText=`position:fixed;left:-30000px;top:0;width:${wpx}px;background:#fff`;
-  host.innerHTML=`<div class="${pdocClass()}" style="width:${wpx}px;margin:0;padding:0">${pvBuild()}</div>`;
+  host.innerHTML=`<div class="${pdocClass()}" style="width:${wpx}px;margin:0;padding:0">${part}</div>`;
   document.body.appendChild(host);
   try{
     const el=host.firstChild,top0=el.getBoundingClientRect().top,total=Math.ceil(el.scrollHeight);
@@ -1461,7 +1477,7 @@ async function makeToaPDF(){
     // ảnh càng nét chữ in càng rõ (A5 hay bị máy in phóng lên A4 nên cần nét hơn); iPhone giới hạn kích thước ảnh
     const scale=Math.min(A5?5:4,Math.sqrt(14e6/(wpx*total)));
     const cv=await html2canvas(el,{scale,backgroundColor:'#fff',logging:false,windowWidth:wpx+40});
-    const k=cv.width/wpx,pages=[]; let y=0;
+    const k=cv.width/wpx; let y=0;
     while(y<total-2){
       let end=y+pagePx;
       if(end<total){ const ok=brk.filter(b=>b>y+pagePx*.4&&b<=end+.5); if(ok.length) end=Math.max(...ok); } else end=total;
@@ -1472,8 +1488,9 @@ async function makeToaPDF(){
       pages.push({bytes:new Uint8Array(await blob.arrayBuffer()),w:pc.width,h:pc.height});
       y=end;
     }
-    return new File([jpegPDF(pages,pw,ph,mg)],toaFileName('pdf'),{type:'application/pdf'});
   }finally{ host.remove(); }
+  }
+  return new File([jpegPDF(pages,pw,ph,mg)],toaFileName('pdf'),{type:'application/pdf'});
 }
 /* Chữ in đậm, đen hẳn: viền chữ trong ảnh chụp có màu xám (khử răng cưa) nên in ra bị nhạt, mờ.
    Kéo phần xám về đen / trắng (chỉ điểm ảnh không màu — biểu tượng màu giữ nguyên). Làm từng dải cho đỡ tốn bộ nhớ điện thoại */
@@ -1556,7 +1573,7 @@ function printToa(inv){
   <div class="p-words">Bằng chữ: ${docSo(conLai?conNo:tong2)}${+inv.daTra?' (còn nợ)':''}</div>
   ${+inv.daTra?`<div class="p-pay">Thanh toán: ${ps.t.toUpperCase()}</div>`:''}
   ${!isDelivered(inv)&&inv.ngayGiao?`<div>Ngày giao: ${dvn(inv.ngayGiao)}</div>`:''}
-  ${inv.ghiChu?`<div>Ghi chú: ${esc(inv.ghiChu)}</div>`:''}`, inv.id?[inv.id]:[]);
+  ${inv.ghiChu?`<div>Ghi chú: ${esc(inv.ghiChu)}</div>`:''}`, inv.id?[inv.id]:[], {lien:1});
 }
 // khoảng ngày gọn: 04/12 – 08/12/2026 (cùng năm thì ngày đầu bỏ năm)
 function rangeVN(f,t){ if(f===t) return dvn(f); return (f.slice(0,4)===t.slice(0,4)?dvn(f).slice(0,5):dvn(f))+' – '+dvn(t); }
@@ -1606,7 +1623,7 @@ function printStatement(cid,from,to){
     ${ttRows}
     ${coTru?`<tr class="tot"><td colspan="6" style="text-align:right">Còn nợ</td><td class="num">${fmt(conNo)}</td></tr>`:''}
   </tbody></table>
-  <div class="p-words">Bằng chữ: ${docSo(coTru?conNo:tong)}</div>`, invs.map(i=>i.id));
+  <div class="p-words">Bằng chữ: ${docSo(coTru?conNo:tong)}</div>`, invs.map(i=>i.id), {lien:1});
 }
 function printBaoGia(mode,cid){
   const c=cid?custById(cid):null; let rows='',g=null;
