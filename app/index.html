@@ -763,7 +763,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 2.0.4</p>
+        <p class="note" id="verInfo">Phiên bản 2.0.5</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -803,10 +803,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='2.0.4';
+const APP_VERSION='2.0.5';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"2.0.5","d":"2026-12-17","items":["Dùng được lâu dài: dữ liệu trên máy chuyển sang bộ nhớ lớn (IndexedDB), không còn giới hạn ~5 MB; lần mở đầu tiên tự chuyển dữ liệu cũ sang","Lưu nhanh hơn: chỉ ghi toa / khách vừa đổi, tắt app đột ngột cũng không mất","Đồng bộ tiết kiệm: mỗi lần mở app chỉ tải phần thay đổi, không đọc lại toàn bộ — nằm trong hạn mức miễn phí của Firebase dù dữ liệu nhiều năm","Thêm nút \"Kiểm tra lại toàn bộ\" trong Cài đặt → Tài khoản"]},
   {"v":"2.0.4","d":"2026-12-17","items":["Đăng nhập bằng Google: Cài đặt → Tài khoản có nút \"Đăng nhập bằng Google\"","Liên kết với Google: đang đăng nhập email/mật khẩu thì bấm \"Liên kết với Google\" một lần, sau đó đăng nhập kiểu nào cũng vào cùng dữ liệu","Bản cài trên máy tính và điện thoại mở trình duyệt để chọn tài khoản Google rồi tự quay lại app"]},
   {"v":"2.0.3","d":"2026-12-17","items":["Xem trước bản in có ô \"In mã QR chuyển khoản\": tích hoặc bỏ tích cho từng lần in; app nhớ lựa chọn riêng cho từng khách"]},
   {"v":"2.0.2","d":"2026-12-17","items":["Chọn ảnh mã QR: app tự tìm mã QR trong ảnh (kể cả ảnh chụp màn hình app ngân hàng có chữ, logo, nền màu) và cắt vuông vừa khít mã","Ô mã QR trên hóa đơn: ghi tên ngân hàng thay cho dòng VietQR / napas 247"]},
@@ -862,10 +863,11 @@ const DEFAULT_STORES = [
   {dc:'Ấp 3A - Tân Phong', sdt:'0944.443.851'},
   {dc:'Ấp 20 - Phong Thạnh', sdt:'0942.220.108'}];
 const KEY='chithanh_toa_v1', AIKEY='chithanh_ai';
+let LEGACY_OK=false, DB_OK=false;   // LEGACY_OK: còn dữ liệu kiểu cũ trong localStorage; DB_OK: đã đọc xong dữ liệu thật trên máy (trước đó không ghi, không đồng bộ)
 let DB = load();
 
 function load(){
-  try{ const d=JSON.parse(localStorage.getItem(KEY)); if(d&&d.products) return migrate(d); }catch(e){}
+  try{ const d=JSON.parse(localStorage.getItem(KEY)); if(d&&d.products){ LEGACY_OK=true; return migrate(d); } }catch(e){}
   return migrate({
     shop:{ten:'CỬA HÀNG VẬT LIỆU XÂY DỰNG',ten2:'CHÍ THÀNH',stores:DEFAULT_STORES,paper:'A4',paperV2:1},
     products:DEFAULT_PRODUCTS.map((p,i)=>({id:'p'+(i+1),nhom:p.n,ten:p.t,dvt:p.d,giaXe:p.x,giaGhe:p.g})),
@@ -890,9 +892,84 @@ function migrate(d){
 }
 let bkTimer;
 function save(){
-  localStorage.setItem(KEY, JSON.stringify(DB)); schedulePush();   // tự gửi lên tài khoản nếu đã đăng nhập
+  if(!DB_OK) return;
+  persist(); schedulePush();   // ghi vào máy + tự gửi lên tài khoản nếu đã đăng nhập
   if(typeof updGiaoNum==='function') try{ updGiaoNum(); }catch(e){}
   if(window.native?.backup){ clearTimeout(bkTimer); bkTimer=setTimeout(()=>window.native.backup(JSON.stringify(DB)).catch(()=>{}),4000); }
+}
+/* ================= LƯU TRÊN MÁY (IndexedDB) =================
+   Trước bản 2.0.5 cả dữ liệu nằm chung một chuỗi trong localStorage (chỉ chứa được ~5 MB, mỗi lần lưu ghi lại tất cả).
+   Giờ: mỗi toa / khách / phiếu thu / mặt hàng là 1 mục riêng trong IndexedDB (chứa được hàng trăm MB trở lên), chỉ ghi mục đã đổi.
+   Ghi vào IndexedDB chạy nền nên các mục vừa đổi được ghi ngay vào một "nhật ký" nhỏ trong localStorage,
+   ghi xong thì xóa khỏi nhật ký → tắt app đột ngột cũng không mất; lần mở sau nhật ký được ghi bù. */
+const LDB={db:null,ls:new Map(),JR:'chithanh_jr',MARK:'chithanh_idb'};
+const localMeta=d=>{ const m={}; for(const k in d) if(!COLS.includes(k)) m[k]=d[k]; return m; };
+function snapLocal(){ const m=new Map(); COLS.forEach(c=>(DB[c]||[]).forEach(r=>m.set(c+'/'+r.id,JSON.stringify(r)))); m.set('meta',JSON.stringify(localMeta(DB))); return m; }
+function idbOpen(){ return new Promise((ok,no)=>{
+  if(!window.indexedDB) return no(new Error('Máy không hỗ trợ IndexedDB'));
+  const r=indexedDB.open('chithanh',1);
+  r.onupgradeneeded=()=>{ const d=r.result; if(!d.objectStoreNames.contains('rec')) d.createObjectStore('rec'); if(!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); };
+  r.onsuccess=()=>{ const d=r.result; d.onversionchange=()=>d.close(); ok(d); }; r.onerror=()=>no(r.error); r.onblocked=()=>no(new Error('IndexedDB đang bị khóa'));
+  setTimeout(()=>no(new Error('Mở IndexedDB quá lâu')),15000); }); }
+function idbRun(stores,mode,fn){ return new Promise((ok,no)=>{ const t=LDB.db.transaction(stores,mode); let out; t.oncomplete=()=>ok(out); t.onerror=()=>no(t.error); t.onabort=()=>no(t.error||new Error('IndexedDB abort')); fn(t,v=>out=v); }); }
+const kvGet=k=>LDB.db?idbRun(['kv'],'readonly',(t,set)=>{ const r=t.objectStore('kv').get(k); r.onsuccess=()=>set(r.result); }):Promise.resolve(undefined);
+const kvSet=(k,v)=>LDB.db?idbRun(['kv'],'readwrite',t=>t.objectStore('kv').put(v,k)):Promise.reject(new Error('no idb'));
+const jrGet=()=>{ try{ return JSON.parse(localStorage.getItem(LDB.JR)||'{}')||{}; }catch(e){ return {}; } };
+function jrSet(j){ try{ Object.keys(j).length?localStorage.setItem(LDB.JR,JSON.stringify(j)):localStorage.removeItem(LDB.JR); }catch(e){ try{ localStorage.removeItem(LDB.JR); }catch(_){} } }
+let persistWarned=false;
+function persist(){
+  if(!DB_OK) return;
+  const cur=snapLocal(), put=[], del=[];
+  cur.forEach((s,k)=>{ if(LDB.ls.get(k)!==s) put.push([k,s]); });
+  LDB.ls.forEach((_,k)=>{ if(!cur.has(k)) del.push(k); });
+  LDB.ls=cur;
+  if(!put.length&&!del.length) return;
+  if(!LDB.db){   // máy không có IndexedDB: lưu kiểu cũ
+    try{ localStorage.setItem(KEY,JSON.stringify(DB)); }catch(e){ if(!persistWarned){ persistWarned=true; say('⚠️ Bộ nhớ của trình duyệt đã đầy, dữ liệu mới có thể không được lưu trên máy này. Hãy sao lưu ra file và dùng trình duyệt khác / bản cài.'); } }
+    return;
+  }
+  const j=jrGet(); put.forEach(([k,s])=>j[k]=s); del.forEach(k=>j[k]=null); jrSet(j);
+  idbRun(['rec'],'readwrite',t=>{ const st=t.objectStore('rec'); put.forEach(([k,s])=>st.put(s,k)); del.forEach(k=>st.delete(k)); })
+    .then(()=>{ const j=jrGet(); put.forEach(([k,s])=>{ if(j[k]===s) delete j[k]; }); del.forEach(k=>{ if(j[k]===null) delete j[k]; }); jrSet(j); })
+    .catch(e=>{ console.warn('IndexedDB',e); if(!persistWarned){ persistWarned=true; say('⚠️ Không ghi được dữ liệu vào máy ('+(e?.name||e?.message||e)+'). Hãy sao lưu ra file ngay, rồi đóng app mở lại.'); } });
+}
+// mở app: đọc dữ liệu từ IndexedDB (lần đầu sau khi cập nhật thì chuyển từ localStorage sang)
+async function loadLocal(){
+  try{ LDB.db=await idbOpen(); }
+  catch(e){
+    console.warn(e); LDB.db=null;
+    if(localStorage.getItem(LDB.MARK)&&!LEGACY_OK){   // dữ liệu đang nằm trong IndexedDB mà không mở được → không đụng tới gì cả
+      say('⚠️ Không đọc được dữ liệu đã lưu trên máy ('+(e?.message||e)+'). Hãy đóng hẳn app rồi mở lại. App tạm dừng lưu và đồng bộ để không ghi đè dữ liệu.');
+      return;
+    }
+    DB_OK=true; LDB.ls=snapLocal(); return;   // máy không có IndexedDB: dùng localStorage như cũ
+  }
+  try{ navigator.storage?.persist?.().catch(()=>{}); }catch(e){}   // xin trình duyệt đừng tự xóa dữ liệu khi máy đầy
+  if(LEGACY_OK){   // lần đầu: chuyển toàn bộ dữ liệu từ localStorage sang
+    sortProds(); numberProds();   // IndexedDB trả về theo mã → giữ đúng thứ tự bảng giá bằng số thứ tự
+    const cur=snapLocal(), bk=localStorage.getItem(KEY+'_truoc_dang_nhap');
+    await idbRun(['rec','kv'],'readwrite',t=>{ const st=t.objectStore('rec'); st.clear(); cur.forEach((s,k)=>st.put(s,k)); if(bk) t.objectStore('kv').put(bk,'truoc_dang_nhap'); });
+    LDB.ls=cur; localStorage.setItem(LDB.MARK,'1');
+    [KEY,KEY+'_truoc_dang_nhap',LDB.JR].forEach(k=>localStorage.removeItem(k));
+    DB_OK=true; return;
+  }
+  const got=await idbRun(['rec'],'readonly',(t,set)=>{ const st=t.objectStore('rec'), r1=st.getAllKeys(), r2=st.getAll(); r2.onsuccess=()=>set({keys:r1.result,vals:r2.result}); });
+  const base=new Map(); got.keys.forEach((k,i)=>base.set(k,got.vals[i]));
+  const m=new Map(base), j=jrGet(); for(const k in j){ if(j[k]===null) m.delete(k); else m.set(k,j[k]); }
+  if(m.size){
+    const d={}; COLS.forEach(c=>d[c]=[]);
+    m.forEach((s,k)=>{ try{ if(k==='meta') Object.assign(d,JSON.parse(s)); else{ const c=k.slice(0,k.indexOf('/')); if(d[c]) d[c].push(JSON.parse(s)); } }catch(e){ console.warn('Bỏ qua mục hỏng',k); } });
+    if(!d.shop) Object.assign(d,localMeta(DB));
+    if(!d.products.length&&!m.has('meta')) d.products=DB.products;
+    DB=migrate(d);
+  }else if(localStorage.getItem(LDB.MARK)){
+    // đã từng lưu vào IndexedDB mà giờ trống (trình duyệt tự xóa khi máy đầy) → coi như máy mới, tải lại từ tài khoản
+    localStorage.removeItem('chithanh_sync_uid'); numberProds();
+    setTimeout(()=>say('⚠️ Dữ liệu lưu trên máy này đã bị trình duyệt xóa. Nếu đã đăng nhập tài khoản, dữ liệu sẽ được tải lại từ tài khoản; nếu không, hãy Khôi phục từ file sao lưu.'),500);
+  }
+  if(!m.size) numberProds();   // máy mới: bảng giá mặc định
+  LDB.ls=base; localStorage.setItem(LDB.MARK,'1'); DB_OK=true;
+  persist();   // ghi bù phần nhật ký còn sót (và phần migrate vừa đổi)
 }
 function uid(p){ DB.seq++; return p+DB.seq+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
 
@@ -3280,7 +3357,7 @@ $('#aiChips').addEventListener('click',e=>{ if(e.target.classList.contains('chip
 
 /* ================= TÀI KHOẢN & ĐỒNG BỘ NHIỀU MÁY (Firebase) =================
    Mỗi khách / toa / phiếu thu / mặt hàng là 1 bản ghi riêng trong users/{uid}/... ; chỉ gửi bản ghi đã đổi.
-   Máy vẫn lưu đầy đủ dữ liệu trên máy (localStorage) nên mất mạng vẫn dùng bình thường, có mạng lại tự gửi. */
+   Máy vẫn lưu đầy đủ dữ liệu trên máy (IndexedDB) nên mất mạng vẫn dùng bình thường, có mạng lại tự gửi. */
 // cấu hình Firebase của cửa hàng (công khai theo thiết kế của Firebase; dữ liệu được bảo vệ bằng đăng nhập + luật Firestore)
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyBw1gMsYrZNGnjPgaVIpwu1sc_i_EHm6dw",
@@ -3291,13 +3368,25 @@ const FIREBASE_CONFIG = {
   appId: "1:983410373790:web:823934892c20909a4bb78f"
 };
 const FB_VER='10.12.2', COLS=['products','customers','invoices','payments'];
-var SYNC={fb:null,inited:false,user:null,state:'off',unsub:[],synced:{},ready:false,pushing:false,again:false,last:0,err:''};
+var SYNC={fb:null,inited:false,user:null,state:'off',unsub:[],synced:{},since:{},same:new Map(),ready:false,pushing:false,again:false,last:0,err:''};
 const sjs=o=>JSON.stringify(o===undefined?null:o);
 function shash(s){ let h1=0xdeadbeef,h2=0x41c6ce57; for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); h1=Math.imul(h1^c,2654435761); h2=Math.imul(h2^c,1597334677); }
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909); h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
   return (h2>>>0).toString(36)+(h1>>>0).toString(36); }
 function metaOf(d){ const m={}; for(const k in d){ if(!COLS.includes(k)&&k!=='lastBackup') m[k]=d[k]; } return m; }
-function saveSynced(){ if(SYNC.user) localStorage.setItem('chithanh_sync_'+SYNC.user.uid,sjs(SYNC.synced)); }
+/* Bảng đối chiếu "bản ghi nào đã có trên tài khoản" (synced) + mốc thời gian đã nhận tới đâu (since) — lưu trong IndexedDB
+   (trước đây trong localStorage: quá nhiều bản ghi sẽ đầy). Ghi gộp sau 1.5 giây, ẩn app thì ghi ngay. */
+function saveSynced(){ if(!SYNC.user) return; clearTimeout(SYNC.ssT); const uid=SYNC.user.uid; SYNC.ssT=setTimeout(()=>syncStore(uid),1500); }
+async function syncStore(uid){
+  clearTimeout(SYNC.ssT); if(!uid||SYNC.user?.uid!==uid) return;
+  if(LDB.db){ try{ await kvSet('sync:'+uid,{synced:SYNC.synced,since:SYNC.since||{}}); localStorage.removeItem('chithanh_sync_'+uid); return; }catch(e){ console.warn(e); } }
+  try{ localStorage.setItem('chithanh_sync_'+uid,sjs(SYNC.synced)); }catch(e){}
+}
+async function syncLoad(uid){
+  let v; try{ v=await kvGet('sync:'+uid); }catch(e){}
+  if(!v){ let s={}; try{ s=JSON.parse(localStorage.getItem('chithanh_sync_'+uid)||'{}'); }catch(e){} v={synced:s,since:{}}; }
+  SYNC.synced=v.synced||{}; SYNC.since=v.since||{}; SYNC.same=new Map();
+}
 function setSync(s,e){
   SYNC.state=s; if(s==='ok') SYNC.last=Date.now(); SYNC.err=e?(e.code||e.message||String(e)):'';
   const chip=$('#syncChip'); if(!chip) return;
@@ -3320,6 +3409,7 @@ async function fbLoad(){
   SYNC.fb={app,auth,fs,a,db,au}; return SYNC.fb;
 }
 async function fbInit(){
+  if(!DB_OK) return;   // chưa đọc xong dữ liệu trên máy: chưa đồng bộ
   if(!FIREBASE_CONFIG||SYNC.inited){ renderAcct(); return; }
   if(SYNC.loading) return; SYNC.loading=true;
   try{ await fbLoad(); }catch(e){
@@ -3335,23 +3425,25 @@ async function fbInit(){
     stopSync(); SYNC.user=u; if(u) await firstSync(); else setSync('out'); renderAcct(); });
   if(IS_CAP) gCapInit();
 }
-function stopSync(){ SYNC.unsub.forEach(f=>{ try{f();}catch(e){} }); SYNC.unsub=[]; SYNC.ready=false; clearTimeout(SYNC.pushT); }
+function stopSync(){ if(SYNC.user&&SYNC.ready) syncStore(SYNC.user.uid); SYNC.unsub.forEach(f=>{ try{f();}catch(e){} }); SYNC.unsub=[]; SYNC.ready=false; clearTimeout(SYNC.pushT); SYNC.same=new Map(); }
 const docRef=k=>SYNC.fb.fs.doc(SYNC.fb.db,'users',SYNC.user.uid,...k.split('/'));
 // lần đầu máy này đăng nhập tài khoản: chọn dùng dữ liệu tài khoản hay gộp
 async function firstSync(){
   const {fs,db}=SYNC.fb, uid=SYNC.user.uid, ALL=[...COLS,'meta'];
   setSync('busy');
-  SYNC.synced=JSON.parse(localStorage.getItem('chithanh_sync_'+uid)||'{}');
+  await syncLoad(uid); if(SYNC.user?.uid!==uid) return;
   if(localStorage.getItem('chithanh_sync_uid')!==uid){
     let snaps; try{ snaps=await Promise.all(ALL.map(c=>fs.getDocs(fs.collection(db,'users',uid,c)))); }catch(e){ setSync('err',e); return; }
     const cloud={}; let n=0; ALL.forEach((c,i)=>{ cloud[c]=snaps[i].docs.map(d=>({k:c+'/'+d.id,j:d.data().j})); n+=snaps[i].size; });
+    // máy mới vừa tải đủ: lần sau chỉ cần nhận những gì đổi sau thời điểm này
+    SYNC.since={del:Date.now()}; COLS.forEach((c,i)=>{ let mx=0; snaps[ALL.indexOf(c)].docs.forEach(d=>{ const t=+d.data().t||0; if(t>mx) mx=t; }); SYNC.since[c]=Math.min(mx||Date.now(),Date.now()); });
     const localHas=DB.invoices.length||DB.customers.length||DB.payments.length;
     let mode='upload';
     if(n>0) mode=localHas?await askMerge(cloud):'cloud';
     if(mode==='cancel'){ await SYNC.fb.auth.signOut(SYNC.fb.au); return; }
     SYNC.synced={};
     if(mode!=='upload'){
-      localStorage.setItem(KEY+'_truoc_dang_nhap',sjs(DB));   // giữ bản sao dữ liệu cũ của máy này
+      const bk=sjs(DB); kvSet('truoc_dang_nhap',bk).catch(()=>{ try{ localStorage.setItem(KEY+'_truoc_dang_nhap',bk); }catch(e){} });   // giữ bản sao dữ liệu cũ của máy này
       const nd={...DB}; COLS.forEach(c=>nd[c]=[]);
       const m=cloud.meta.find(x=>x.k==='meta/shop'); if(m) Object.assign(nd,JSON.parse(m.j));
       COLS.forEach(c=>cloud[c].forEach(x=>nd[c].push(JSON.parse(x.j))));
@@ -3359,7 +3451,7 @@ async function firstSync(){
       if(mode==='merge') COLS.forEach(c=>DB[c].forEach(r=>{ if(!nd[c].some(x=>x.id===r.id)) nd[c].push(r); }));
       if(!nd.products.length) nd.products=DB.products;
       nd.nextSo=Math.max(+nd.nextSo||1,mode==='merge'?+DB.nextSo||1:1); nd.seq=Math.max(+nd.seq||0,+DB.seq||0);
-      DB=migrate(nd); sortProds(); localStorage.setItem(KEY,sjs(DB)); fillProdList(); setBrand(); newToa(); remoteRefresh();
+      DB=migrate(nd); sortProds(); persist(); fillProdList(); setBrand(); newToa(); remoteRefresh();
     }
     localStorage.setItem('chithanh_sync_uid',uid); saveSynced();
   }
@@ -3384,49 +3476,88 @@ function askMerge(cloud){
 function schedulePush(){ if(!SYNC||!SYNC.ready) return; clearTimeout(SYNC.pushT); SYNC.pushT=setTimeout(cloudPush,700); }
 async function cloudPush(){
   if(!SYNC.ready) return; if(SYNC.pushing){ SYNC.again=true; return; }
-  const {fs,db}=SYNC.fb, cur={}, ops=[];
-  COLS.forEach(c=>DB[c].forEach(r=>cur[c+'/'+r.id]=sjs(r))); cur['meta/shop']=sjs(metaOf(DB));
-  for(const k in cur){ const h=shash(cur[k]); if(SYNC.synced[k]!==h) ops.push({k,h,j:cur[k]}); }
-  for(const k in SYNC.synced) if(!(k in cur)) ops.push({k,del:true});
+  const {fs,db}=SYNC.fb, ops=[];
+  // dùng lại chuỗi đã tính khi lưu trên máy (LDB.ls); SYNC.same: bản ghi đã biết chắc giống trên tài khoản → khỏi tính lại
+  const cur=new Map(); LDB.ls.forEach((s,k)=>{ if(k!=='meta') cur.set(k,s); }); cur.set('meta/shop',sjs(metaOf(DB)));
+  if(!LDB.ls.size) COLS.forEach(c=>DB[c].forEach(r=>cur.set(c+'/'+r.id,sjs(r))));
+  cur.forEach((s,k)=>{ if(SYNC.same.get(k)===s) return; const h=shash(s); if(SYNC.synced[k]===h){ SYNC.same.set(k,s); return; } ops.push({k,h,j:s}); });
+  for(const k in SYNC.synced) if(!cur.has(k)) ops.push({k,del:true});
   if(!ops.length){ setSync(navigator.onLine?'ok':'offline'); return; }
   SYNC.pushing=true; setSync(navigator.onLine?'busy':'offline');
   try{
-    for(let i=0;i<ops.length;i+=400){
-      const part=ops.slice(i,i+400), b=fs.writeBatch(db);
-      part.forEach(o=>o.del?b.delete(docRef(o.k)):b.set(docRef(o.k),{j:o.j,t:Date.now()}));
+    for(let i=0;i<ops.length;i+=200){
+      const part=ops.slice(i,i+200), b=fs.writeBatch(db), t=Date.now();
+      // xóa: xóa bản ghi + để lại "giấy báo xóa" trong del/ để máy khác (chỉ nhận phần thay đổi) biết mà xóa theo
+      part.forEach(o=>{ if(o.del){ b.delete(docRef(o.k)); if(o.k!=='meta/shop') b.set(docRef('del/'+o.k.replace('/','~')),{k:o.k,t}); } else b.set(docRef(o.k),{j:o.j,t}); });
       await b.commit();
-      part.forEach(o=>{ if(o.del) delete SYNC.synced[o.k]; else SYNC.synced[o.k]=o.h; }); saveSynced();
+      part.forEach(o=>{ if(o.del){ delete SYNC.synced[o.k]; SYNC.same.delete(o.k); } else{ SYNC.synced[o.k]=o.h; SYNC.same.set(o.k,o.j); } }); saveSynced();
     }
     setSync('ok');
   }catch(e){ setSync(navigator.onLine?'err':'offline',e); }
   SYNC.pushing=false; if(SYNC.again){ SYNC.again=false; schedulePush(); }
 }
 // nhận thay đổi từ máy khác
+/* Chỉ nhận những bản ghi đổi sau mốc "since" (trừ hao 12 giờ phòng đồng hồ các máy lệch nhau), không đọc lại toàn bộ mỗi lần mở app
+   → số lượt đọc Firebase tăng theo số toa mới mỗi ngày chứ không theo tổng dữ liệu. Máy chưa có mốc (vừa cập nhật) đọc toàn bộ 1 lần. */
+const SINCE_PAD=12*3600e3;
+function sinceOf(c){ const s=+(SYNC.since||{})[c]||0; return s?Math.max(1,Math.min(s,Date.now())-SINCE_PAD):0; }
+function seenT(c,t){ t=+t||0; if(!SYNC.since) SYNC.since={}; if(t>(+SYNC.since[c]||0)) SYNC.since[c]=Math.min(t,Date.now()+60e3); }
+function restartListeners(){ if(!SYNC.ready) return; SYNC.unsub.forEach(f=>{ try{f();}catch(e){} }); SYNC.unsub=[]; startListeners(); }
 function startListeners(){
   const {fs,db}=SYNC.fb, uid=SYNC.user.uid;
-  [...COLS,'meta'].forEach(col=>SYNC.unsub.push(fs.onSnapshot(fs.collection(db,'users',uid,col),snap=>{
-    let changed=false;
+  [...COLS,'meta'].forEach(col=>{
+    const ref=fs.collection(db,'users',uid,col), q=col==='meta'?ref:fs.query(ref,fs.where('t','>',sinceOf(col)));
+    SYNC.unsub.push(fs.onSnapshot(q,snap=>{
+    let changed=false, idx=null;
+    const find=id=>{ if(!idx){ idx=new Map(); DB[col].forEach((r,i)=>idx.set(r.id,i)); } const i=idx.get(id); return i!==undefined&&DB[col][i]?.id===id?i:DB[col].findIndex(r=>r.id===id); };
     snap.docChanges().forEach(ch=>{
       if(ch.doc.metadata.hasPendingWrites) return;
-      const k=col+'/'+ch.doc.id, prev=SYNC.synced[k];
-      const localJ=col==='meta'?sjs(metaOf(DB)):(r=>r?sjs(r):null)(DB[col].find(r=>r.id===ch.doc.id));
+      const k=col+'/'+ch.doc.id, prev=SYNC.synced[k], dat=ch.doc.data()||{};
+      if(ch.type!=='removed') seenT(col,dat.t);
+      const j=dat.j, h=ch.type==='removed'||typeof j!=='string'?null:shash(j);
+      if(h!==null&&prev===h) return;   // đã có đúng bản này
+      const li=col==='meta'?-1:find(ch.doc.id), localJ=col==='meta'?sjs(metaOf(DB)):(li>=0?sjs(DB[col][li]):null);
       const localDirty=localJ!==null&&prev!==undefined&&shash(localJ)!==prev;   // máy này đang sửa dở bản ghi này
-      if(ch.type==='removed'){ delete SYNC.synced[k]; if(col!=='meta'&&!localDirty&&localJ!==null){ DB[col]=DB[col].filter(r=>r.id!==ch.doc.id); changed=true; } return; }
-      const j=ch.doc.data().j, h=shash(j);
-      if(prev===h) return;
-      SYNC.synced[k]=h;
+      if(ch.type==='removed'){ delete SYNC.synced[k]; SYNC.same.delete(k); if(col!=='meta'&&!localDirty&&li>=0){ DB[col].splice(li,1); idx=null; changed=true; } return; }
+      if(h===null) return;
+      SYNC.synced[k]=h; SYNC.same.delete(k);
       if(localDirty||localJ===j) return;   // bản trên máy mới hơn → sẽ được gửi lên
       const v=JSON.parse(j);
       if(col==='meta'){ const nx=Math.max(+DB.nextSo||1,+v.nextSo||1), sq=Math.max(+DB.seq||0,+v.seq||0); Object.assign(DB,v); DB.nextSo=nx; DB.seq=sq; }
-      else{ const i=DB[col].findIndex(r=>r.id===v.id); if(i>=0) DB[col][i]=v; else DB[col].push(v); }
+      else{ const i=li>=0&&DB[col][li]?.id===v.id?li:DB[col].findIndex(r=>r.id===v.id); if(i>=0) DB[col][i]=v; else{ DB[col].push(v); idx=null; } }
       changed=true;
     });
     saveSynced();
-    if(changed){ sortProds(); localStorage.setItem(KEY,sjs(DB)); remoteRefresh(); }
+    if(changed){ sortProds(); persist(); remoteRefresh(); }
     if(!SYNC.pushing) setSync('ok');
     schedulePush();
-  },e=>setSync('err',e))));
+  },e=>setSync('err',e)));
+  });
+  // giấy báo xóa từ máy khác
+  SYNC.unsub.push(fs.onSnapshot(fs.query(fs.collection(db,'users',uid,'del'),fs.where('t','>',sinceOf('del'))),snap=>{
+    let changed=false;
+    snap.docChanges().forEach(ch=>{
+      if(ch.type==='removed'||ch.doc.metadata.hasPendingWrites) return;
+      const d=ch.doc.data()||{}, k=String(d.k||''), p=k.indexOf('/'), col=k.slice(0,p), id=k.slice(p+1); seenT('del',d.t);
+      if(p<1||!COLS.includes(col)) return;
+      const i=DB[col].findIndex(r=>r.id===id), prev=SYNC.synced[k];
+      if(i<0){ delete SYNC.synced[k]; SYNC.same.delete(k); return; }
+      if(prev!==undefined&&shash(sjs(DB[col][i]))!==prev) return;   // máy này vừa sửa bản ghi đó → giữ lại, sẽ gửi lên lại
+      DB[col].splice(i,1); delete SYNC.synced[k]; SYNC.same.delete(k); changed=true;
+    });
+    saveSynced();
+    if(changed){ persist(); remoteRefresh(); }
+  },e=>console.warn('del',e)));
 }
+// app ẩn / mất mạng lâu (>20 phút) rồi quay lại: mở lại bộ nhận với mốc mới (Firebase tính đọc lại toàn bộ kết quả nếu mất kết nối quá 30 phút)
+let hidAt=0, offAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){ hidAt=Date.now(); if(SYNC.user) syncStore(SYNC.user.uid); }
+  else if(hidAt&&Date.now()-hidAt>20*60e3){ hidAt=0; restartListeners(); }
+});
+addEventListener('pagehide',()=>{ if(SYNC.user) syncStore(SYNC.user.uid); });
+addEventListener('offline',()=>{ offAt=Date.now(); });
+addEventListener('online',()=>{ if(offAt&&Date.now()-offAt>20*60e3) restartListeners(); offAt=0; });
 function remoteRefresh(){
   clearTimeout(SYNC.rT);
   SYNC.rT=setTimeout(()=>{
@@ -3476,10 +3607,15 @@ function renderAcct(){
       <p class="note" style="margin-top:-4px">Liên kết rồi thì trên máy khác bấm <b>Đăng nhập bằng Google</b> là vào đúng dữ liệu này, mật khẩu cũ vẫn dùng được.</p>`}
     <div id="acMsg" class="note"></div>
     <p class="note">Tình trạng: <b>${{busy:'đang đồng bộ…',ok:'đã đồng bộ',offline:'mất mạng — dữ liệu vẫn lưu trên máy, có mạng sẽ tự gửi',err:'lỗi đồng bộ ('+esc(SYNC.err)+')'}[SYNC.state]||SYNC.state}</b>${SYNC.last?' · lần cuối '+new Date(SYNC.last).toLocaleTimeString('vi-VN'):''}</p>
-    <div class="btns"><button class="btn" id="acNow">🔄 Đồng bộ ngay</button><button class="btn danger" id="acOut" style="margin-left:auto">Đăng xuất</button></div>`;
+    <div class="btns"><button class="btn" id="acNow">🔄 Đồng bộ ngay</button><button class="btn" id="acFull" title="Đọc lại toàn bộ dữ liệu trên tài khoản để so với máy này">🔍 Kiểm tra lại toàn bộ</button><button class="btn danger" id="acOut" style="margin-left:auto">Đăng xuất</button></div>`;
 }
 $('#tab-cd').addEventListener('click',async e=>{
-  const id=e.target.closest?.('button')?.id||e.target.id; if(!['acLogin','acNew','acForgot','acNow','acOut','acGoogle','acLink'].includes(id)) return;
+  const id=e.target.closest?.('button')?.id||e.target.id; if(!['acLogin','acNew','acForgot','acNow','acOut','acGoogle','acLink','acFull'].includes(id)) return;
+  if(id==='acFull'){
+    if(!SYNC.ready) return toast('Chưa đồng bộ xong, đợi chút rồi bấm lại');
+    if(!await hoi('Đọc lại toàn bộ dữ liệu trên tài khoản để so với máy này (chỉ cần khi nghi máy này thiếu toa / khách so với máy khác). Dữ liệu nhiều thì tốn nhiều lượt đọc Firebase. Tiếp tục?','Kiểm tra')) return;
+    SYNC.since={}; saveSynced(); restartListeners(); cloudPush(); toast('Đang kiểm tra lại toàn bộ…'); return;
+  }
   if(id==='acGoogle'||id==='acLink'){ gStart(id==='acLink'); return; }
   const {auth,au}=SYNC.fb, msg=t=>{ const m=$('#acMsg'); if(m) m.textContent=t; };
   const email=$('#acEmail')?.value.trim(), pass=$('#acPass')?.value;
@@ -3490,7 +3626,7 @@ $('#tab-cd').addEventListener('click',async e=>{
       if($('#acPass2').value!==pass){ msg('Hai lần nhập mật khẩu không khớp'); return; }
       msg('Đang tạo tài khoản…'); await auth.createUserWithEmailAndPassword(au,email,pass); toast('Đã tạo tài khoản và đăng nhập'); }
     if(id==='acForgot'){ if(!email){ msg('Nhập email trước'); return; } await auth.sendPasswordResetEmail(au,email); msg('Đã gửi thư đặt lại mật khẩu tới '+email); }
-    if(id==='acNow'){ SYNC.synced={...SYNC.synced}; cloudPush(); toast('Đang đồng bộ…'); }
+    if(id==='acNow'){ SYNC.synced={...SYNC.synced}; SYNC.same=new Map(); restartListeners(); cloudPush(); toast('Đang đồng bộ…'); }
     if(id==='acOut'&&await hoi('Đăng xuất tài khoản trên máy này? Dữ liệu vẫn còn trên máy và trên tài khoản.','Đăng xuất')){ await auth.signOut(au); toast('Đã đăng xuất'); }
   }catch(err){ msg(authMsg(err)); }
 });
@@ -3585,8 +3721,10 @@ async function gDeep(url){
 }
 
 /* ================= KHỞI ĐỘNG ================= */
-setTheme(document.documentElement.dataset.theme); setBrand(); fillProdList(); newToa(); save(); showTab('home');
-setSync(FIREBASE_CONFIG?'out':'off'); fbInit(); updGiaoNum();
+setTheme(document.documentElement.dataset.theme); setSync(FIREBASE_CONFIG?'out':'off');
+// đọc dữ liệu trên máy (IndexedDB) xong mới hiện dữ liệu và bắt đầu đồng bộ
+const DB_READY=loadLocal().catch(e=>{ console.warn(e); say('⚠️ Không đọc được dữ liệu trên máy: '+(e?.message||e)+'. Hãy đóng hẳn app rồi mở lại.'); });
+DB_READY.then(()=>{ if(!DB_OK) return; sortProds(); setBrand(); fillProdList(); newToa(); save(); showTab('home'); fbInit(); updGiaoNum(); });
 ['online','focus'].forEach(ev=>addEventListener(ev,()=>{ if(FIREBASE_CONFIG&&!SYNC.inited) fbInit(); }));
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&FIREBASE_CONFIG&&!SYNC.inited) fbInit(); });
 // bản web (PWA): cài lên màn hình chính điện thoại, mở được cả khi mất mạng
@@ -3704,6 +3842,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
    Phần sau dấu # không gửi lên máy chủ; không kèm API key AI. */
 (async()=>{
   const m=location.hash.match(/^#nhap=([\w-]+)$/); if(!m) return;
+  await DB_READY; if(!DB_OK) return;
   history.replaceState(null,'',location.pathname+location.search);
   try{
     const b=Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
