@@ -763,7 +763,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 2.0.6</p>
+        <p class="note" id="verInfo">Phiên bản 2.0.7</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -803,10 +803,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='2.0.6';
+const APP_VERSION='2.0.7';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"2.0.7","d":"2026-12-17","items":["Cài đặt → Tài khoản: nút \"Xóa toàn bộ dữ liệu\" (tự tải file sao lưu trước, hỏi xác nhận 2 lần, các máy cùng tài khoản tự xóa theo)","Đăng nhập tài khoản mới chưa có dữ liệu: chọn đưa dữ liệu máy này lên, hoặc bắt đầu trống"]},
   {"v":"2.0.6","d":"2026-12-17","items":["Sửa: nhắc tải file sao lưu hằng tuần hiện lại bình thường"]},
   {"v":"2.0.5","d":"2026-12-17","items":["Dùng được lâu dài: dữ liệu trên máy chuyển sang bộ nhớ lớn (IndexedDB), không còn giới hạn ~5 MB; lần mở đầu tiên tự chuyển dữ liệu cũ sang","Lưu nhanh hơn: chỉ ghi toa / khách vừa đổi, tắt app đột ngột cũng không mất","Đồng bộ tiết kiệm: mỗi lần mở app chỉ tải phần thay đổi, không đọc lại toàn bộ — nằm trong hạn mức miễn phí của Firebase dù dữ liệu nhiều năm","Thêm nút \"Kiểm tra lại toàn bộ\" trong Cài đặt → Tài khoản"]},
   {"v":"2.0.4","d":"2026-12-17","items":["Đăng nhập bằng Google: Cài đặt → Tài khoản có nút \"Đăng nhập bằng Google\"","Liên kết với Google: đang đăng nhập email/mật khẩu thì bấm \"Liên kết với Google\" một lần, sau đó đăng nhập kiểu nào cũng vào cùng dữ liệu","Bản cài trên máy tính và điện thoại mở trình duyệt để chọn tài khoản Google rồi tự quay lại app"]},
@@ -3369,7 +3370,7 @@ const FIREBASE_CONFIG = {
   appId: "1:983410373790:web:823934892c20909a4bb78f"
 };
 const FB_VER='10.12.2', COLS=['products','customers','invoices','payments'];
-var SYNC={fb:null,inited:false,user:null,state:'off',unsub:[],synced:{},since:{},same:new Map(),ready:false,pushing:false,again:false,last:0,err:''};
+var SYNC={fb:null,inited:false,user:null,state:'off',unsub:[],synced:{},since:{},same:new Map(),rt:new Map(),noTomb:{},ready:false,pushing:false,again:false,last:0,err:''};
 const sjs=o=>JSON.stringify(o===undefined?null:o);
 function shash(s){ let h1=0xdeadbeef,h2=0x41c6ce57; for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); h1=Math.imul(h1^c,2654435761); h2=Math.imul(h2^c,1597334677); }
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909); h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
@@ -3380,16 +3381,17 @@ function metaOf(d){ const m={}; for(const k in d){ if(!COLS.includes(k)&&k!=='la
 function saveSynced(){ if(!SYNC.user) return; clearTimeout(SYNC.ssT); const uid=SYNC.user.uid; SYNC.ssT=setTimeout(()=>syncStore(uid),1500); }
 async function syncStore(uid){
   clearTimeout(SYNC.ssT); if(!uid||SYNC.user?.uid!==uid) return;
-  if(LDB.db){ try{ await kvSet('sync:'+uid,{synced:SYNC.synced,since:SYNC.since||{}}); localStorage.removeItem('chithanh_sync_'+uid); return; }catch(e){ console.warn(e); } }
+  if(LDB.db){ try{ await kvSet('sync:'+uid,{synced:SYNC.synced,since:SYNC.since||{},noTomb:SYNC.noTomb||{}}); localStorage.removeItem('chithanh_sync_'+uid); return; }catch(e){ console.warn(e); } }
   try{ localStorage.setItem('chithanh_sync_'+uid,sjs(SYNC.synced)); }catch(e){}
 }
 async function syncLoad(uid){
   let v; try{ v=await kvGet('sync:'+uid); }catch(e){}
   if(!v){ let s={}; try{ s=JSON.parse(localStorage.getItem('chithanh_sync_'+uid)||'{}'); }catch(e){} v={synced:s,since:{}}; }
-  SYNC.synced=v.synced||{}; SYNC.since=v.since||{}; SYNC.same=new Map();
+  SYNC.synced=v.synced||{}; SYNC.since=v.since||{}; SYNC.noTomb=v.noTomb||{}; SYNC.same=new Map(); SYNC.rt=new Map();
 }
 function setSync(s,e){
   SYNC.state=s; if(s==='ok') SYNC.last=Date.now(); SYNC.err=e?(e.code||e.message||String(e)):'';
+  if(/resource-exhausted|quota/i.test(SYNC.err)) SYNC.err='đã hết lượt miễn phí hôm nay của Firebase — app tự gửi tiếp sau 14 giờ chiều (giờ VN) hoặc ngày mai';
   const chip=$('#syncChip'); if(!chip) return;
   chip.classList.toggle('hide',!FIREBASE_CONFIG);
   chip.textContent={out:'☁️ Đăng nhập',busy:'☁️ Đang đồng bộ…',ok:'☁️ Đã đồng bộ',offline:'☁️ Mất mạng',err:'☁️ Lỗi đồng bộ',off:'☁️'}[s]||'☁️';
@@ -3441,7 +3443,9 @@ async function firstSync(){
     const localHas=DB.invoices.length||DB.customers.length||DB.payments.length;
     let mode='upload';
     if(n>0) mode=localHas?await askMerge(cloud):'cloud';
+    else if(localHas) mode=await askEmpty();   // tài khoản mới, trống: đưa dữ liệu máy này lên hay bắt đầu trống
     if(mode==='cancel'){ await SYNC.fb.auth.signOut(SYNC.fb.au); return; }
+    if(mode==='blank'){ await wipeBackup('truoc-tai-khoan-moi'); clearCols(['customers','invoices','payments']); DB.nextSo=1; delete DB.wipe; persist(); fillProdList(); newToa(); remoteRefresh(); mode='upload'; }
     SYNC.synced={};
     if(mode!=='upload'){
       const bk=sjs(DB); kvSet('truoc_dang_nhap',bk).catch(()=>{ try{ localStorage.setItem(KEY+'_truoc_dang_nhap',bk); }catch(e){} });   // giữ bản sao dữ liệu cũ của máy này
@@ -3457,6 +3461,62 @@ async function firstSync(){
     localStorage.setItem('chithanh_sync_uid',uid); saveSynced();
   }
   SYNC.ready=true; startListeners(); cloudPush();
+}
+function askEmpty(){
+  return new Promise(res=>{
+    openDlg(`<h3>☁️ Tài khoản này chưa có dữ liệu</h3>
+      <p>Trên máy này đang có <b>${DB.customers.length} khách, ${DB.invoices.length} toa</b>.</p>
+      <div class="row">
+        <button class="btn pri" data-m="upload" style="padding:12px">⬆️ Đưa dữ liệu máy này lên tài khoản</button>
+        <button class="btn" data-m="blank" style="padding:12px">✨ Bắt đầu trống — bỏ khách, toa, thu tiền (giữ bảng giá và thông tin cửa hàng)</button>
+        <button class="btn" data-m="cancel">Hủy, đăng xuất</button></div>
+      <p class="note">Chọn "Bắt đầu trống" thì app tải về 1 file sao lưu dữ liệu đang có trên máy trước khi bỏ đi.</p>`);
+    let done=false; const fin=m=>{ if(done) return; done=true; closeDlg(); res(m); };
+    $('#dlgBody').onclick=e=>{ const b=e.target.closest('[data-m]'); if(b){ $('#dlgBody').onclick=null; fin(b.dataset.m); } };
+    $('#dlg').addEventListener('close',()=>fin('cancel'),{once:true});
+  });
+}
+/* ---------- Xóa toàn bộ dữ liệu ---------- */
+// sao lưu trước khi xóa: giữ 1 bản trên máy + tải file về (+ bản cài máy tính: ghi thêm vào thư mục Sao lưu)
+async function wipeBackup(tag){
+  const j=JSON.stringify(DB,null,1);
+  try{ await kvSet('truoc_xoa',j); }catch(e){}
+  try{ if(window.native?.backup) await window.native.backup(JSON.stringify(DB)); }catch(e){}
+  download(`saoluu-chithanh-${tag}-${today()}.json`,j,'application/json');
+}
+function clearCols(cols){ cols.forEach(c=>DB[c]=[]); }
+function defaultProducts(){ return DEFAULT_PRODUCTS.map(p=>({id:uid('p'),nhom:p.n,ten:p.t,dvt:p.d,giaXe:p.x,giaGhe:p.g})); }
+// máy khác báo xóa: bỏ các bản ghi đã có trên tài khoản (giữ bản ghi tạo sau lúc xóa, hoặc chưa từng gửi lên)
+function wipeLocal(w){
+  const cols=(w.cols||[]).filter(c=>COLS.includes(c));
+  cols.forEach(c=>{ DB[c]=DB[c].filter(r=>{ const k=c+'/'+r.id; if(SYNC.synced[k]===undefined) return true; if((SYNC.rt.get(k)||0)>+w.t) return true; delete SYNC.synced[k]; SYNC.same.delete(k); return false; }); });
+  numberProds(); persist(); saveSynced(); fillProdList(); newToa(); remoteRefresh();
+}
+async function dlgWipe(){
+  const acc=!!(SYNC.user&&SYNC.ready), nC=DB.customers.length, nI=DB.invoices.length, nP=DB.payments.length;
+  if(!await hoi(acc
+      ?`Xóa toàn bộ dữ liệu của tài khoản ${SYNC.user.email}: ${nC} khách, ${nI} toa, ${nP} phiếu thu — trên tài khoản và trên TẤT CẢ các máy đang đăng nhập tài khoản này. App sẽ tải về 1 file sao lưu trước. Tiếp tục?`
+      :`Xóa toàn bộ dữ liệu trên máy này: ${nC} khách, ${nI} toa, ${nP} phiếu thu. App sẽ tải về 1 file sao lưu trước. Tiếp tục?`,'Tải file sao lưu & tiếp tục',1)) return;
+  await wipeBackup('truoc-khi-xoa');
+  openDlg(`<h3>🗑️ Xác nhận lần cuối</h3>
+    <p>Đã tải file sao lưu <b>saoluu-chithanh-truoc-khi-xoa-${today()}.json</b> — kiểm tra file đã về máy (thư mục Tải về / Downloads) rồi hãy xóa. Muốn lấy lại: Cài đặt → <b>Khôi phục từ file</b>.</p>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-weight:600;margin:10px 0"><input type="checkbox" id="wpAll" style="width:auto;margin-top:3px"> Xóa luôn bảng giá và thông tin cửa hàng (tên, địa chỉ, mã QR) — về như mới cài</label>
+    <label>Gõ chữ <b>XOA</b> để xác nhận</label><input id="wpTxt" autocomplete="off" placeholder="XOA">
+    <div class="btns" style="margin-top:12px"><button class="btn danger" id="wpGo" disabled>🗑️ Xóa toàn bộ dữ liệu</button><button class="btn" id="wpNo">Không xóa</button></div>`);
+  const ok=()=>$('#wpTxt').value.trim().toUpperCase().replace(/Ó/g,'O')==='XOA';
+  $('#wpTxt').oninput=()=>{ $('#wpGo').disabled=!ok(); }; $('#wpTxt').focus();
+  $('#wpNo').onclick=closeDlg;
+  $('#wpGo').onclick=()=>{ if(!ok()) return; const all=$('#wpAll').checked; closeDlg(); doWipe(all); };
+}
+function doWipe(all){
+  const cols=all?[...COLS]:['customers','invoices','payments'];
+  if(SYNC.user){ Object.keys(SYNC.synced).forEach(k=>{ if(cols.includes(k.slice(0,k.indexOf('/')))) SYNC.noTomb[k]=1; }); }
+  clearCols(cols); DB.nextSo=1;
+  if(all){ DB.products=defaultProducts(); numberProds(); DB.shop={ten:'CỬA HÀNG VẬT LIỆU XÂY DỰNG',ten2:'CHÍ THÀNH',stores:DEFAULT_STORES,paper:'A4',paperV2:1}; delete DB.aiDay; }
+  DB.wipe={t:Date.now(),cols};
+  save(); if(SYNC.user) saveSynced();
+  sortProds(); fillProdList(); setBrand(); newToa(); renderCD(); refreshViews();
+  toast(SYNC.user?'Đã xóa toàn bộ dữ liệu — đang xóa trên tài khoản và các máy khác…':'Đã xóa toàn bộ dữ liệu trên máy này',6000);
 }
 function askMerge(cloud){
   return new Promise(res=>{
@@ -3489,9 +3549,10 @@ async function cloudPush(){
     for(let i=0;i<ops.length;i+=200){
       const part=ops.slice(i,i+200), b=fs.writeBatch(db), t=Date.now();
       // xóa: xóa bản ghi + để lại "giấy báo xóa" trong del/ để máy khác (chỉ nhận phần thay đổi) biết mà xóa theo
-      part.forEach(o=>{ if(o.del){ b.delete(docRef(o.k)); if(o.k!=='meta/shop') b.set(docRef('del/'+o.k.replace('/','~')),{k:o.k,t}); } else b.set(docRef(o.k),{j:o.j,t}); });
+      // (xóa toàn bộ: không cần giấy báo từng bản ghi — máy khác xóa theo dấu "wipe" trong cài đặt cửa hàng)
+      part.forEach(o=>{ if(o.del){ b.delete(docRef(o.k)); if(o.k!=='meta/shop'&&!SYNC.noTomb[o.k]) b.set(docRef('del/'+o.k.replace('/','~')),{k:o.k,t}); } else b.set(docRef(o.k),{j:o.j,t}); });
       await b.commit();
-      part.forEach(o=>{ if(o.del){ delete SYNC.synced[o.k]; SYNC.same.delete(o.k); } else{ SYNC.synced[o.k]=o.h; SYNC.same.set(o.k,o.j); } }); saveSynced();
+      part.forEach(o=>{ if(o.del){ delete SYNC.synced[o.k]; delete SYNC.noTomb[o.k]; SYNC.same.delete(o.k); } else{ SYNC.synced[o.k]=o.h; SYNC.same.set(o.k,o.j); } }); saveSynced();
     }
     setSync('ok');
   }catch(e){ setSync(navigator.onLine?'err':'offline',e); }
@@ -3514,7 +3575,7 @@ function startListeners(){
     snap.docChanges().forEach(ch=>{
       if(ch.doc.metadata.hasPendingWrites) return;
       const k=col+'/'+ch.doc.id, prev=SYNC.synced[k], dat=ch.doc.data()||{};
-      if(ch.type!=='removed') seenT(col,dat.t);
+      if(ch.type!=='removed'){ seenT(col,dat.t); if(+dat.t) SYNC.rt.set(k,+dat.t); }
       const j=dat.j, h=ch.type==='removed'||typeof j!=='string'?null:shash(j);
       if(h!==null&&prev===h) return;   // đã có đúng bản này
       const li=col==='meta'?-1:find(ch.doc.id), localJ=col==='meta'?sjs(metaOf(DB)):(li>=0?sjs(DB[col][li]):null);
@@ -3522,9 +3583,15 @@ function startListeners(){
       if(ch.type==='removed'){ delete SYNC.synced[k]; SYNC.same.delete(k); if(col!=='meta'&&!localDirty&&li>=0){ DB[col].splice(li,1); idx=null; changed=true; } return; }
       if(h===null) return;
       SYNC.synced[k]=h; SYNC.same.delete(k);
+      if(col==='meta'){   // máy khác vừa bấm "Xóa toàn bộ dữ liệu" → xóa theo, kể cả khi máy này đang sửa dở cài đặt
+        let w=null; try{ const v0=JSON.parse(j); w=v0.wipe&&+v0.wipe.t>(+DB.wipe?.t||0)?v0.wipe:null; if(w){ wipeLocal(w); DB.wipe=w; DB.nextSo=+v0.nextSo||1; changed=true; toast('Dữ liệu tài khoản vừa được xóa từ một máy khác',6000); } }catch(e){}
+      }
       if(localDirty||localJ===j) return;   // bản trên máy mới hơn → sẽ được gửi lên
       const v=JSON.parse(j);
-      if(col==='meta'){ const nx=Math.max(+DB.nextSo||1,+v.nextSo||1), sq=Math.max(+DB.seq||0,+v.seq||0); Object.assign(DB,v); DB.nextSo=nx; DB.seq=sq; }
+      if(col==='meta'){
+        // máy khác vừa bấm "Xóa toàn bộ dữ liệu" → xóa theo (chỉ những gì đã có trên tài khoản từ trước lúc xóa)
+        const nx=Math.max(+DB.nextSo||1,+v.nextSo||1), sq=Math.max(+DB.seq||0,+v.seq||0); Object.assign(DB,v); DB.nextSo=nx; DB.seq=sq;   // (vừa xóa toàn bộ: nextSo đã được đặt lại ở trên)
+      }
       else{ const i=li>=0&&DB[col][li]?.id===v.id?li:DB[col].findIndex(r=>r.id===v.id); if(i>=0) DB[col][i]=v; else{ DB[col].push(v); idx=null; } }
       changed=true;
     });
@@ -3599,7 +3666,8 @@ function renderAcct(){
       <div class="gOr"><span>hoặc</span></div>
       <div class="btns"><button class="btn gBtn" id="acGoogle">${G_SVG}Đăng nhập bằng Google</button></div>
       <p class="note">Cửa hàng đang dùng email/mật khẩu? Đăng nhập bằng email/mật khẩu trước, rồi bấm <b>Liên kết với Google</b> một lần — sau đó đăng nhập kiểu nào cũng vào cùng dữ liệu.${window.native||IS_CAP?' Bản cài trên máy sẽ mở trình duyệt để chọn tài khoản Google.':''}</p>
-      <div id="acMsg" class="note"></div></div>`; return; }
+      <div id="acMsg" class="note"></div></div>
+      <div class="btns" style="margin-top:6px"><button class="btn danger" id="acWipe" style="margin-left:auto">🗑️ Xóa toàn bộ dữ liệu trên máy này</button></div>`; return; }
   const pv=(u.providerData||[]).map(p=>p.providerId), gp=(u.providerData||[]).find(p=>p.providerId==='google.com');
   const cach=[pv.includes('password')&&'Email/mật khẩu',gp&&('Google'+(gp.email&&gp.email!==u.email?' ('+esc(gp.email)+')':''))].filter(Boolean).join(' · ');
   box.innerHTML=`<p>Đang dùng tài khoản: <b>${esc(u.email)}</b></p>
@@ -3608,16 +3676,18 @@ function renderAcct(){
       <p class="note" style="margin-top:-4px">Liên kết rồi thì trên máy khác bấm <b>Đăng nhập bằng Google</b> là vào đúng dữ liệu này, mật khẩu cũ vẫn dùng được.</p>`}
     <div id="acMsg" class="note"></div>
     <p class="note">Tình trạng: <b>${{busy:'đang đồng bộ…',ok:'đã đồng bộ',offline:'mất mạng — dữ liệu vẫn lưu trên máy, có mạng sẽ tự gửi',err:'lỗi đồng bộ ('+esc(SYNC.err)+')'}[SYNC.state]||SYNC.state}</b>${SYNC.last?' · lần cuối '+new Date(SYNC.last).toLocaleTimeString('vi-VN'):''}</p>
-    <div class="btns"><button class="btn" id="acNow">🔄 Đồng bộ ngay</button><button class="btn" id="acFull" title="Đọc lại toàn bộ dữ liệu trên tài khoản để so với máy này">🔍 Kiểm tra lại toàn bộ</button><button class="btn danger" id="acOut" style="margin-left:auto">Đăng xuất</button></div>`;
+    <div class="btns"><button class="btn" id="acNow">🔄 Đồng bộ ngay</button><button class="btn" id="acFull" title="Đọc lại toàn bộ dữ liệu trên tài khoản để so với máy này">🔍 Kiểm tra lại toàn bộ</button><button class="btn danger" id="acOut" style="margin-left:auto">Đăng xuất</button></div>
+    <div class="btns" style="margin-top:6px"><button class="btn danger" id="acWipe" style="margin-left:auto" title="Xóa khách, toa, thu tiền trên tài khoản và mọi máy (tự tải file sao lưu trước)">🗑️ Xóa toàn bộ dữ liệu tài khoản</button></div>`;
 }
 $('#tab-cd').addEventListener('click',async e=>{
-  const id=e.target.closest?.('button')?.id||e.target.id; if(!['acLogin','acNew','acForgot','acNow','acOut','acGoogle','acLink','acFull'].includes(id)) return;
+  const id=e.target.closest?.('button')?.id||e.target.id; if(!['acLogin','acNew','acForgot','acNow','acOut','acGoogle','acLink','acFull','acWipe'].includes(id)) return;
   if(id==='acFull'){
     if(!SYNC.ready) return toast('Chưa đồng bộ xong, đợi chút rồi bấm lại');
     if(!await hoi('Đọc lại toàn bộ dữ liệu trên tài khoản để so với máy này (chỉ cần khi nghi máy này thiếu toa / khách so với máy khác). Dữ liệu nhiều thì tốn nhiều lượt đọc Firebase. Tiếp tục?','Kiểm tra')) return;
     SYNC.since={}; saveSynced(); restartListeners(); cloudPush(); toast('Đang kiểm tra lại toàn bộ…'); return;
   }
   if(id==='acGoogle'||id==='acLink'){ gStart(id==='acLink'); return; }
+  if(id==='acWipe'){ dlgWipe(); return; }
   const {auth,au}=SYNC.fb, msg=t=>{ const m=$('#acMsg'); if(m) m.textContent=t; };
   const email=$('#acEmail')?.value.trim(), pass=$('#acPass')?.value;
   try{
