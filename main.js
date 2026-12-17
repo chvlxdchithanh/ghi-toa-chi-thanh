@@ -116,6 +116,43 @@ ipcMain.handle('backup:write', async (_e, json) => {
 });
 ipcMain.handle('backup:open', () => { fs.mkdirSync(backupDir(), { recursive: true }); return shell.openPath(backupDir()); });
 ipcMain.handle('app:version', () => app.getVersion());
+
+// Đăng nhập Google: cửa sổ Google không cho đăng nhập bên trong app → mở trang đăng nhập trên trình duyệt mặc định,
+// trang đó gửi giấy xác nhận của Google về đây qua 127.0.0.1 (chỉ trong máy này, kèm mã phiên ngẫu nhiên).
+const G_PAGE = 'https://chvlxdchithanh.github.io/ghi-toa-chi-thanh/google.html';
+const G_DONE = '<!DOCTYPE html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Xong</title>'
+  + '<body style="font:18px system-ui,Segoe UI,Arial;display:flex;min-height:90vh;align-items:center;justify-content:center;background:#f3f5f8;color:#1d2430">'
+  + '<div style="background:#fff;padding:28px 30px;border-radius:16px;box-shadow:0 6px 30px rgba(0,0,0,.08);text-align:center;max-width:420px">'
+  + '<div style="font-size:40px;color:#137a3a">✓</div><b>Đã xong!</b><p>Quay lại app <b>Ghi Toa</b> để tiếp tục.<br>Có thể đóng thẻ này.</p></div>'
+  + '<script>setTimeout(()=>window.close(),1500)</script></body></html>';
+let gWait = null;
+ipcMain.handle('google:login', (_e, opts) => new Promise((ok) => {
+  if (gWait) gWait.stop('again');   // bấm lại: bỏ lần chờ cũ
+  const st = require('crypto').randomBytes(16).toString('hex');
+  let done = false;
+  const srv = require('http').createServer((req, res) => {
+    if (req.method !== 'POST' || req.url !== '/google') { res.writeHead(404); res.end(); return; }
+    let body = '';
+    req.on('data', (d) => { body += d; if (body.length > 50000) req.destroy(); });
+    req.on('end', () => {
+      const p = new URLSearchParams(body);
+      if (p.get('st') !== st) { res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Phiên đăng nhập đã cũ — hãy bấm lại "Đăng nhập bằng Google" trong app.'); return; }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(G_DONE);
+      finish({ id: p.get('id') || '', at: p.get('at') || '' });
+      if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+    });
+  });
+  const timer = setTimeout(() => stop('timeout'), 10 * 60 * 1000);
+  function finish(r) { if (done) return; done = true; clearTimeout(timer); gWait = null; setTimeout(() => { try { srv.close(); } catch (e) {} }, 500); ok(r); }
+  function stop(err) { finish({ err }); }
+  gWait = { stop };
+  srv.on('error', () => stop('net'));
+  srv.listen(0, '127.0.0.1', () => {
+    const url = G_PAGE + '#for=pc&port=' + srv.address().port + '&st=' + st + (opts && opts.link ? '&link=1' : '');
+    shell.openExternal(url).catch(() => stop('net'));
+  });
+}));
+ipcMain.handle('google:cancel', () => { if (gWait) gWait.stop('cancel'); });
 // In toa: window.print() của Electron gửi lệnh in theo khổ giấy mặc định của máy in (thường A4) → toa A5 bị đặt giữa trang A4,
 // in ra giấy A5 thì bị dồn xuống dưới / lệch. Gửi kèm đúng khổ giấy đã chọn trong phần mềm.
 ipcMain.handle('win:print', (e, opts) => new Promise((ok) => {

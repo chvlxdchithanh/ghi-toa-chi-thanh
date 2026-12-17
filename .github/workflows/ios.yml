@@ -42,6 +42,10 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Ghi Toa" $P
           /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string Dùng micro để ghi âm đơn hàng khi bạn bấm nút Nói để ghi toa." $P
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" $P
+          # đăng nhập Google: trang google.html (Safari) gửi kết quả về app qua đường dẫn vn.chithanh.ghitoa://google
+          /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" $P 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" -c "Add :CFBundleURLTypes:0 dict" -c "Add :CFBundleURLTypes:0:CFBundleURLName string vn.chithanh.ghitoa" -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string vn.chithanh.ghitoa" $P
+          /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" $P
           # biểu tượng: cắt bỏ góc bo trong suốt (iPhone tự bo góc), bỏ kênh trong suốt (Apple bắt buộc)
           ICON=App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
           sips -c 824 824 --cropOffset 100 100 ../../../build/icon.png --out /tmp/c.png

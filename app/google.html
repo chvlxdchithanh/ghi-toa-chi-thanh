@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Đăng nhập Google — Ghi Toa Chí Thành</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f3f5f8;color:#1d2430;
+    font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:20px}
+  main{background:#fff;border-radius:16px;box-shadow:0 6px 30px rgba(0,0,0,.08);padding:28px 26px;max-width:440px;width:100%;text-align:center}
+  h1{font-size:20px;margin:0 0 4px;color:#1a6ea0}
+  .sub{color:#667;font-size:14px;margin:0 0 20px}
+  p{margin:0 0 16px}
+  button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:13px 16px;border-radius:10px;
+    border:1px solid #d0d6de;background:#fff;color:#1d2430;font:600 16px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;text-decoration:none;margin-top:10px}
+  button:hover,.btn:hover{background:#f6f8fa}
+  .pri{background:#1a6ea0;border-color:#1a6ea0;color:#fff}.pri:hover{background:#155d88}
+  .warn{background:#fff6e5;border:1px solid #f0c36d;border-radius:10px;padding:12px 14px;text-align:left;font-size:15px}
+  .ok{color:#137a3a;font-weight:700}
+  .err{color:#b3261e}
+  .hide{display:none}
+  svg{width:20px;height:20px;flex:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>VLXD CHÍ THÀNH</h1>
+  <p class="sub">Phần mềm ghi toa</p>
+  <p id="msg">Đang tải…</p>
+  <button id="go" class="hide">
+    <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+    <span>Đăng nhập bằng Google</span>
+  </button>
+  <div id="more"></div>
+</main>
+<script type="module">
+/* Trang này chỉ dùng cho bản cài trên máy tính (Windows / Mac) và điện thoại (Android / iPhone):
+   cửa sổ đăng nhập Google không mở được bên trong app, nên app mở trang này trong trình duyệt,
+   đăng nhập Google xong thì gửi "giấy xác nhận" của Google về lại app. Trang không giữ đăng nhập, không đọc dữ liệu. */
+const FIREBASE_CONFIG={apiKey:"AIzaSyBw1gMsYrZNGnjPgaVIpwu1sc_i_EHm6dw",authDomain:"ghi-toa-chi-thanh.firebaseapp.com",projectId:"ghi-toa-chi-thanh",
+  storageBucket:"ghi-toa-chi-thanh.firebasestorage.app",messagingSenderId:"983410373790",appId:"1:983410373790:web:823934892c20909a4bb78f"};
+const $=s=>document.querySelector(s), msg=(h,c)=>{ $('#msg').innerHTML=h; $('#msg').className=c||''; };
+const P=new URLSearchParams(location.hash.slice(1)), FOR=P.get('for'), LINK=P.get('link')==='1', ST=P.get('st')||'', PORT=+P.get('port')||0;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+if(!(FOR==='pc'&&PORT>0&&ST)&&!(FOR==='app'&&ST)){
+  msg('Trang này chỉ dùng khi bấm <b>Đăng nhập bằng Google</b> trong app Ghi Toa.<br>Muốn dùng bản web, <a href="./">bấm vào đây</a>.');
+}else{
+  const get=b=>Promise.all(['firebase-app','firebase-auth'].map(n=>import(b+n+'.js')));
+  let mods; try{ mods=await get('./lib/firebase/'); }catch(e){ mods=await get('https://www.gstatic.com/firebasejs/10.12.2/'); }
+  const [fa,auth]=mods;
+  // app riêng, chỉ giữ đăng nhập trong bộ nhớ: không đụng tới bản web đang đăng nhập trên trình duyệt này
+  const a=fa.initializeApp(FIREBASE_CONFIG,'google-login');
+  const au=auth.initializeAuth(a,{persistence:auth.inMemoryPersistence,popupRedirectResolver:auth.browserPopupRedirectResolver});
+  const G=auth.GoogleAuthProvider;
+  msg(LINK?'Chọn tài khoản Google muốn <b>liên kết</b> với tài khoản cửa hàng đang đăng nhập trong app.'
+          :'Chọn tài khoản Google để đăng nhập vào app Ghi Toa.');
+  $('#go').classList.remove('hide');
+  $('#go').onclick=async()=>{
+    const prov=new G(); prov.setCustomParameters({prompt:'select_account'});
+    let r,cred;
+    try{ r=await auth.signInWithPopup(au,prov); cred=G.credentialFromResult(r); }
+    catch(e){
+      cred=G.credentialFromError(e);
+      if(e.code==='auth/account-exists-with-different-credential'&&!LINK){
+        msg(`Email <b>${esc(e.customData?.email||'')}</b> đã có tài khoản cửa hàng đăng nhập bằng <b>email/mật khẩu</b>.<br><br>Hãy quay lại app, đăng nhập bằng email/mật khẩu, rồi bấm <b>Liên kết với Google</b> trong Cài đặt → Tài khoản. Sau đó đăng nhập bằng Google được.`,'err'); return; }
+      if(!cred){ msg({ 'auth/popup-closed-by-user':'Đã đóng cửa sổ Google. Bấm lại nút bên dưới để thử lại.',
+        'auth/cancelled-popup-request':'Bấm lại nút bên dưới để thử lại.',
+        'auth/popup-blocked':'Trình duyệt đã chặn cửa sổ Google. Bấm lại nút bên dưới (nếu vẫn bị chặn: cho phép cửa sổ bật lên cho trang này).',
+        'auth/network-request-failed':'Không có mạng. Kiểm tra mạng rồi bấm lại.',
+        'auth/operation-not-allowed':'Cửa hàng chưa bật đăng nhập Google trên Firebase.' }[e.code]||('Lỗi: '+esc(e.code||e.message)),'err'); return; }
+    }
+    const info=r?auth.getAdditionalUserInfo(r):null, email=r?.user?.email||'';
+    if(r&&info?.isNewUser){
+      if(LINK){ try{ await r.user.delete(); }catch(e){} }   // liên kết: bỏ tài khoản trống vừa tự tạo, để gắn Google vào tài khoản cửa hàng
+      else{
+        $('#go').classList.add('hide');
+        msg(`<div class="warn">Gmail <b>${esc(email)}</b> <b>chưa có tài khoản cửa hàng</b> — nếu tiếp tục sẽ tạo một tài khoản <b>mới, chưa có dữ liệu</b>.<br><br>
+          Nếu cửa hàng đang dùng tài khoản <b>email/mật khẩu</b>: bấm <b>Hủy</b>, quay lại app đăng nhập bằng email/mật khẩu rồi bấm <b>Liên kết với Google</b>.</div>`);
+        $('#more').innerHTML='<button id="no" class="pri">Hủy, không tạo tài khoản mới</button><button id="yes">Vẫn tạo tài khoản mới</button>';
+        const ok=await new Promise(res=>{ $('#no').onclick=()=>res(false); $('#yes').onclick=()=>res(true); });
+        $('#more').innerHTML='';
+        if(!ok){ try{ await r.user.delete(); }catch(e){} msg('Đã hủy, không tạo tài khoản mới. Có thể đóng trang này và quay lại app.'); return; }
+      }
+    }
+    try{ await auth.signOut(au); }catch(e){}
+    back(cred,email);
+  };
+}
+function back(c,email){
+  $('#go').classList.add('hide');
+  const f={st:ST,id:c.idToken||'',at:c.accessToken||''};
+  if(FOR==='pc'){   // gửi về app trên máy tính (app đang chờ ở 127.0.0.1, chỉ trong máy này)
+    msg('Đang gửi về app…');
+    const fm=document.createElement('form'); fm.method='POST'; fm.action=`http://127.0.0.1:${PORT}/google`;
+    for(const k in f){ const i=document.createElement('input'); i.type='hidden'; i.name=k; i.value=f[k]; fm.appendChild(i); }
+    document.body.appendChild(fm); fm.submit(); return;
+  }
+  const u='vn.chithanh.ghitoa://google#'+new URLSearchParams(f).toString();
+  msg(`<span class="ok">✓ Đã chọn ${esc(email||'tài khoản Google')}</span><br>Bấm nút bên dưới để quay lại app Ghi Toa.`);
+  $('#more').innerHTML=`<a class="btn pri" href="${esc(u)}">Quay lại app Ghi Toa</a>`;
+  location.href=u;
+}
+</script>
+</body>
+</html>

@@ -75,6 +75,9 @@ jobs:
           # cập nhật 1 chạm: quyền mở bảng cài APK + mã Java tải và mở bảng cài (mobile/android-src)
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />#' $M
           grep -c REQUEST_INSTALL_PACKAGES $M
+          # đăng nhập Google: trang google.html (trình duyệt) gửi kết quả về app qua đường dẫn vn.chithanh.ghitoa://google
+          sed -i '0,/<\/intent-filter>/s##&\n            <intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="vn.chithanh.ghitoa" />\n            </intent-filter>#' $M
+          grep -c 'android:scheme="vn.chithanh.ghitoa"' $M
           J=app/src/main/java/vn/chithanh/ghitoa; ls $J
           cp ../android-src/*.java $J/
           FP=app/src/main/res/xml/file_paths.xml; cat $FP

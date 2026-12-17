@@ -352,6 +352,10 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 .pdoc .p-qr .q-t{color:var(--qblue);font-weight:700;font-size:calc(var(--fs-line)*.82);letter-spacing:.2px}
 .pdoc .p-qr .q-n{font-weight:700;font-size:var(--fs-tbl)}
 .pdoc .p-qr .q-k{font-weight:700;color:var(--qblue);font-size:var(--fs-tbl);letter-spacing:.3px}
+.gOr{display:flex;align-items:center;gap:10px;color:var(--muted,#778);font-size:13px;margin:6px 0 -2px}
+.gOr::before,.gOr::after{content:"";flex:1;border-top:1px solid var(--line,#dde2e8)}
+.btn.gBtn{display:inline-flex;align-items:center;gap:9px;font-weight:600}
+.gIco{width:18px;height:18px;flex:none}
 .pdoc .p-qr .q-b{color:var(--qblue);font-weight:700;font-size:calc(var(--fs-line)*.82)}
 /* khung xem trước */
 .pv-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
@@ -759,7 +763,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 2.0.3</p>
+        <p class="note" id="verInfo">Phiên bản 2.0.4</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -799,10 +803,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='2.0.3';
+const APP_VERSION='2.0.4';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"2.0.4","d":"2026-12-17","items":["Đăng nhập bằng Google: Cài đặt → Tài khoản có nút \"Đăng nhập bằng Google\"","Liên kết với Google: đang đăng nhập email/mật khẩu thì bấm \"Liên kết với Google\" một lần, sau đó đăng nhập kiểu nào cũng vào cùng dữ liệu","Bản cài trên máy tính và điện thoại mở trình duyệt để chọn tài khoản Google rồi tự quay lại app"]},
   {"v":"2.0.3","d":"2026-12-17","items":["Xem trước bản in có ô \"In mã QR chuyển khoản\": tích hoặc bỏ tích cho từng lần in; app nhớ lựa chọn riêng cho từng khách"]},
   {"v":"2.0.2","d":"2026-12-17","items":["Chọn ảnh mã QR: app tự tìm mã QR trong ảnh (kể cả ảnh chụp màn hình app ngân hàng có chữ, logo, nền màu) và cắt vuông vừa khít mã","Ô mã QR trên hóa đơn: ghi tên ngân hàng thay cho dòng VietQR / napas 247"]},
   {"v":"2.0.1","d":"2026-12-17","items":["Mới: in mã QR chuyển khoản trên hóa đơn — Cài đặt → Chuyển khoản: chọn ảnh mã QR, nhập ngân hàng, chủ tài khoản, số tài khoản","Mã QR nằm trong ô trống cạnh phần tổng tiền nên toa không dài thêm","In 2 liên khổ A4: mỗi liên luôn vừa 1 trang (tự bớt dòng kẻ trống khi cần)"]},
@@ -3324,7 +3329,11 @@ async function fbInit(){
     return;
   }
   SYNC.loading=false; SYNC.inited=true; clearTimeout(SYNC.retryT);
-  SYNC.fb.auth.onAuthStateChanged(SYNC.fb.au,async u=>{ stopSync(); SYNC.user=u; if(u) await firstSync(); else setSync('out'); renderAcct(); });
+  SYNC.fb.auth.onAuthStateChanged(SYNC.fb.au,async u=>{
+    // đang hỏi "tạo tài khoản Google mới?" → đợi trả lời; tài khoản vừa bị hủy thì bỏ qua lần báo này
+    if(SYNC.gate){ await SYNC.gate; if((SYNC.fb.au.currentUser?.uid||null)!==(u?.uid||null)) return; }
+    stopSync(); SYNC.user=u; if(u) await firstSync(); else setSync('out'); renderAcct(); });
+  if(IS_CAP) gCapInit();
 }
 function stopSync(){ SYNC.unsub.forEach(f=>{ try{f();}catch(e){} }); SYNC.unsub=[]; SYNC.ready=false; clearTimeout(SYNC.pushT); }
 const docRef=k=>SYNC.fb.fs.doc(SYNC.fb.db,'users',SYNC.user.uid,...k.split('/'));
@@ -3434,7 +3443,16 @@ addEventListener('offline',()=>{ if(SYNC.ready) setSync('offline'); });
 // giao diện tài khoản (trong Cài đặt)
 const AUTH_ERR={'auth/invalid-credential':'Sai email hoặc mật khẩu','auth/wrong-password':'Sai mật khẩu','auth/user-not-found':'Chưa có tài khoản với email này',
   'auth/email-already-in-use':'Email này đã có tài khoản — hãy bấm Đăng nhập','auth/weak-password':'Mật khẩu cần ít nhất 6 ký tự','auth/invalid-email':'Email không hợp lệ',
-  'auth/network-request-failed':'Không có mạng','auth/too-many-requests':'Thử sai nhiều lần, đợi vài phút rồi thử lại','auth/missing-password':'Nhập mật khẩu'};
+  'auth/network-request-failed':'Không có mạng','auth/too-many-requests':'Thử sai nhiều lần, đợi vài phút rồi thử lại','auth/missing-password':'Nhập mật khẩu',
+  'auth/popup-closed-by-user':'Đã đóng cửa sổ Google','auth/cancelled-popup-request':'Đã đóng cửa sổ Google',
+  'auth/popup-blocked':'Trình duyệt chặn cửa sổ Google — cho phép cửa sổ bật lên cho trang này rồi bấm lại',
+  'auth/account-exists-with-different-credential':'Email của tài khoản Google này đã có tài khoản email/mật khẩu — hãy đăng nhập bằng email/mật khẩu rồi bấm "Liên kết với Google"',
+  'auth/credential-already-in-use':'Tài khoản Google này đã là một tài khoản cửa hàng riêng nên không liên kết được. Chọn Gmail khác, hoặc đăng xuất rồi đăng nhập thẳng bằng Google',
+  'auth/provider-already-linked':'Tài khoản này đã liên kết Google rồi','auth/operation-not-allowed':'Chưa bật đăng nhập Google trên Firebase',
+  'auth/unauthorized-domain':'Trang này chưa được phép đăng nhập Google (thêm tên miền vào Firebase → Authentication → Settings → Authorized domains)',
+  'auth/requires-recent-login':'Cần đăng nhập lại rồi thử lại','auth/user-token-expired':'Phiên đăng nhập đã hết hạn — đăng nhập lại',
+  'g/timeout':'Hết thời gian chờ đăng nhập Google — bấm lại','g/cancel':'Đã hủy đăng nhập Google','g/old':'Phiên đăng nhập Google đã cũ — bấm lại nút Google',
+  'g/bad':'Xác nhận của Google không hợp lệ hoặc đã hết hạn — bấm lại nút Google','g/net':'Không mở được trình duyệt để đăng nhập Google'};
 const authMsg=e=>AUTH_ERR[e?.code]||('Lỗi: '+(e?.code||e?.message||e));
 function renderAcct(){
   const box=$('#acctBody'); if(!box) return;
@@ -3446,13 +3464,23 @@ function renderAcct(){
       <div><label>Mật khẩu</label><input id="acPass" type="password" autocomplete="current-password"></div></div>
       <div class="hide" id="acPass2Box"><label>Nhập lại mật khẩu (tạo tài khoản mới)</label><input id="acPass2" type="password" autocomplete="new-password"></div>
       <div class="btns"><button class="btn pri" id="acLogin">🔐 Đăng nhập</button><button class="btn" id="acNew">➕ Tạo tài khoản mới</button><button class="btn" id="acForgot" style="margin-left:auto">Quên mật khẩu</button></div>
+      <div class="gOr"><span>hoặc</span></div>
+      <div class="btns"><button class="btn gBtn" id="acGoogle">${G_SVG}Đăng nhập bằng Google</button></div>
+      <p class="note">Cửa hàng đang dùng email/mật khẩu? Đăng nhập bằng email/mật khẩu trước, rồi bấm <b>Liên kết với Google</b> một lần — sau đó đăng nhập kiểu nào cũng vào cùng dữ liệu.${window.native||IS_CAP?' Bản cài trên máy sẽ mở trình duyệt để chọn tài khoản Google.':''}</p>
       <div id="acMsg" class="note"></div></div>`; return; }
+  const pv=(u.providerData||[]).map(p=>p.providerId), gp=(u.providerData||[]).find(p=>p.providerId==='google.com');
+  const cach=[pv.includes('password')&&'Email/mật khẩu',gp&&('Google'+(gp.email&&gp.email!==u.email?' ('+esc(gp.email)+')':''))].filter(Boolean).join(' · ');
   box.innerHTML=`<p>Đang dùng tài khoản: <b>${esc(u.email)}</b></p>
+    ${cach?`<p class="note" style="margin-top:-6px">Đăng nhập được bằng: <b>${cach}</b></p>`:''}
+    ${gp?'':`<div class="btns"><button class="btn gBtn" id="acLink">${G_SVG}Liên kết với Google</button></div>
+      <p class="note" style="margin-top:-4px">Liên kết rồi thì trên máy khác bấm <b>Đăng nhập bằng Google</b> là vào đúng dữ liệu này, mật khẩu cũ vẫn dùng được.</p>`}
+    <div id="acMsg" class="note"></div>
     <p class="note">Tình trạng: <b>${{busy:'đang đồng bộ…',ok:'đã đồng bộ',offline:'mất mạng — dữ liệu vẫn lưu trên máy, có mạng sẽ tự gửi',err:'lỗi đồng bộ ('+esc(SYNC.err)+')'}[SYNC.state]||SYNC.state}</b>${SYNC.last?' · lần cuối '+new Date(SYNC.last).toLocaleTimeString('vi-VN'):''}</p>
     <div class="btns"><button class="btn" id="acNow">🔄 Đồng bộ ngay</button><button class="btn danger" id="acOut" style="margin-left:auto">Đăng xuất</button></div>`;
 }
 $('#tab-cd').addEventListener('click',async e=>{
-  const id=e.target.id; if(!['acLogin','acNew','acForgot','acNow','acOut'].includes(id)) return;
+  const id=e.target.closest?.('button')?.id||e.target.id; if(!['acLogin','acNew','acForgot','acNow','acOut','acGoogle','acLink'].includes(id)) return;
+  if(id==='acGoogle'||id==='acLink'){ gStart(id==='acLink'); return; }
   const {auth,au}=SYNC.fb, msg=t=>{ const m=$('#acMsg'); if(m) m.textContent=t; };
   const email=$('#acEmail')?.value.trim(), pass=$('#acPass')?.value;
   try{
@@ -3467,6 +3495,94 @@ $('#tab-cd').addEventListener('click',async e=>{
   }catch(err){ msg(authMsg(err)); }
 });
 $('#syncChip').onclick=()=>{ showTab('cd'); setTimeout(()=>$('#acctCard').scrollIntoView({behavior:'smooth'}),50); };
+/* ---------- Đăng nhập / liên kết Google ----------
+   Bản web: cửa sổ Google bật lên ngay trên trang.
+   Bản cài (Windows/Mac, Android/iPhone): cửa sổ Google không chạy bên trong app → mở trang google.html trên trình duyệt,
+   chọn tài khoản xong trang gửi giấy xác nhận của Google về app (máy tính: qua 127.0.0.1; điện thoại: qua đường dẫn vn.chithanh.ghitoa://),
+   app dùng giấy đó để đăng nhập / liên kết. */
+const G_PAGE='https://chvlxdchithanh.github.io/ghi-toa-chi-thanh/google.html';
+const G_SVG='<svg class="gIco" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+const gMsg=t=>{ const m=$('#acMsg'); if(m) m.textContent=t; else if(t) toast(t,5000); };
+const gProv=()=>{ const p=new SYNC.fb.auth.GoogleAuthProvider(); p.setCustomParameters({prompt:'select_account'}); return p; };
+async function gStart(link){
+  if(!SYNC.fb) return toast('Đang kết nối máy chủ, đợi chút rồi bấm lại');
+  const {auth,au}=SYNC.fb;
+  try{
+    if(link){
+      const u=au.currentUser; if(!u) return gMsg('Đăng nhập trước rồi mới liên kết');
+      // bản cài: trang Google sẽ đăng nhập thử bằng Gmail được chọn; nếu đó đúng là Gmail của tài khoản này mà email chưa xác minh,
+      // Google sẽ thay mất mật khẩu → bắt xác minh email trước để giữ được cả 2 cách đăng nhập
+      if((window.native||IS_CAP)&&/@(gmail|googlemail)\.com$/i.test(u.email||'')&&(u.providerData||[]).some(p=>p.providerId==='password')){
+        try{ await u.reload(); }catch(e){}
+        if(!au.currentUser.emailVerified){
+          if(!await hoi(`Trước khi liên kết cần xác minh email ${u.email} (để vẫn giữ được đăng nhập bằng mật khẩu). Gửi thư xác minh tới email này?`,'Gửi thư xác minh')) return;
+          await auth.sendEmailVerification(au.currentUser);
+          await hoi(`Đã gửi thư tới ${u.email}. Mở thư, bấm vào đường link xác minh, rồi quay lại bấm "Liên kết với Google" lần nữa. (Không thấy thư thì xem trong mục Thư rác / Quảng cáo.)`,'Đã hiểu',false,true);
+          return;
+        }
+      }
+    }
+    if(window.native?.googleLogin){   // Windows / Mac
+      gMsg('Đã mở trình duyệt — chọn tài khoản Google ở đó rồi quay lại app…');
+      const r=await window.native.googleLogin({link});
+      if(r?.err) throw {code:'g/'+r.err};
+      return gDone(auth.GoogleAuthProvider.credential(r.id||null,r.at||null),link);
+    }
+    if(IS_CAP){   // Android / iPhone: kết quả quay về qua đường dẫn vn.chithanh.ghitoa://google (gCapInit)
+      const st=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+      localStorage.setItem('chithanh_gst',JSON.stringify({st,link,t:Date.now()}));
+      gMsg('Đang mở trình duyệt — chọn tài khoản Google ở đó rồi bấm "Quay lại app Ghi Toa"…');
+      location.href=G_PAGE+'#for=app&st='+st+(link?'&link=1':''); return;
+    }
+    // bản web
+    if(link){ await auth.linkWithPopup(au.currentUser,gProv()); await gAfterLink(); return; }
+    let rel; SYNC.gate=new Promise(r=>rel=r);
+    try{
+      const r=await auth.signInWithPopup(au,gProv());
+      if(auth.getAdditionalUserInfo(r)?.isNewUser&&!await hoi(`Gmail ${r.user.email} chưa có tài khoản cửa hàng — nếu tiếp tục sẽ tạo tài khoản MỚI, chưa có dữ liệu. Nếu cửa hàng đang dùng email/mật khẩu: bấm Hủy, đăng nhập bằng email/mật khẩu rồi bấm "Liên kết với Google".`,'Vẫn tạo tài khoản mới')){
+        try{ await r.user.delete(); }catch(e){ await auth.signOut(au); }
+        gMsg('Đã hủy, không tạo tài khoản mới'); return;
+      }
+      toast('Đã đăng nhập bằng Google');
+    }finally{ SYNC.gate=null; rel(); }
+  }catch(err){ if(err?.code==='g/again') return;   // đã bấm lại nút Google: lần chờ cũ thôi
+    if(err?.code!=='auth/popup-closed-by-user'&&err?.code!=='auth/cancelled-popup-request') console.warn(err); gMsg(authMsg(err)); }
+}
+async function gDone(cred,link){
+  const {auth,au}=SYNC.fb;
+  if(link){
+    const u=au.currentUser; if(!u) return gMsg('Đăng nhập trước rồi mới liên kết');
+    try{ await auth.linkWithCredential(u,cred); }
+    catch(e){   // trang Google có thể đã tự gắn Google vào đúng tài khoản này (cùng Gmail) → coi như xong
+      if(!['auth/credential-already-in-use','auth/provider-already-linked','auth/email-already-in-use'].includes(e.code)) throw e;
+      try{ await u.reload(); }catch(_){}
+      if(!(au.currentUser?.providerData||[]).some(p=>p.providerId==='google.com')) throw e;
+    }
+    return gAfterLink();
+  }
+  try{ await auth.signInWithCredential(au,cred); }
+  catch(e){ throw e?.code==='auth/invalid-credential'?{code:'g/bad'}:e; }
+  toast('Đã đăng nhập bằng Google');
+}
+async function gAfterLink(){ try{ await SYNC.fb.au.currentUser.reload(); }catch(e){} SYNC.user=SYNC.fb.au.currentUser; toast('Đã liên kết với Google'); renderAcct(); }
+// Android / iPhone: nhận kết quả từ trang Google (app đang mở, hoặc vừa được mở lại bằng đường dẫn)
+let gCapOn=false;
+function gCapInit(){
+  if(gCapOn) return; gCapOn=true;
+  const A=window.Capacitor?.Plugins?.App; if(!A) return;
+  A.addListener?.('appUrlOpen',ev=>gDeep(ev?.url));
+  A.getLaunchUrl?.().then(r=>r?.url&&gDeep(r.url)).catch(()=>{});
+}
+async function gDeep(url){
+  if(!/^vn\.chithanh\.ghitoa:\/\/google/i.test(url||'')) return;
+  const p=new URLSearchParams(url.split('#')[1]||''), s=JSON.parse(localStorage.getItem('chithanh_gst')||'null');
+  if(!s||s.st!==p.get('st')||Date.now()-s.t>15*60*1000) return gMsg(authMsg({code:'g/old'}));
+  localStorage.removeItem('chithanh_gst');
+  showTab('cd'); setTimeout(()=>$('#acctCard')?.scrollIntoView({behavior:'smooth'}),50);
+  try{ await fbLoad(); await SYNC.fb.au.authStateReady?.();
+    await gDone(SYNC.fb.auth.GoogleAuthProvider.credential(p.get('id')||null,p.get('at')||null),!!s.link); }
+  catch(err){ console.warn(err); gMsg(authMsg(err)); }
+}
 
 /* ================= KHỞI ĐỘNG ================= */
 setTheme(document.documentElement.dataset.theme); setBrand(); fillProdList(); newToa(); save(); showTab('home');
