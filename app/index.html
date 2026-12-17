@@ -43,6 +43,7 @@ nav button.on{color:var(--pri)}
 nav button.on::after{content:"";position:absolute;left:6px;right:6px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--pri)}
 nav button.on:hover::before{background:none}
 nav{isolation:isolate}
+nav .ns{display:none}
 [data-theme=dark] nav button.on{color:#8db8ff} [data-theme=dark] nav button.on::after{background:#8db8ff}
 .iconbtn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 11px;cursor:pointer;font-weight:600;white-space:nowrap}
 .iconbtn:hover{background:var(--bg)}
@@ -81,13 +82,28 @@ main{max-width:1320px;margin:0 auto;padding:18px}
   nav button .ic{width:23px;height:23px;margin:0}
   nav button .gnum{position:absolute;top:0;left:calc(50% + 6px);margin:0}
   .brand{min-width:0;overflow:hidden}
+  /* chữ to, dễ nhìn trên điện thoại: thanh mục dưới đáy dùng tên ngắn cho vừa 1 dòng */
+  nav .nl{display:none} nav .ns{display:block}
+  nav button{font-size:13px;font-weight:600;padding:7px 1px 6px;gap:3px;white-space:nowrap;overflow-wrap:normal;letter-spacing:-.2px}
+  nav button .ic{width:25px;height:25px}
+  nav button.on{font-weight:700}
+  body{font-size:16px;line-height:1.4}
+  input,select,textarea{font-size:16px;padding:10px 12px}   /* 16px: iPhone không tự phóng to màn hình khi bấm vào ô nhập */
+  label{font-size:14px}
+  h2{font-size:19px}
+  .note{font-size:14px}
+  .btn{padding:11px 15px}
+  .btn.sm{padding:8px 11px;font-size:14px}
+  th{font-size:13px}
+  th,td{padding:9px 8px}
 }
 /* điện thoại hẹp: đầu trang gọn lại cho vừa màn hình */
 @media(max-width:480px){
   #aiBtn .lbl{display:none}
   .top .iconbtn{padding-left:8px;padding-right:8px;white-space:nowrap}
-  nav button{font-size:10px}
+  nav button{font-size:12.5px}
 }
+@media(max-width:360px){ nav button{font-size:11.5px;letter-spacing:-.3px} }
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
 .card+.card{margin-top:16px}
 .grid{display:grid;grid-template-columns:1fr 330px;gap:16px;align-items:start}
@@ -137,6 +153,22 @@ td.num,th.num{text-align:right}
 .items .stt{width:36px;text-align:center;color:var(--muted)}
 .items .sl{width:90px}.items .dvt{width:70px}.items .gia{width:120px}.items .tt{width:130px;font-weight:600}
 .items .x{width:36px}
+/* điện thoại: mỗi dòng hàng thành 1 thẻ — tên hàng 1 dòng rộng, số lượng / ĐVT / đơn giá bên dưới (bảng 6 cột quá chật, ô nhập bé xíu) */
+@media(max-width:760px){
+  .items thead{display:none}
+  .items,.items tbody{display:block;width:100%}
+  .items tr{display:grid;grid-template-columns:24px 1fr .8fr 1.3fr 30px;grid-template-areas:"stt ten ten ten x" "stt sl dvt gia x" "stt tt tt tt x";gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .items td{display:block;padding:0!important;border:0!important;width:auto!important;min-width:0}
+  .items td.stt{grid-area:stt;padding-top:11px!important;font-weight:600}
+  .items td:nth-child(2){grid-area:ten} .items td.sl{grid-area:sl} .items td.dvt{grid-area:dvt} .items td.gia{grid-area:gia} .items td.x{grid-area:x;padding-top:6px!important}
+  .items td.tt{grid-area:tt;text-align:right;font-size:16px}
+  .items td.tt:empty{display:none}
+  .items td.tt:not(:empty)::before{content:"Thành tiền: ";font-weight:400;color:var(--muted);font-size:14px}
+  .items td.sl::before,.items td.dvt::before,.items td.gia::before{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:2px}
+  .items td.sl::before{content:"Số lượng"} .items td.dvt::before{content:"ĐVT"} .items td.gia::before{content:"Đơn giá"}
+  .items input{padding:10px}
+  .items .del{font-size:24px}
+}
 .acbox{position:fixed;z-index:60;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px var(--shadow);max-height:340px;overflow:auto;min-width:320px}
 .acbox div{display:flex;justify-content:space-between;gap:14px;padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line2)}
 .acbox div.act{background:var(--pri-soft)}
@@ -262,6 +294,12 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 .chip:hover{border-color:var(--pri)}
 .ai-foot{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:8px}
 .ai-foot textarea{resize:none;height:44px}
+.dayList{max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:6px}
+.dayList>div{display:flex;gap:8px;align-items:flex-start;padding:6px 10px;border-bottom:1px solid var(--line)}
+.dayList>div:last-child{border-bottom:0}
+.dayList>div>span{flex:1;min-width:0;word-break:break-word}
+.dayList .muted{font-size:13px}
+.dayH{margin:16px 0 4px;font-size:16px}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--pri);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-2px}
 @keyframes sp{to{transform:rotate(360deg)}}
 
@@ -349,6 +387,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 <symbol id="i-mobile" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.5 1.5h9a2 2 0 0 1 2 2v17a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-17a2 2 0 0 1 2-2M10 18.2v1.4h4v-1.4z"/></symbol>
 <symbol id="i-cal" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zM5 9.5V19h14V9.5z"/><path d="M7 11.5h3v3H7z"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20m-1.1 4.5v6.3l4.6 2.8 1.1-1.8-3.5-2.1V6.5z"/></symbol>
+<symbol id="i-learn" viewBox="0 0 24 24"><path d="M12 3 1 9l11 6 9-4.9V17h2V9zM5 13.2v4L12 21l7-3.8v-4L12 17z"/></symbol>
 <symbol id="i-spark" viewBox="0 0 24 24"><path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8zM18 13l.9 2.6 2.6.9-2.6.9L18 20l-.9-2.6-2.6-.9 2.6-.9z"/></symbol>
 <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2.5 6a2 2 0 0 1 2-2h4.7l2.2 2.5h8.1a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z"/></symbol>
 <symbol id="i-swap" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 7.5h14M15 4l3.5 3.5L15 11M20 16.5H6M9 13l-3.5 3.5L9 20"/></symbol>
@@ -364,13 +403,13 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
   <div class="top">
     <div class="brand" id="brandName">VLXD CHÍ THÀNH<small>Phần mềm ghi toa</small></div>
     <nav id="nav">
-      <button data-tab="home" class="on">🏠 Trang chính</button>
-      <button data-tab="giao">🚚 Cần giao<span class="gnum hide" id="gnNum"></span></button>
-      <button data-tab="toa">📝 Ghi toa</button>
-      <button data-tab="ds">📋 Danh sách toa</button>
-      <button data-tab="kh">👥 Khách hàng</button>
-      <button data-tab="gia">💲 Bảng giá</button>
-      <button data-tab="cd">⚙️ Cài đặt</button>
+      <button data-tab="home" class="on">🏠 <span class="nl">Trang chính</span><span class="ns">Chính</span></button>
+      <button data-tab="giao">🚚 <span class="nl">Cần giao</span><span class="ns">Cần giao</span><span class="gnum hide" id="gnNum"></span></button>
+      <button data-tab="toa">📝 <span class="nl">Ghi toa</span><span class="ns">Ghi toa</span></button>
+      <button data-tab="ds">📋 <span class="nl">Danh sách toa</span><span class="ns">Các toa</span></button>
+      <button data-tab="kh">👥 <span class="nl">Khách hàng</span><span class="ns">Khách</span></button>
+      <button data-tab="gia">💲 <span class="nl">Bảng giá</span><span class="ns">Bảng giá</span></button>
+      <button data-tab="cd">⚙️ <span class="nl">Cài đặt</span><span class="ns">Cài đặt</span></button>
     </nav>
     <button class="iconbtn hide" id="syncChip" title="Tài khoản &amp; đồng bộ">☁️</button>
     <button class="iconbtn" id="aiBtn" title="Trợ lý AI">🤖<span class="lbl"> Trợ lý AI</span></button>
@@ -651,6 +690,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
           <div><label>API key OpenAI <a href="https://platform.openai.com/api-keys" target="_blank">(lấy key)</a></label><input id="aiKey_openai" type="password" autocomplete="off" placeholder="sk-…"></div>
           <div class="btns"><button class="btn pri" id="aiSave">Lưu cài đặt AI</button><button class="btn" id="aiTest">Kiểm tra kết nối</button><button class="btn" id="aiList">Lấy danh sách model</button><label class="btns" style="margin:0;font-weight:400"><input type="checkbox" id="aiShow"> Hiện key</label></div>
           <div class="note" id="aiStatus"></div>
+          <div class="btns"><button class="btn" id="aiDayBtn2">🎓 Dạy AI đọc đơn hàng</button><span class="note">cách gọi hàng, quy tắc riêng, đơn mẫu</span></div>
           <div class="limBox"><div class="limTop"><b>📊 Hạn mức API</b><button class="btn sm" id="aiLimBtn">Kiểm tra hạn mức</button></div>
             <div class="note" id="aiLimMsg">Bấm kiểm tra để xem lượt còn lại (Groq / OpenAI tốn 1 lượt hỏi rất nhỏ).</div><div id="aiLimBody"></div></div>
         </div>
@@ -677,7 +717,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 1.9.7</p>
+        <p class="note" id="verInfo">Phiên bản 1.9.8</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -694,7 +734,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
     <div class="note">Bấm 🎤 rồi <b>nói</b> đơn hàng, hoặc <b>gõ / dán tin nhắn Zalo</b>. Phần mềm tự điền vào toa để bạn kiểm tra rồi lưu. Không có API key vẫn dùng được (bộ đọc trong máy); có key thì AI đọc chính xác hơn.</div>
     <div class="btns"><button class="btn ok" id="micBtn" style="padding:12px 18px;font-size:16px">🎤 Bấm để nói</button><span class="note" id="micStat"></span></div>
     <textarea id="aiToaText" rows="6" placeholder="VD: Anh Tư lấy 3 khối 6 đá 1 2, 40 bao hà tiên với 2 khối rưỡi cát vàng, giao ghe"></textarea>
-    <button class="btn pri" id="aiToaGo">✨ Điền vào toa</button>
+    <div class="btns" style="margin:0"><button class="btn pri" id="aiToaGo" style="flex:1">✨ Điền vào toa</button><button class="btn" id="aiDayBtn" title="Dạy AI cách đọc đơn hàng của cửa hàng">🎓 Dạy AI</button></div>
     <div id="aiToaOut"></div>
   </div>
   <div class="ai-body hide" id="aiChatPane">
@@ -717,10 +757,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='1.9.7';
+const APP_VERSION='1.9.8';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"1.9.8","d":"2026-12-17","items":["Mới: 🎓 Dạy AI đọc đơn hàng (nút cạnh \"Điền vào toa\" và trong Cài đặt): dạy cách khách gọi tên hàng, ghi quy tắc riêng của cửa hàng, xem đơn mẫu","Điền toa từ đơn gõ / dán rồi sửa lại cho đúng và bấm Lưu: app tự lưu làm đơn mẫu để AI học","Điện thoại: chữ to hơn, thanh mục dưới đáy dùng tên ngắn cho dễ đọc; bảng hàng trong Ghi toa thành từng thẻ, ô nhập to dễ bấm"]},
   {"v":"1.9.7","d":"2026-12-16","items":["iPhone: bản in rõ nét hơn, chữ đen đậm hơn (nhất là khi máy in phóng khổ A5 lên A4)","Xem trước bản in trên điện thoại: hiện đủ đường kẻ bảng"]},
   {"v":"1.9.6","d":"2026-12-16","items":["Android: sửa lỗi bấm Kiểm tra bản mới luôn báo đang dùng bản mới nhất và không nhắc cập nhật"]},
   {"v":"1.9.5","d":"2026-12-16","items":["Sửa lỗi: khi in toa bị in kèm thanh nhắc cập nhật bản mới — giờ chỉ in đúng toa"]},
@@ -812,7 +853,7 @@ const ICO={'🏠':'home','🚚':'truck','⛵':'boat','🚤':'boat','📝':'edit'
   '☁️':'cloud','☁':'cloud','🤖':'bot','🌙':'moon','☀️':'sun','☀':'sun','🖨️':'print','🖨':'print','✔':'check','✓':'check','✅':'ok','❌':'err','⛔':'err','✕':'close',
   '🎤':'mic','⏹':'stop','🔄':'refresh','💰':'money','💵':'money','📍':'pin','⚠️':'warn','⚠':'warn','⏳':'wait','➕':'plus','⬇️':'down','⬇':'down','⬆️':'up','⬆':'up',
   '📥':'import','📄':'file','💾':'save','👁️':'eye','👁':'eye','📞':'phone','📱':'mobile','📅':'cal','🕓':'clock','🎉':'spark','✨':'spark','📂':'folder','🔀':'swap',
-  '🔒':'lock','🔐':'lock','📊':'chart','↩':'undo','⌨️':'kbd','⌨':'kbd','◀':'prev','▶':'next'};
+  '🔒':'lock','🔐':'lock','📊':'chart','↩':'undo','⌨️':'kbd','⌨':'kbd','◀':'prev','▶':'next','🎓':'learn'};
 const ICO_RE=new RegExp('('+Object.keys(ICO).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\uFE0F?','gu');
 const ic=n=>`<svg class="ic ic-${n}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 function icText(t){   // 1 đoạn chữ có emoji → thay bằng các biểu tượng
@@ -967,7 +1008,40 @@ function learnAlias(p,raw){
   if(!k||k.length>40||k===ckey(p.ten)||findByAlias(raw)===p) return;
   const other=DB.products.find(x=>x!==p&&(userTat(x).includes(k)||ckey(x.ten)===k)); if(other) return;
   p.tat=[p.tat,raw].filter(Boolean).join(', '); save();
-  toast(`Đã nhớ: "${raw}" = ${p.ten} — lần sau tự hiểu (sửa / xóa ở Bảng giá)`,5000);
+  toast(`Đã nhớ: "${raw}" = ${p.ten} — lần sau tự hiểu (sửa / xóa ở 🎓 Dạy AI)`,5000);
+}
+/* ===== Dạy AI đọc đơn hàng =====
+   1) Cách gọi hàng: chữ khách hay viết / nói → hàng trong bảng giá (lưu vào tên viết tắt của hàng: AI và bộ đọc trong máy đều dùng)
+   2) Quy tắc riêng: ghi chú gửi kèm cho AI
+   3) Đơn mẫu: đơn hàng + kết quả đúng. Tự lưu khi điền toa từ đơn gõ / dán rồi sửa lại trước khi bấm Lưu toa; AI đọc các mẫu này để làm theo */
+function aiDay(){ const d=DB.aiDay=DB.aiDay||{}; d.quyTac=d.quyTac||''; d.mau=d.mau||[]; return d; }
+const splitTat=p=>String(p.tat||'').split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);
+function addAlias(raw,ten){   // trả về lỗi (chuỗi) hoặc '' nếu thêm được
+  raw=String(raw||'').trim(); const p=prodByName(ten), k=ckey(raw);
+  if(!k) return 'Nhập cách khách hay viết / nói';
+  if(!p) return 'Chọn đúng một hàng có trong bảng giá';
+  if(k===ckey(p.ten)) return 'Đó là tên đầy đủ của hàng rồi';
+  const other=DB.products.find(x=>x!==p&&(userTat(x).includes(k)||ckey(x.ten)===k));
+  if(other) return `"${raw}" đang là cách gọi của ${other.ten} — xóa ở đó trước`;
+  if(userTat(p).includes(k)) return 'Đã có cách gọi này';
+  p.tat=[...splitTat(p),raw].join(', '); save(); return '';
+}
+function removeAlias(p,a){ p.tat=splitTat(p).filter(s=>s!==a).join(', '); save(); }
+// kết quả của 1 đơn viết thành chữ: "Khách: chị Hai | Xi Măng Hà Tiên: 10 Bao; Cát Vàng: 3 M³"
+function mauKq(items,khach){ return [khach?'Khách: '+khach:'',items.filter(it=>it.ten).map(it=>`${it.ten}: ${fmtQ(+it.sl||0)} ${it.dvt||''}`.trim()).join('; ')].filter(Boolean).join(' | '); }
+function addMau(text,kq){
+  text=String(text||'').trim().slice(0,800); kq=String(kq||'').trim(); if(!text||!kq) return;
+  const d=aiDay(); d.mau=d.mau.filter(m=>norm(m.text)!==norm(text)); d.mau.unshift({id:uid('m'),text,kq,ngay:today()});
+  d.mau=d.mau.slice(0,40); save();
+}
+// phần đã dạy, gửi kèm cho AI
+function dayForAI(){
+  const d=aiDay(); let s='';
+  if(d.quyTac.trim()) s+=`\nQUY TẮC RIÊNG CỦA CỬA HÀNG (bắt buộc làm theo, ưu tiên hơn các quy tắc trên):\n${d.quyTac.trim()}\n`;
+  const m=d.mau.slice(0,25);
+  if(m.length) s+=`\nĐƠN MẪU ĐÃ ĐƯỢC NGƯỜI BÁN SỬA ĐÚNG (gặp cách viết giống vậy thì hiểu y như vậy; "Khách" là khach.ten, phần còn lại là items "tên: số lượng ĐVT"):\n`
+    +m.map(x=>`Đơn: ${x.text.replace(/\s+/g,' ')}\n→ Đúng: ${x.kq}`).join('\n')+'\n';
+  return s;
 }
 // amb (mảng, không bắt buộc): khi trùng nhiều hàng thì lấy hàng đứng trước trong bảng giá và ghi chú lại để người dùng kiểm tra
 function findByAlias(q,amb){
@@ -1255,6 +1329,8 @@ async function saveToa(){
   const prev=DB.invoices.find(x=>x.id===inv.id); inv.daIn=prev&&prev.daIn!==undefined?prev.daIn:0;
   const k=DB.invoices.findIndex(x=>x.id===inv.id); if(k>=0) DB.invoices[k]=inv; else DB.invoices.push(inv);
   save(); cur.id=inv.id; cur.so=inv.so; cur.khachId=khachId;
+  // điền từ đơn gõ / dán rồi sửa lại cho đúng → lưu làm đơn mẫu dạy AI
+  if(cur.aiSrc){ const kq=mauKq(items,ten); if(kq!==cur.aiSrc.kq){ addMau(cur.aiSrc.text,kq); setTimeout(()=>toast('🎓 Đã lưu đơn này làm mẫu để dạy AI (xem ở 🎓 Dạy AI)',4500),1600); } cur.aiSrc=null; }
   $('#editNote').textContent='Đã lưu toa số '+soToa(inv.so)+'. Sửa tiếp rồi bấm Lưu để cập nhật.';
   recalc(); toast('Đã lưu toa số '+soToa(inv.so)); return inv;
 }
@@ -2753,9 +2829,10 @@ function askNewToa(){ return new Promise(ok=>{
   $('#anNew').onclick=()=>fin(true); $('#anAdd').onclick=()=>fin(false);
   $('#dlg').addEventListener('close',()=>fin(false),{once:true});
 }); }
-async function applyOrder(j,src){
+async function applyOrder(j,src,text){
   showTab('toa');
   if(cur.id||itemsClean().length){ if(await askNewToa()) newToa(); }
+  const fresh=!cur.id&&!itemsClean().length;   // toa mới hoàn toàn: sửa lại rồi lưu thì lưu làm đơn mẫu dạy AI
   const K=j.khach||{}, det=[];
   if(K.ten){
     // trùng tên nhiều khách: ưu tiên đúng SĐT, rồi đúng địa chỉ (ở đâu)
@@ -2780,13 +2857,14 @@ async function applyOrder(j,src){
   const gc=[j.ghiChu,j.thanhToan&&!norm(j.ghiChu||'').includes(norm(j.thanhToan))?(dt>0?'Cọc '+j.thanhToan.toLowerCase():j.thanhToan):''].filter(Boolean).join('. ');
   if(gc) $('#fGhiChu').value=gc;
   renderItems(); recalc();
+  cur.aiSrc=fresh&&text&&added.length?{text,kq:mauKq(itemsClean(),$('#fTen').value.trim())}:null;
   if(added.length){ $('#aiToaText').value=''; $('#aiToaText').placeholder='Đã điền vào toa. Dán / nói đơn tiếp theo ở đây…'; }   // ô trống sẵn cho đơn tiếp theo
-  $('#aiToaOut').innerHTML=`<div class="msg a">${esc(src)}\nĐã điền ${added.length} dòng vào toa${j.hinhThuc?' ('+modeName(j.hinhThuc).toLowerCase()+')':''}${j.khach&&j.khach.ten?' cho '+esc(j.khach.ten):''}:\n${det.length?esc(det.join('\n'))+'\n':''}${esc(added.join('\n'))||'(không nhận ra mặt hàng nào)'}${j.canhBao?'\n\n⚠ '+esc(j.canhBao):''}${added.some(x=>x.startsWith('⚠'))?'\n\nSửa tên dòng ⚠ thành hàng đúng trong toa — app sẽ nhớ cách gọi đó cho lần sau.':''}\n\nKiểm tra lại rồi bấm Lưu toa.</div>`;
+  $('#aiToaOut').innerHTML=`<div class="msg a">${esc(src)}\nĐã điền ${added.length} dòng vào toa${j.hinhThuc?' ('+modeName(j.hinhThuc).toLowerCase()+')':''}${j.khach&&j.khach.ten?' cho '+esc(j.khach.ten):''}:\n${det.length?esc(det.join('\n'))+'\n':''}${esc(added.join('\n'))||'(không nhận ra mặt hàng nào)'}${j.canhBao?'\n\n⚠ '+esc(j.canhBao):''}${added.some(x=>x.startsWith('⚠'))?'\n\nSửa tên dòng ⚠ thành hàng đúng trong toa — app sẽ nhớ cách gọi đó cho lần sau.':''}\n\nKiểm tra lại rồi bấm Lưu toa.${cur.aiSrc?' Đọc sai chỗ nào thì sửa lại trong toa rồi lưu — app tự lưu làm đơn mẫu để dạy AI.':''}</div>`;
 }
 async function fillFromText(){
   const text=$('#aiToaText').value.trim(); if(!text){ toast('Nói hoặc gõ nội dung đơn hàng'); return; }
   const out=$('#aiToaOut'),btn=$('#aiToaGo');
-  if(!hasAIKey()){ applyOrder(parseOrderLocal(text),'📋 Bộ đọc trong máy (không dùng AI).'); return; }
+  if(!hasAIKey()){ applyOrder(parseOrderLocal(text),'📋 Bộ đọc trong máy (không dùng AI).',text); return; }
   btn.disabled=true; out.innerHTML='<div class="note"><span class="spin"></span> AI đang đọc đơn hàng…</div>';
   const sys=`Bạn là trợ lý ghi toa (hóa đơn) cho cửa hàng vật liệu xây dựng ở miền Tây Việt Nam. Đọc nội dung đơn hàng (có thể là lời nói được chép lại, sai chính tả) và trả về DUY NHẤT một JSON:
 {"khach":{"ten":"","sdt":"","diachi":""} hoặc null,"hinhThuc":"xe"|"ghe"|null,"giao":{"ngay":"YYYY-MM-DD"|null,"daGiao":true|false|null},"daTra":số|null,"thanhToan":"Tiền mặt"|"Chuyển khoản"|null,"items":[{"ten":"","sl":0,"gia":null}],"ghiChu":"","canhBao":""}
@@ -2801,6 +2879,7 @@ Quy tắc:
 - "sl" là số (dùng dấu chấm thập phân). "gia" chỉ điền khi người nói nêu giá riêng, còn lại null.
 - "hinhThuc": "ghe" nếu nói giao ghe/xuồng/đường sông, "xe" nếu nói giao xe/xe tải, không nói thì null.
 - "khach": LUÔN điền tên người lấy hàng nếu đơn có nhắc tới (kể cả khách MỚI chưa có trong danh sách — vẫn điền, KHÔNG đưa vào canhBao). Giữ cả cách xưng hô, VD "chị Hai", "anh Tư Bến Tre", "chú Ba". Nếu khớp một khách trong DANH SÁCH KHÁCH thì chép đúng tên đó. Có SĐT / địa chỉ thì điền vào sdt / diachi. Chỉ để null khi đơn không nói tên ai.
+${dayForAI()}
 DANH SÁCH HÀNG (tên | ĐVT | tắt = các tên viết tắt):
 ${DB.products.map(p=>{ const t=tatForAI(p); return p.ten+' | '+p.dvt+(t.length?' | tắt: '+t.join(', '):''); }).join('\n')}
 DANH SÁCH KHÁCH (tên | SĐT):
@@ -2814,13 +2893,58 @@ ${DB.customers.slice(0,400).map(c=>c.ten+' | '+(c.sdt||'')).join('\n')||'(chưa 
     if(j.khach&&loc.khach){ if(!j.khach.diachi&&loc.khach.diachi) j.khach.diachi=loc.khach.diachi; if(!j.khach.sdt&&loc.khach.sdt) j.khach.sdt=loc.khach.sdt; }
     j.giao=j.giao||{}; if(!j.giao.ngay&&loc.giao.ngay) j.giao.ngay=loc.giao.ngay; if(j.giao.daGiao==null&&loc.giao.daGiao!=null) j.giao.daGiao=loc.giao.daGiao;
     if(!(+j.daTra>0)&&loc.daTra) j.daTra=loc.daTra; if(!j.thanhToan&&loc.thanhToan) j.thanhToan=loc.thanhToan;
-    if(!(j.items||[]).length&&loc.items.length) await applyOrder({...loc,khach:j.khach||loc.khach,hinhThuc:j.hinhThuc||loc.hinhThuc},`🤖 AI ${AI_NAME[aiCfg().prov]} không tách được mặt hàng — đã dùng bộ đọc trong máy.`);
-    else await applyOrder(j,`🤖 AI ${AI_NAME[aiCfg().prov]} đã đọc đơn.`);
+    if(!(j.items||[]).length&&loc.items.length) await applyOrder({...loc,khach:j.khach||loc.khach,hinhThuc:j.hinhThuc||loc.hinhThuc},`🤖 AI ${AI_NAME[aiCfg().prov]} không tách được mặt hàng — đã dùng bộ đọc trong máy.`,text);
+    else await applyOrder(j,`🤖 AI ${AI_NAME[aiCfg().prov]} đã đọc đơn.`,text);
   }catch(e){
-    await applyOrder(parseOrderLocal(text),'📋 AI lỗi ('+e.message.slice(0,120)+') — đã dùng bộ đọc trong máy.');
+    await applyOrder(parseOrderLocal(text),'📋 AI lỗi ('+e.message.slice(0,120)+') — đã dùng bộ đọc trong máy.',text);
   }finally{ btn.disabled=false; }
 }
 $('#aiToaGo').onclick=fillFromText;
+/* Hộp thoại Dạy AI */
+function dlgDayAI(){
+  const d=aiDay();
+  openDlg(`<h3>🎓 Dạy AI đọc đơn hàng</h3>
+    <p class="note" style="margin-top:-6px">Dạy một lần, lần sau tự hiểu. Phần 1 dùng được cả khi không có API key (bộ đọc trong máy). Phần 2 và 3 dành cho AI (cần API key ở Cài đặt → Trợ lý AI).</p>
+    <h4 class="dayH">1. Cách gọi hàng</h4>
+    <div class="note">Khách hay viết / nói tên hàng thế nào thì gõ vào, rồi chọn hàng đúng. Không cần ghi số lượng, đơn vị. VD: "ht" → Xi Măng Hà Tiên, "đá xanh" → Đá 1/2.</div>
+    <div class="row r2" style="margin-top:6px"><div><label>Khách viết / nói</label><input id="dayRaw" placeholder="VD: ht"></div>
+      <div><label>Là hàng (trong bảng giá)</label><input id="dayTen" list="prodList" placeholder="Gõ để chọn hàng"></div></div>
+    <div class="btns" style="margin-top:6px"><button class="btn ok" id="dayAdd">➕ Thêm cách gọi</button><input id="dayFind" placeholder="Tìm…" style="flex:1;min-width:120px"></div>
+    <div class="dayList" id="dayAl"></div>
+    <h4 class="dayH">2. Quy tắc riêng của cửa hàng</h4>
+    <textarea id="dayQT" rows="4" placeholder="Mỗi dòng một điều. VD:&#10;- Ghi &quot;bao&quot; mà không nói loại thì là Xi Măng Hà Tiên&#10;- &quot;Sắt&quot; không nói loại thì là sắt VAS&#10;- &quot;1 xe cát&quot; là 5 khối Cát San Lấp">${esc(d.quyTac)}</textarea>
+    <h4 class="dayH">3. Đơn mẫu (đơn đã sửa đúng)</h4>
+    <div class="note">Tự lưu khi bạn điền toa từ đơn gõ / dán / nói, sửa lại cho đúng rồi bấm Lưu toa. Cũng có thể thêm tay:</div>
+    <textarea id="dayMT" rows="2" placeholder="Đơn như khách viết, VD: a Tư lấy 10 ht 3 cv ghe" style="margin-top:6px"></textarea>
+    <input id="dayMK" placeholder="Kết quả đúng, VD: Khách: anh Tư | Xi Măng Hà Tiên: 10 Bao; Cát Vàng: 3 M³" style="margin-top:6px">
+    <div class="btns" style="margin-top:6px"><button class="btn ok" id="dayMAdd">➕ Thêm đơn mẫu</button></div>
+    <div class="dayList" id="dayMau"></div>
+    <div class="btns"><span style="flex:1"></span><button class="btn pri" id="dayOk">Xong</button></div>`,true);
+  const renderAl=()=>{ const q=norm($('#dayFind').value.trim());
+    const L=DB.products.flatMap(p=>splitTat(p).map(a=>({p,a}))).filter(x=>!q||norm(x.a+' '+x.p.ten).includes(q));
+    $('#dayAl').innerHTML=L.length?L.map((x,i)=>`<div><span><b>${esc(x.a)}</b> → ${esc(x.p.ten)}</span><button class="del" data-i="${i}" title="Xóa">✕</button></div>`).join('')
+      :`<div><span class="muted">${q?'Không tìm thấy.':'Chưa dạy cách gọi nào.'}</span></div>`;
+    $('#dayAl').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const x=L[+b.dataset.i]; removeAlias(x.p,x.a); renderAl(); });
+    };
+  const renderMau=()=>{ const M=aiDay().mau;
+    $('#dayMau').innerHTML=M.length?M.map((m,i)=>`<div><span>${esc(m.text)}<div class="muted">→ ${esc(m.kq)}</div></span><button class="del" data-i="${i}" title="Xóa">✕</button></div>`).join('')
+      :'<div><span class="muted">Chưa có đơn mẫu.</span></div>';
+    $('#dayMau').querySelectorAll('button').forEach(b=>b.onclick=()=>{ aiDay().mau.splice(+b.dataset.i,1); save(); renderMau(); });
+    };
+  $('#dayAdd').onclick=()=>{ const e=addAlias($('#dayRaw').value,$('#dayTen').value); if(e){ toast(e); return; }
+    toast('Đã dạy: "'+$('#dayRaw').value.trim()+'" = '+prodByName($('#dayTen').value).ten); $('#dayRaw').value=$('#dayTen').value=''; $('#dayFind').value=''; renderAl(); renderGia(); $('#dayRaw').focus(); };
+  $('#dayRaw').onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); $('#dayTen').focus(); } };
+  $('#dayTen').onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); $('#dayAdd').click(); } };
+  $('#dayFind').oninput=renderAl;
+  const saveQT=()=>{ const d=aiDay(), v=$('#dayQT').value.trim(); if(v!==d.quyTac){ d.quyTac=v; save(); } };
+  $('#dayQT').onchange=saveQT;
+  $('#dayMAdd').onclick=()=>{ const t=$('#dayMT').value.trim(),k=$('#dayMK').value.trim(); if(!t||!k){ toast('Nhập cả đơn hàng và kết quả đúng'); return; }
+    addMau(t,k); $('#dayMT').value=$('#dayMK').value=''; renderMau(); toast('Đã thêm đơn mẫu'); };
+  $('#dayOk').onclick=()=>{ saveQT(); closeDlg(); toast('Đã lưu phần dạy AI'); };
+  $('#dlg').addEventListener('close',saveQT,{once:true});
+  renderAl(); renderMau();
+}
+$('#aiDayBtn').onclick=dlgDayAI; $('#aiDayBtn2').onclick=dlgDayAI;
 
 /* Ghi âm giọng nói */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
