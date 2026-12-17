@@ -803,7 +803,7 @@ const APP_VERSION='2.0.2';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
-  {"v":"2.0.2","d":"2026-12-17","items":["Chọn ảnh mã QR: app tự tìm mã QR trong ảnh (kể cả ảnh chụp màn hình app ngân hàng có chữ, logo, nền màu) và cắt vuông vừa khít mã"]},
+  {"v":"2.0.2","d":"2026-12-17","items":["Chọn ảnh mã QR: app tự tìm mã QR trong ảnh (kể cả ảnh chụp màn hình app ngân hàng có chữ, logo, nền màu) và cắt vuông vừa khít mã","Ô mã QR trên hóa đơn: ghi tên ngân hàng thay cho dòng VietQR / napas 247"]},
   {"v":"2.0.1","d":"2026-12-17","items":["Mới: in mã QR chuyển khoản trên hóa đơn — Cài đặt → Chuyển khoản: chọn ảnh mã QR, nhập ngân hàng, chủ tài khoản, số tài khoản","Mã QR nằm trong ô trống cạnh phần tổng tiền nên toa không dài thêm","In 2 liên khổ A4: mỗi liên luôn vừa 1 trang (tự bớt dòng kẻ trống khi cần)"]},
   {"v":"2.0.0","d":"2026-12-17","items":["Bản cài máy tính: in đúng khổ giấy đã chọn (A4 / A5) — sửa lỗi toa A5 in ra bị dồn xuống dưới, lệch khoảng trống"]},
   {"v":"1.9.9","d":"2026-12-17","items":["In 2 liên: trong Xem trước bản in chọn \"Số liên: 2 liên\" — liên 1 khách giữ, liên 2 tài xế đem về cửa hàng; mỗi liên 1 trang, có chỗ ký người nhận / người giao"]},
@@ -2576,7 +2576,7 @@ function qrBlock(){
   const q=qrCfg(); if(!q.on||!q.img) return '';
   return `<div class="p-qr"><img src="${q.img}" alt="QR"><div class="q-mid"><div class="q-t">QUÉT MÃ QR ĐỂ THANH TOÁN</div>${q.ten?`<div class="q-n">${esc(q.ten)}</div>`:''}`
     +`${q.chu?`<div>Chủ TK: <b>${esc(q.chu.toUpperCase())}</b></div>`:''}${q.stk?`<div>Số TK: <span class="q-k">${esc(q.stk)}</span></div>`:''}`
-    +`<div class="q-b">${[q.nh,'VietQR','napas 247'].filter(Boolean).map(esc).join(' • ')}</div></div></div>`;
+    +`${q.nh?`<div>Ngân hàng: <b>${esc(q.nh.toUpperCase())}</b></div>`:''}</div></div>`;
 }
 /* các dòng tổng tiền cuối bảng: rows=[{l:nhãn,v:số,b:đậm}], cols = số cột của bảng, qcols = số cột bên trái dành cho mã QR */
 function totRows(rows,cols,qcols){
