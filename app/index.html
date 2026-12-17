@@ -770,7 +770,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 2.1.2</p>
+        <p class="note" id="verInfo">Phiên bản 2.1.3</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -810,10 +810,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='2.1.2';
+const APP_VERSION='2.1.3';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"2.1.3","d":"2026-12-17","items":["In toa tổng hợp có ô tích In dòng Tiền giữ riêng: tích thì in thêm dòng tiền giữ riêng (không trừ nợ), không tích thì không in. App nhớ lựa chọn theo từng khách"]},
   {"v":"2.1.2","d":"2026-12-17","items":["Thu tiền có ô tích Trừ vào toa: bỏ tích thì số tiền chỉ ghi nhận / giữ riêng, không trừ vào công nợ và không in vào toa","Lưu đồ: phiếu thu có nút đổi qua lại Trừ vào toa / Không trừ; ô Tiền giữ riêng hiện tổng số tiền đang giữ"]},
   {"v":"2.1.1","d":"2026-12-17","items":["Bản cài máy tính: file sao lưu trong thư mục Sao luu được ghi lại cả khi nhận dữ liệu từ máy khác và khi bấm Đồng bộ ngay","Bản sao lưu trước khi Xóa toàn bộ dữ liệu được giữ thành file riêng, không bị ghi đè"]},
   {"v":"2.1.0","d":"2026-12-17","items":["Bỏ nút \"Kiểm tra lại toàn bộ\" (không cần: đồng bộ tự bù phần thiếu mỗi lần mở app)"]},
@@ -1743,7 +1744,11 @@ function ghiChuIn(s){ s=String(s||'').replace(/\(?\s*nhập từ excel\s*\)?/ig,
 // công nợ trước âm = khách trả dư → in "Trừ tiền dư toa trước" với số dương
 const noTruocLbl=v=>v<0?'Trừ tiền dư toa trước':'Công nợ toa trước';
 /* toa tổng hợp theo khách (giống sheet "Toa 1" trong Excel) */
-function printStatement(cid,from,to){
+// tiền giữ riêng (phiếu thu giu:1 + tiền cọc giữ riêng) tính đến ngày `to`
+function giuTot(cid,to){ const c=custById(cid);
+  return DB.payments.filter(p=>p.khachId===cid&&p.giu&&p.ngay<=to).reduce((a,p)=>a+(+p.soTien||0),0)
+    +(c&&c.cocGiu&&+c.cocGiu.soTien&&(c.cocGiu.ngay||'')<=to?+c.cocGiu.soTien:0); }
+function printStatement(cid,from,to,opt={}){
   const c=custById(cid); const invs=DB.invoices.filter(i=>i.khachId===cid&&i.ngay>=from&&i.ngay<=to).sort((a,b)=>a.ngay.localeCompare(b.ngay)||a.so-b.so);
   const open=custBalance(cid,null,from); let th=0,rows='',stt=0,lastD='';
   invs.forEach(i=>i.items.forEach(it=>{ th+=Math.round(it.sl*it.gia); stt++;
@@ -1764,7 +1769,8 @@ function printStatement(cid,from,to){
     ${totRows([{l:'Cộng tiền hàng',v:fmt(th),b:1},{l:noTruocLbl(sc.open),v:fmt(Math.abs(sc.open))},{l:'TỔNG',v:fmt(tong),b:1},
       cocTot&&{l:'Trừ tiền cọc'+(!cocIn&&sc.ngay?' (ngày '+ddm(sc.ngay)+')':''),v:fmt(cocTot)},
       ...ttRows,
-      coTru&&{l:'Còn nợ',v:fmt(conNo),b:1}].filter(Boolean),7,3)}
+      coTru&&{l:'Còn nợ',v:fmt(conNo),b:1},
+      opt.giu&&giuTot(cid,to)&&{l:'Tiền giữ riêng (không trừ nợ)',v:fmt(giuTot(cid,to))}].filter(Boolean),7,3)}
   </tbody></table>
   <div class="p-words">Bằng chữ: ${docSo(coTru?conNo:tong)}</div>`, invs.map(i=>i.id), {lien:1,cid});
 }
@@ -2247,9 +2253,12 @@ function dlgStmt(id){
     <p class="note" style="margin-top:-6px">In tất cả hàng đã giao trong khoảng ngày, kèm công nợ toa trước (giống sheet "Toa" trong Excel).</p>
     <div class="row r2"><div><label>Từ ngày</label><input type="date" id="sFrom" value="${from}"></div><div><label>Đến ngày</label><input type="date" id="sTo" value="${to}"></div></div>
     <label class="btns" style="margin-top:12px;font-weight:400;color:var(--text)"><input type="checkbox" id="sChot" checked> Đánh dấu đã chốt toa đến ngày này (lần sau tự in tiếp từ ngày kế)</label>
+    ${giuTot(id,'9999')?`<label class="btns" style="margin-top:6px;font-weight:400;color:var(--text)"><input type="checkbox" id="sGiu"${c.inGiu?' checked':''}> In dòng <b>Tiền giữ riêng</b>&nbsp;<span class="muted" id="sGiuV">(${fmt(giuTot(id,to))} đ — chỉ để khách biết, không trừ nợ)</span></label>`:''}
     <div class="btns"><button class="btn" onclick="closeDlg()">Hủy</button><button class="btn pri" id="sOk">🖨️ In</button></div>`);
+  $('#sTo').addEventListener('change',()=>{ const v=$('#sGiuV'); if(v) v.textContent=`(${fmt(giuTot(id,$('#sTo').value||today()))} đ — chỉ để khách biết, không trừ nợ)`; });
   $('#sOk').onclick=()=>{ const f=$('#sFrom').value,t=$('#sTo').value; if(!f||!t||f>t){toast('Khoảng ngày không hợp lệ');return;}
-    if($('#sChot').checked){ c.lastChot=t; c.chotTu=f; save(); } closeDlg(); renderKD(); printStatement(id,f,t); };
+    const giu=!!$('#sGiu')?.checked; if($('#sGiu')&&!!c.inGiu!==giu){ if(giu) c.inGiu=1; else delete c.inGiu; save(); }   // nhớ lựa chọn theo khách
+    if($('#sChot').checked){ c.lastChot=t; c.chotTu=f; save(); } closeDlg(); renderKD(); printStatement(id,f,t,{giu}); };
 }
 
 /* ================= NHẬP TỪ EXCEL (.xlsx) ================= */
