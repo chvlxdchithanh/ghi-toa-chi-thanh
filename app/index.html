@@ -267,7 +267,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 .ledger tr.open td{font-weight:700;background:var(--warn-soft)}
 .ledger tr.chot td{background:var(--grp);color:var(--muted);font-size:12px;text-align:center;font-style:italic}
 .quick{display:grid;grid-template-columns:140px 1fr 90px 80px 120px auto;gap:8px;align-items:end}
-.quick2{display:grid;grid-template-columns:140px 170px 160px 1fr auto;gap:8px;align-items:end}
+.quick2{display:grid;grid-template-columns:140px 170px 160px 1fr auto auto;gap:8px;align-items:end}
+.ledger tr.giu td{color:var(--muted);font-style:italic}
+.chk-tru{display:flex;gap:6px;align-items:center;font-weight:400;margin:0;padding-bottom:10px;white-space:nowrap}
+.chk-tru input{width:auto}
+.ptog{font-size:11px;padding:1px 6px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--muted);cursor:pointer;margin-left:6px;font-style:normal}
 @media(max-width:800px){.quick,.quick2{grid-template-columns:1fr 1fr}}
 .note{font-size:13px;color:var(--muted)}
 .limBox{margin-top:12px;border-top:1px solid var(--line2);padding-top:10px}
@@ -631,8 +635,10 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
         <div><label>Thu hay chi</label><select id="tcLoai"><option value="thu">💵 Thu (khách trả)</option><option value="chi">↩ Chi lại cho khách</option></select></div>
         <div><label id="tcLbl">Số tiền khách trả</label><input id="tcTien" class="num" placeholder="0"></div>
         <div><label>Ghi chú</label><input id="tcNote" placeholder="Tiền mặt / chuyển khoản / trả lại hàng…"></div>
+        <label class="chk-tru" title="Bỏ tích: tiền chỉ ghi nhận / giữ riêng, KHÔNG trừ vào toa và công nợ"><input type="checkbox" id="tcTru" checked> <b>Trừ vào toa</b></label>
         <button class="btn ok" id="tcAdd">+ Ghi thu</button>
       </div>
+      <p class="note hide" id="tcTruNote" style="color:var(--warn);margin:4px 0 0">⚠ Đã bỏ tích "Trừ vào toa": số tiền này chỉ ghi nhận (giữ riêng), KHÔNG trừ vào công nợ, không in vào toa.</p>
       <p class="note">Ghi hàng cùng ngày sẽ gộp chung vào một toa của ngày đó. Số tiền âm = chi lại cho khách. <b>Nhấp đúp</b> vào dòng hàng để sửa; <b>giữ chuột vào tên hàng (hoặc nút ⠿) rồi kéo</b> để đổi thứ tự trong ngày.</p>
       <div class="tablewrap" style="max-height:520px;overflow:auto"><table class="ledger">
         <thead><tr><th>Ngày</th><th>Hàng hóa / Chi tiết</th><th class="num">SL</th><th>ĐVT</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th><th class="num">Thu / Chi</th><th class="num">Còn nợ</th><th></th></tr></thead>
@@ -764,7 +770,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 2.1.1</p>
+        <p class="note" id="verInfo">Phiên bản 2.1.2</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -804,10 +810,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='2.1.1';
+const APP_VERSION='2.1.2';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"2.1.2","d":"2026-12-17","items":["Thu tiền có ô tích Trừ vào toa: bỏ tích thì số tiền chỉ ghi nhận / giữ riêng, không trừ vào công nợ và không in vào toa","Lưu đồ: phiếu thu có nút đổi qua lại Trừ vào toa / Không trừ; ô Tiền giữ riêng hiện tổng số tiền đang giữ"]},
   {"v":"2.1.1","d":"2026-12-17","items":["Bản cài máy tính: file sao lưu trong thư mục Sao luu được ghi lại cả khi nhận dữ liệu từ máy khác và khi bấm Đồng bộ ngay","Bản sao lưu trước khi Xóa toàn bộ dữ liệu được giữ thành file riêng, không bị ghi đè"]},
   {"v":"2.1.0","d":"2026-12-17","items":["Bỏ nút \"Kiểm tra lại toàn bộ\" (không cần: đồng bộ tự bù phần thiếu mỗi lần mở app)"]},
   {"v":"2.0.9","d":"2026-12-17","items":["Cài đặt → Sao lưu: hiện trên máy này đang lưu bao nhiêu toa / khách / phiếu thu, chiếm bao nhiêu chỗ, còn trống bao nhiêu"]},
@@ -1220,7 +1227,7 @@ function custBalance(cid,exceptInvId,beforeDate){
   const c=custById(cid); if(!c) return 0;
   let b=+c.noDau||0;
   DB.invoices.forEach(i=>{ if(i.khachId===cid&&i.id!==exceptInvId&&(!beforeDate||i.ngay<beforeDate)) b+=invTotal(i)-(+i.daTra||0); });
-  DB.payments.forEach(p=>{ if(p.khachId===cid&&(!beforeDate||p.ngay<beforeDate)) b-=(+p.soTien||0); });
+  DB.payments.forEach(p=>{ if(p.khachId===cid&&!p.giu&&(!beforeDate||p.ngay<beforeDate)) b-=(+p.soTien||0); });
   return b;
 }
 function findCustomer(ten,sdt){
@@ -1721,7 +1728,7 @@ function noTruocNow(inv){
   const c=custById(inv.khachId); if(!c) return +inv.noTruoc||0;
   let b=+c.noDau||0,later=0;
   DB.invoices.forEach(i=>{ if(i.khachId===c.id&&i.id!==inv.id&&(i.ngay<inv.ngay||(i.ngay===inv.ngay&&i.so<inv.so))) b+=invTotal(i)-(+i.daTra||0); });
-  DB.payments.forEach(p=>{ if(p.khachId!==c.id) return; if(p.ngay<inv.ngay) b-=+p.soTien||0; else later+=+p.soTien||0; });
+  DB.payments.forEach(p=>{ if(p.khachId!==c.id||p.giu) return; if(p.ngay<inv.ngay) b-=+p.soTien||0; else later+=+p.soTien||0; });
   return b>0&&later>0?b-Math.min(b,later):b;
 }
 /* Tiền cọc in thành dòng riêng "Trừ tiền cọc" thay vì làm "Công nợ toa trước" âm:
@@ -1741,13 +1748,13 @@ function printStatement(cid,from,to){
   const open=custBalance(cid,null,from); let th=0,rows='',stt=0,lastD='';
   invs.forEach(i=>i.items.forEach(it=>{ th+=Math.round(it.sl*it.gia); stt++;
     rows+=`<tr><td style="text-align:center">${i.ngay!==lastD?dvn(i.ngay).slice(0,5):''}</td><td style="text-align:center">${stt}</td><td>${esc(it.ten)}</td><td class="num">${fmtQ(it.sl)}</td><td style="text-align:center">${esc(it.dvt)}</td><td class="num">${fmt(it.gia)}</td><td class="num">${fmt(it.sl*it.gia)}</td></tr>`; lastD=i.ngay; }));
-  const paid=invs.reduce((a,i)=>a+(+i.daTra||0),0)+DB.payments.filter(p=>p.khachId===cid&&p.ngay>=from&&p.ngay<=to).reduce((a,p)=>a+(+p.soTien||0),0);
+  const paid=invs.reduce((a,i)=>a+(+i.daTra||0),0)+DB.payments.filter(p=>p.khachId===cid&&!p.giu&&p.ngay>=from&&p.ngay<=to).reduce((a,p)=>a+(+p.soTien||0),0);
   const sc=splitCoc(cid,open,from), cocIn=cocPays(cid).filter(p=>p.ngay>=from&&p.ngay<=to).reduce((a,p)=>a+(+p.soTien||0),0);
   const cocTot=sc.coc+cocIn, paidX=paid-cocIn, tong=sc.open+th, conNo=open+th-paid, coTru=cocTot||paidX;
   // từng lần thanh toán trong kỳ (không tính tiền cọc — có dòng riêng), theo ngày
   const ddm=d=>dvn(d).slice(0,d.slice(0,4)===to.slice(0,4)?5:10);
   const tts=[...invs.filter(i=>+i.daTra).map(i=>({ngay:i.ngay,v:+i.daTra,t:'Trả khi lấy hàng'})),
-    ...DB.payments.filter(p=>p.khachId===cid&&p.ngay>=from&&p.ngay<=to&&!cocPays(cid).includes(p)&&+p.soTien).map(p=>({ngay:p.ngay,v:+p.soTien,t:+p.soTien<0?'Chi lại':'Thanh toán',g:ghiChuIn(p.ghiChu)}))]
+    ...DB.payments.filter(p=>p.khachId===cid&&!p.giu&&p.ngay>=from&&p.ngay<=to&&!cocPays(cid).includes(p)&&+p.soTien).map(p=>({ngay:p.ngay,v:+p.soTien,t:+p.soTien<0?'Chi lại':'Thanh toán',g:ghiChuIn(p.ghiChu)}))]
     .sort((a,b)=>a.ngay.localeCompare(b.ngay));
   const ttRows=tts.map(x=>({l:`${esc(x.t)} ngày ${ddm(x.ngay)}${x.g?' ('+esc(x.g)+')':''}`,v:fmt(x.v)}));
   doPrint(()=>printHead('HÓA ĐƠN BÁN HÀNG',mau()==='khung'?`${modeName(c.hinhThuc).toUpperCase()} · ${rangeVN(from,to)}`:`<div>${rangeVN(from,to)}</div><div>${modeName(c.hinhThuc).toUpperCase()}</div>`,{ten:c.ten,sdt:c.sdt,dc:c.diachi})
@@ -1819,7 +1826,7 @@ function isPrinted(i){ if(i.daIn!==undefined) return !!i.daIn; const c=custById(
 // phân bổ tiền khách đã trả (trả khi lấy hàng + phiếu thu) vào nợ cũ trước, rồi các toa cũ nhất → số tiền còn thiếu của từng toa
 function custUnpaid(cid){
   const c=custById(cid), invs=DB.invoices.filter(i=>i.khachId===cid).sort((a,b)=>a.ngay.localeCompare(b.ngay)||a.so-b.so);
-  let credit=invs.reduce((a,i)=>a+(+i.daTra||0),0)+DB.payments.filter(p=>p.khachId===cid).reduce((a,p)=>a+(+p.soTien||0),0);
+  let credit=invs.reduce((a,i)=>a+(+i.daTra||0),0)+DB.payments.filter(p=>p.khachId===cid&&!p.giu).reduce((a,p)=>a+(+p.soTien||0),0);
   let old=+(c&&c.noDau)||0; if(old<0){ credit-=old; old=0; }
   const u=Math.min(old,Math.max(credit,0)); credit-=u; old-=u;
   const m={}; invs.forEach(i=>{ const t=invTotal(i), pay=Math.min(t,Math.max(credit,0)); credit-=pay; m[i.id]=t-pay; });
@@ -1992,7 +1999,7 @@ $('#kSave').onclick=async()=>{
   save(); toast('Đã lưu thông tin khách'); openCust(c.id);
 };
 // phiếu thu là tiền cọc: đánh dấu coc, hoặc ghi chú đúng "Tiền cọc" (ghi tay trước khi có ô này)
-function cocPays(cid){ return DB.payments.filter(p=>p.khachId===cid&&(p.coc||norm(p.ghiChu||'')==='tien coc')); }
+function cocPays(cid){ return DB.payments.filter(p=>p.khachId===cid&&!p.giu&&(p.coc||norm(p.ghiChu||'')==='tien coc')); }
 $('#kCoc').addEventListener('change',e=>e.target.value=fmt(parseNum(e.target.value)));
 /* tiền cọc: tích "Trừ vào toa" = phiếu thu (coc:1) trừ vào công nợ; bỏ tích = giữ riêng ở c.cocGiu, không trừ */
 function cocInfo(c){
@@ -2090,24 +2097,25 @@ function ledgerRows(cid){
     i.items.forEach((it,k)=>rows.push({ngay:i.ngay,o:0,so:i.so,ten:it.ten,sl:it.sl,dvt:it.dvt,gia:it.gia,tt:Math.round(it.sl*it.gia),inv:i.id,k,mode:i.mode}));
     if(+i.daTra) rows.push({ngay:i.ngay,o:1,so:i.so,ten:`Trả tiền khi lấy hàng (toa ${soToa(i.so)})`,thu:+i.daTra,inv:i.id});
   });
-  DB.payments.filter(p=>p.khachId===cid).forEach(p=>rows.push({ngay:p.ngay,o:2,so:0,ten:(+p.soTien<0?'Chi lại':'Thu tiền')+(p.ghiChu?' — '+p.ghiChu:''),thu:+p.soTien,pid:p.id}));
+  // phiếu giu:1 = tiền chỉ ghi nhận / giữ riêng: hiện trong lưu đồ nhưng không trừ vào công nợ
+  DB.payments.filter(p=>p.khachId===cid).forEach(p=>rows.push({ngay:p.ngay,o:2,so:0,ten:(p.giu?(+p.soTien<0?'Trả lại tiền giữ riêng':'Thu giữ riêng (không trừ toa)'):(+p.soTien<0?'Chi lại':'Thu tiền'))+(p.ghiChu?' — '+p.ghiChu:''),thu:+p.soTien,pid:p.id,giu:!!p.giu,coc:!!p.coc}));
   return rows.sort((a,b)=>a.ngay.localeCompare(b.ngay)||a.o-b.o||a.so-b.so);
 }
 function renderKD(keep){
   const c=custById(kd); if(!c) return;
   $('#kdTitle').textContent=c.ten;
   if(!['kCoc','kCocNgay','kCocTru'].includes(document.activeElement.id)){ const o=cocInfo(c); $('#kCoc').value=fmt(o.v); $('#kCocNgay').value=o.ngay; $('#kCocTru').checked=o.tru; cocNoteUpd(); }
-  const rows=ledgerRows(kd); let bal=+c.noDau||0,mua=0,tra=0,lastD='',body='';
+  const rows=ledgerRows(kd); let bal=+c.noDau||0,mua=0,tra=0,giu=0,lastD='',body='';
   const w0=$('#lgBody').closest('.tablewrap'), keepTop=keep?w0.scrollTop:null;
   body+=`<tr class="open"><td></td><td>TOA TRƯỚC (nợ cũ)</td><td></td><td></td><td></td><td class="num">${fmt(c.noDau)}</td><td></td><td class="num">${fmt(bal)}</td><td></td></tr>`;
   let chotShown=!c.lastChot;
   rows.forEach(r=>{
     if(!chotShown&&r.ngay>c.lastChot){ body+=`<tr class="chot"><td colspan="9">— Đã in toa tổng hợp đến ngày ${dvn(c.lastChot)} —</td></tr>`; chotShown=true; }
-    if(r.tt!=null){ bal+=r.tt; mua+=r.tt; } else { bal-=r.thu; tra+=r.thu; }
+    if(r.tt!=null){ bal+=r.tt; mua+=r.tt; } else if(r.giu) giu+=r.thu; else { bal-=r.thu; tra+=r.thu; }
     const key=r.tt!=null?r.inv+'|'+r.k:'';
-    body+=`<tr class="${r.thu!=null?'pay':''}${key&&LGEDIT&&LGEDIT.iid+'|'+LGEDIT.k===key?' editing':''}"${key?` data-it="${key}"`:''}><td>${r.ngay!==lastD||r.thu!=null?dvn(r.ngay):''}</td><td>${key?'<span class="drag" title="Giữ và kéo để đổi thứ tự trong ngày">⠿</span>':''}${esc(r.ten)}${r.tt!=null&&r.mode!==c.hinhThuc?' '+modeBadge(r.mode):''}</td>
+    body+=`<tr class="${r.thu!=null?(r.giu?'pay giu':'pay'):''}${key&&LGEDIT&&LGEDIT.iid+'|'+LGEDIT.k===key?' editing':''}"${key?` data-it="${key}"`:''}><td>${r.ngay!==lastD||r.thu!=null?dvn(r.ngay):''}</td><td>${key?'<span class="drag" title="Giữ và kéo để đổi thứ tự trong ngày">⠿</span>':''}${esc(r.ten)}${r.tt!=null&&r.mode!==c.hinhThuc?' '+modeBadge(r.mode):''}${r.pid&&!r.coc?`<button class="ptog" data-ptog="${r.pid}" title="${r.giu?'Đổi thành: trừ vào toa / công nợ':'Đổi thành: chỉ ghi nhận, không trừ vào toa'}">${r.giu?'↺ Trừ vào toa':'Không trừ'}</button>`:''}</td>
       <td class="num">${r.sl!=null?fmtQ(r.sl):''}</td><td>${esc(r.dvt||'')}</td><td class="num">${r.gia!=null?fmt(r.gia):''}</td>
-      <td class="num">${r.tt!=null?fmt(r.tt):''}</td><td class="num">${r.thu!=null?fmt(-r.thu):''}</td><td class="num"><b>${fmt(bal)}</b></td>
+      <td class="num">${r.tt!=null?fmt(r.tt):''}</td><td class="num">${r.thu!=null?(r.giu?'('+fmt(r.thu)+')':fmt(-r.thu)):''}</td><td class="num"><b>${r.giu?'':fmt(bal)}</b></td>
       <td>${r.pid?`<button class="del" data-pdel="${r.pid}" title="Xóa phiếu thu">×</button>`:r.tt!=null?`<button class="del" data-ldel="${r.inv}|${r.k}" title="Xóa dòng hàng">×</button>`:''}</td></tr>`;
     lastD=r.ngay;
   });
@@ -2116,7 +2124,8 @@ function renderKD(keep){
   $('#kdStats').innerHTML=`<div class="stat"><div>Nợ toa trước</div><b>${fmt(c.noDau)}</b></div>
     <div class="stat"><div>Tổng lấy hàng</div><b>${fmt(mua)}</b></div>
     <div class="stat"><div>Đã trả</div><b style="color:var(--ghe)">${fmt(tra)}</b></div>
-    <div class="stat"><div>Còn nợ</div><b style="color:var(--warn)">${fmt(bal)}</b></div>`;
+    <div class="stat"><div>Còn nợ</div><b style="color:var(--warn)">${fmt(bal)}</b></div>`
+    +(giu?`<div class="stat" title="Tiền đã ghi nhận nhưng không trừ vào toa / công nợ"><div>Tiền giữ riêng</div><b style="color:var(--muted)">${fmt(giu)}</b></div>`:'');
   renderGR(); renderTrack();
   w0.scrollTop=keepTop!=null?keepTop:w0.scrollHeight;
 }
@@ -2148,6 +2157,9 @@ function lgInv(c,ngay){
 }
 $('#lgBody').addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.ptog){ const p=DB.payments.find(x=>x.id===b.dataset.ptog); if(!p) return;
+    if(!await hoi(p.giu?`Cho số tiền ${fmt(p.soTien)} đ ngày ${dvn(p.ngay)} TRỪ vào toa / công nợ?`:`Chuyển số tiền ${fmt(p.soTien)} đ ngày ${dvn(p.ngay)} thành chỉ ghi nhận — KHÔNG trừ vào toa / công nợ?`,'Đồng ý')) return;
+    if(p.giu) delete p.giu; else p.giu=1; save(); renderKD(true); toast(p.giu?'Đã chuyển thành tiền giữ riêng (không trừ)':'Đã trừ vào toa / công nợ'); return; }
   if(b.dataset.pdel&&await hoi('Xóa phiếu thu này?','Xóa',1)){ DB.payments=DB.payments.filter(p=>p.id!==b.dataset.pdel); save(); renderKD(); }
   if(b.dataset.ldel){ const [iid,k]=b.dataset.ldel.split('|'),inv=DB.invoices.find(i=>i.id===iid),it=inv.items[+k];
     if(!await hoi(`Xóa dòng "${it.ten}" (${fmtQ(it.sl)} ${it.dvt}) ngày ${dvn(inv.ngay)}?`,'Xóa',1)) return;
@@ -2182,12 +2194,15 @@ $('#lgAdd').onclick=()=>{
 // Thu / Chi: chọn "Chi lại cho khách" hoặc gõ số âm đều được ghi là chi (số âm)
 function tcLoaiUpd(){ const chi=$('#tcLoai').value==='chi'; $('#tcLbl').textContent=chi?'Số tiền chi lại':'Số tiền khách trả'; $('#tcAdd').textContent=chi?'+ Ghi chi':'+ Ghi thu'; $('#tcAdd').className='btn '+(chi?'warn':'ok'); }
 $('#tcLoai').addEventListener('change',tcLoaiUpd);
+$('#tcTru').addEventListener('change',()=>$('#tcTruNote').classList.toggle('hide',$('#tcTru').checked));
 $('#tcTien').addEventListener('input',e=>{ if(/^\s*[-−–—]/.test(e.target.value)&&$('#tcLoai').value!=='chi'){ $('#tcLoai').value='chi'; tcLoaiUpd(); } });
 $('#tcAdd').onclick=()=>{
   let v=parseNum($('#tcTien').value); if(!v){ toast('Nhập số tiền'); $('#tcTien').focus(); return; }
   if($('#tcLoai').value==='chi') v=-Math.abs(v);
-  DB.payments.push({id:uid('pm'),khachId:kd,ngay:$('#tcNgay').value||today(),soTien:v,ghiChu:$('#tcNote').value.trim()});
-  save(); $('#tcTien').value=$('#tcNote').value=''; $('#tcLoai').value='thu'; tcLoaiUpd(); renderKD(); toast(v<0?'Đã ghi chi lại cho khách '+fmt(-v)+' đ':'Đã ghi nhận '+fmt(v)+' đ');
+  const giu=!$('#tcTru').checked;
+  DB.payments.push({id:uid('pm'),khachId:kd,ngay:$('#tcNgay').value||today(),soTien:v,ghiChu:$('#tcNote').value.trim(),...(giu?{giu:1}:{})});
+  save(); $('#tcTien').value=$('#tcNote').value=''; $('#tcLoai').value='thu'; $('#tcTru').checked=true; $('#tcTruNote').classList.add('hide'); tcLoaiUpd(); renderKD();
+  toast(giu?(v<0?'Đã ghi trả lại tiền giữ riêng ':'Đã ghi nhận (giữ riêng, không trừ toa) ')+fmt(Math.abs(v))+' đ':v<0?'Đã ghi chi lại cho khách '+fmt(-v)+' đ':'Đã ghi nhận '+fmt(v)+' đ');
 };
 // giá riêng
 $('#grOpen').onclick=()=>openCustPrices(kd);
@@ -2213,12 +2228,15 @@ function dlgPay(id,after){
   openDlg(`<h3>Thu tiền — ${esc(c.ten)}</h3><p>Công nợ hiện tại: <b>${fmt(b)} đ</b></p><div class="row">
     <div class="row r2"><div><label>Số tiền thu</label><input id="pTien" class="num" value="${fmt(Math.max(0,b))}"></div><div><label>Ngày</label><input type="date" id="pNgay" value="${today()}"></div></div>
     <div><label>Ghi chú</label><input id="pNote" placeholder="VD: tiền mặt, chuyển khoản…"></div>
-    <p class="note" style="margin:0">Nhập số âm nếu là chi / trả lại tiền cho khách.</p></div>
+    <label style="display:flex;gap:6px;align-items:center;font-weight:400;margin:0"><input type="checkbox" id="pTru" style="width:auto" checked> <b>Trừ vào toa</b>&nbsp;<span class="note" id="pTruNote">— trừ vào công nợ của khách</span></label>
+    <p class="note" style="margin:0">Nhập số âm nếu là chi / trả lại tiền cho khách. Bỏ tích "Trừ vào toa" nếu chỉ ghi nhận / giữ riêng số tiền.</p></div>
     <div class="btns"><button class="btn" onclick="closeDlg()">Hủy</button><button class="btn ok" id="pOk">Ghi nhận</button></div>`);
   $('#pTien').select();
+  $('#pTru').onchange=()=>{ $('#pTruNote').textContent=$('#pTru').checked?'— trừ vào công nợ của khách':'— chỉ ghi nhận, KHÔNG trừ vào toa / công nợ'; $('#pTruNote').style.color=$('#pTru').checked?'':'var(--warn)'; };
   $('#pOk').onclick=()=>{ const v=parseNum($('#pTien').value); if(!v){toast('Nhập số tiền');return;}
-    DB.payments.push({id:uid('pm'),khachId:id,ngay:$('#pNgay').value||today(),soTien:v,ghiChu:$('#pNote').value.trim()});
-    save(); closeDlg(); after&&after(); toast('Đã ghi nhận '+fmt(v)+' đ'); };
+    const giu=!$('#pTru').checked;
+    DB.payments.push({id:uid('pm'),khachId:id,ngay:$('#pNgay').value||today(),soTien:v,ghiChu:$('#pNote').value.trim(),...(giu?{giu:1}:{})});
+    save(); closeDlg(); after&&after(); toast('Đã ghi nhận '+fmt(v)+' đ'+(giu?' (giữ riêng, không trừ toa)':'')); };
 }
 function dlgStmt(id){
   const c=custById(id),dates=DB.invoices.filter(i=>i.khachId===id).map(i=>i.ngay).sort();
@@ -3349,7 +3367,7 @@ ${DB.customers.map(c=>`${c.ten}|${c.sdt||''}|${c.diachi||''}|${c.hinhThuc}|${cus
 CÁC TOA 120 NGÀY GẦN NHẤT (ngày|số|khách|hình thức|tổng tiền|giao hàng|hàng):
 ${inv.join('\n')||'(chưa có)'}
 THU TIỀN 120 NGÀY (ngày|khách|số tiền):
-${DB.payments.filter(p=>p.ngay>=from).map(p=>`${p.ngay}|${custById(p.khachId)?.ten||''}|${p.soTien}`).join('\n')||'(chưa có)'}`;
+${DB.payments.filter(p=>p.ngay>=from).map(p=>`${p.ngay}|${custById(p.khachId)?.ten||''}|${p.soTien}${p.giu?'|giữ riêng, không trừ công nợ':''}`).join('\n')||'(chưa có)'}`;
 }
 function addMsg(cls,text){ const d=document.createElement('div'); d.className='msg '+cls; d.innerHTML=esc(text).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'); $('#aiMsgs').appendChild(d); $('#aiChatPane').scrollTop=1e9; return d; }
 async function ask(q){
