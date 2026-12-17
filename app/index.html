@@ -764,7 +764,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 2.0.9</p>
+        <p class="note" id="verInfo">Phiên bản 2.1.0</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -804,10 +804,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='2.0.9';
+const APP_VERSION='2.1.0';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"2.1.0","d":"2026-12-17","items":["Bỏ nút \"Kiểm tra lại toàn bộ\" (không cần: đồng bộ tự bù phần thiếu mỗi lần mở app)"]},
   {"v":"2.0.9","d":"2026-12-17","items":["Cài đặt → Sao lưu: hiện trên máy này đang lưu bao nhiêu toa / khách / phiếu thu, chiếm bao nhiêu chỗ, còn trống bao nhiêu"]},
   {"v":"2.0.8","d":"2026-12-17","items":["\"Kiểm tra lại toàn bộ\": hiện bảng đang kiểm tra và báo kết quả (trên tài khoản có bao nhiêu toa / khách, máy này nhận thêm hay gửi lên bao nhiêu, hay đã khớp)"]},
   {"v":"2.0.7","d":"2026-12-17","items":["Cài đặt → Tài khoản: nút \"Xóa toàn bộ dữ liệu\" (tự tải file sao lưu trước, hỏi xác nhận 2 lần, các máy cùng tài khoản tự xóa theo)","Đăng nhập tài khoản mới chưa có dữ liệu: chọn đưa dữ liệu máy này lên, hoặc bắt đầu trống"]},
@@ -3580,42 +3581,12 @@ const SINCE_PAD=12*3600e3;
 function sinceOf(c){ const s=+(SYNC.since||{})[c]||0; return s?Math.max(1,Math.min(s,Date.now())-SINCE_PAD):0; }
 function seenT(c,t){ t=+t||0; if(!SYNC.since) SYNC.since={}; if(t>(+SYNC.since[c]||0)) SYNC.since[c]=Math.min(t,Date.now()+60e3); }
 function restartListeners(){ if(!SYNC.ready) return; SYNC.unsub.forEach(f=>{ try{f();}catch(e){} }); SYNC.unsub=[]; startListeners(); }
-// "Kiểm tra lại toàn bộ": đọc lại hết từ tài khoản, so với máy này, báo kết quả
-const COL_VN={invoices:'toa',customers:'khách',payments:'phiếu thu',products:'mặt hàng'};
-function startFullCheck(){
-  SYNC.check={tot:{},got:new Set(),add:0,upd:0,del:0};
-  SYNC.since={}; saveSynced();
-  openDlg(`<h3>🔍 Đang kiểm tra lại toàn bộ…</h3><p id="ckMsg" class="note">Đang đọc dữ liệu trên tài khoản để so với máy này…</p>
-    <div class="btns"><button class="btn" id="ckClose">Chạy ngầm, đóng bảng này</button></div>`);
-  $('#ckClose').onclick=closeDlg;
-  clearTimeout(SYNC.checkT); SYNC.checkT=setTimeout(()=>finishCheck(true),120000);
-  restartListeners();
-}
-function checkProgress(col,size){
-  const c=SYNC.check; if(!c) return;
-  c.tot[col]=size; c.got.add(col);
-  const m=$('#ckMsg'); if(m) m.textContent=`Đã đọc ${c.got.size}/${COLS.length} nhóm dữ liệu…`;
-  if(COLS.every(x=>c.got.has(x))) finishCheck(false);
-}
-function finishCheck(timeout){
-  const c=SYNC.check; if(!c) return; SYNC.check=null; clearTimeout(SYNC.checkT);
-  // bản ghi máy này có mà tài khoản chưa có / khác → sẽ gửi lên
-  let up=0; LDB.ls.forEach((s,k)=>{ if(k==='meta') return; if(SYNC.synced[k]!==shash(s)) up++; });
-  cloudPush();
-  const read=['invoices','customers','payments','products'].filter(x=>c.tot[x]!==undefined).map(x=>`${c.tot[x]} ${COL_VN[x]}`).join(', ');
-  const html=timeout&&c.got.size<COLS.length
-    ?`<h3>⚠️ Chưa kiểm tra xong</h3><p>Chưa đọc được hết dữ liệu trên tài khoản (mất mạng hoặc mạng chậm)${read?' — đã đọc: '+read:''}. Kiểm tra mạng rồi bấm lại.</p>`
-    :`<h3>✅ Đã kiểm tra lại toàn bộ</h3>
-      <p>Trên tài khoản: <b>${read}</b>.<br>Trên máy này: <b>${DB.invoices.length} toa, ${DB.customers.length} khách, ${DB.payments.length} phiếu thu, ${DB.products.length} mặt hàng</b>.</p>
-      <p>${c.add||c.upd||c.del||up?[c.add&&`nhận thêm <b>${c.add}</b> bản ghi còn thiếu`,c.upd&&`cập nhật <b>${c.upd}</b> bản ghi`,c.del&&`bỏ <b>${c.del}</b> bản ghi đã bị xóa`,up&&`gửi lên tài khoản <b>${up}</b> bản ghi máy này có mà tài khoản chưa có`].filter(Boolean).join('; ')+'.':'Máy này và tài khoản <b>đã khớp nhau</b>, không thiếu gì.'}</p>`;
-  openDlg(html+`<div class="btns"><button class="btn pri" id="ckOk">OK</button></div>`); $('#ckOk').onclick=closeDlg;
-}
 function startListeners(){
   const {fs,db}=SYNC.fb, uid=SYNC.user.uid;
   [...COLS,'meta'].forEach(col=>{
     const ref=fs.collection(db,'users',uid,col), q=col==='meta'?ref:fs.query(ref,fs.where('t','>',sinceOf(col)));
     SYNC.unsub.push(fs.onSnapshot(q,snap=>{
-    let changed=false, idx=null; const chk=col!=='meta'&&SYNC.check&&!snap.metadata?.fromCache?SYNC.check:null;
+    let changed=false, idx=null;
     const find=id=>{ if(!idx){ idx=new Map(); DB[col].forEach((r,i)=>idx.set(r.id,i)); } const i=idx.get(id); return i!==undefined&&DB[col][i]?.id===id?i:DB[col].findIndex(r=>r.id===id); };
     snap.docChanges().forEach(ch=>{
       if(ch.doc.metadata.hasPendingWrites) return;
@@ -3625,7 +3596,7 @@ function startListeners(){
       if(h!==null&&prev===h) return;   // đã có đúng bản này
       const li=col==='meta'?-1:find(ch.doc.id), localJ=col==='meta'?sjs(metaOf(DB)):(li>=0?sjs(DB[col][li]):null);
       const localDirty=localJ!==null&&prev!==undefined&&shash(localJ)!==prev;   // máy này đang sửa dở bản ghi này
-      if(ch.type==='removed'){ delete SYNC.synced[k]; SYNC.same.delete(k); if(col!=='meta'&&!localDirty&&li>=0){ DB[col].splice(li,1); idx=null; changed=true; if(chk) chk.del++; } return; }
+      if(ch.type==='removed'){ delete SYNC.synced[k]; SYNC.same.delete(k); if(col!=='meta'&&!localDirty&&li>=0){ DB[col].splice(li,1); idx=null; changed=true; } return; }
       if(h===null) return;
       SYNC.synced[k]=h; SYNC.same.delete(k);
       if(col==='meta'){   // máy khác vừa bấm "Xóa toàn bộ dữ liệu" → xóa theo, kể cả khi máy này đang sửa dở cài đặt
@@ -3637,10 +3608,9 @@ function startListeners(){
         // máy khác vừa bấm "Xóa toàn bộ dữ liệu" → xóa theo (chỉ những gì đã có trên tài khoản từ trước lúc xóa)
         const nx=Math.max(+DB.nextSo||1,+v.nextSo||1), sq=Math.max(+DB.seq||0,+v.seq||0); Object.assign(DB,v); DB.nextSo=nx; DB.seq=sq;   // (vừa xóa toàn bộ: nextSo đã được đặt lại ở trên)
       }
-      else{ const i=li>=0&&DB[col][li]?.id===v.id?li:DB[col].findIndex(r=>r.id===v.id); if(i>=0){ DB[col][i]=v; if(chk) chk.upd++; } else{ DB[col].push(v); idx=null; if(chk) chk.add++; } }
+      else{ const i=li>=0&&DB[col][li]?.id===v.id?li:DB[col].findIndex(r=>r.id===v.id); if(i>=0) DB[col][i]=v; else{ DB[col].push(v); idx=null; } }
       changed=true;
     });
-    if(chk) setTimeout(()=>checkProgress(col,snap.size),0);
     saveSynced();
     if(changed){ sortProds(); persist(); remoteRefresh(); }
     if(!SYNC.pushing) setSync('ok');
@@ -3722,16 +3692,11 @@ function renderAcct(){
       <p class="note" style="margin-top:-4px">Liên kết rồi thì trên máy khác bấm <b>Đăng nhập bằng Google</b> là vào đúng dữ liệu này, mật khẩu cũ vẫn dùng được.</p>`}
     <div id="acMsg" class="note"></div>
     <p class="note">Tình trạng: <b>${{busy:'đang đồng bộ…',ok:'đã đồng bộ',offline:'mất mạng — dữ liệu vẫn lưu trên máy, có mạng sẽ tự gửi',err:'lỗi đồng bộ ('+esc(SYNC.err)+')'}[SYNC.state]||SYNC.state}</b>${SYNC.last?' · lần cuối '+new Date(SYNC.last).toLocaleTimeString('vi-VN'):''}</p>
-    <div class="btns"><button class="btn" id="acNow">🔄 Đồng bộ ngay</button><button class="btn" id="acFull" title="Đọc lại toàn bộ dữ liệu trên tài khoản để so với máy này">🔍 Kiểm tra lại toàn bộ</button><button class="btn danger" id="acOut" style="margin-left:auto">Đăng xuất</button></div>
+    <div class="btns"><button class="btn" id="acNow">🔄 Đồng bộ ngay</button><button class="btn danger" id="acOut" style="margin-left:auto">Đăng xuất</button></div>
     <div class="btns" style="margin-top:6px"><button class="btn danger" id="acWipe" style="margin-left:auto" title="Xóa khách, toa, thu tiền trên tài khoản và mọi máy (tự tải file sao lưu trước)">🗑️ Xóa toàn bộ dữ liệu tài khoản</button></div>`;
 }
 $('#tab-cd').addEventListener('click',async e=>{
-  const id=e.target.closest?.('button')?.id||e.target.id; if(!['acLogin','acNew','acForgot','acNow','acOut','acGoogle','acLink','acFull','acWipe'].includes(id)) return;
-  if(id==='acFull'){
-    if(!SYNC.ready) return toast('Chưa đồng bộ xong, đợi chút rồi bấm lại');
-    if(!await hoi('Đọc lại toàn bộ dữ liệu trên tài khoản để so với máy này (chỉ cần khi nghi máy này thiếu toa / khách so với máy khác). Dữ liệu nhiều thì tốn nhiều lượt đọc Firebase. Tiếp tục?','Kiểm tra')) return;
-    startFullCheck(); return;
-  }
+  const id=e.target.closest?.('button')?.id||e.target.id; if(!['acLogin','acNew','acForgot','acNow','acOut','acGoogle','acLink','acWipe'].includes(id)) return;
   if(id==='acGoogle'||id==='acLink'){ gStart(id==='acLink'); return; }
   if(id==='acWipe'){ dlgWipe(); return; }
   const {auth,au}=SYNC.fb, msg=t=>{ const m=$('#acMsg'); if(m) m.textContent=t; };
