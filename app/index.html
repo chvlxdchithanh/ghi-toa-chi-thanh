@@ -342,6 +342,17 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 .pdoc .p-ky b,.pdoc .p-ky i{display:block}
 .pdoc .lien2{break-before:page;page-break-before:always}
 .pv-page .lien2{border-top:2px dashed #9aa3ad;margin-top:8mm;padding-top:8mm}
+/* mã QR chuyển khoản (Cài đặt → Chuyển khoản): nằm trong ô trống bên trái các dòng tổng tiền, nên toa không dài thêm */
+.pdoc{--qr:26mm;--qblue:#0b55a3}
+.pdoc.a5{--qr:19mm}
+.pdoc .p-tbl td.p-qrc{vertical-align:middle;font-weight:400;padding:3px 6px}
+.pdoc .p-qr{display:flex;align-items:center;gap:calc(var(--gap)*1.2)}
+.pdoc .p-qr img{width:var(--qr);height:var(--qr);object-fit:contain;flex-shrink:0;image-rendering:pixelated}
+.pdoc .p-qr .q-mid{flex:1;min-width:0;line-height:1.3;font-size:calc(var(--fs-line)*.92)}
+.pdoc .p-qr .q-t{color:var(--qblue);font-weight:700;font-size:calc(var(--fs-line)*.82);letter-spacing:.2px}
+.pdoc .p-qr .q-n{font-weight:700;font-size:var(--fs-tbl)}
+.pdoc .p-qr .q-k{font-weight:700;color:var(--qblue);font-size:var(--fs-tbl);letter-spacing:.3px}
+.pdoc .p-qr .q-b{color:var(--qblue);font-weight:700;font-size:calc(var(--fs-line)*.82)}
 /* khung xem trước */
 .pv-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .pv-wrap{background:#8a8f98;border-radius:10px;padding:16px;max-height:70vh;overflow:auto}
@@ -393,6 +404,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 <symbol id="i-mobile" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.5 1.5h9a2 2 0 0 1 2 2v17a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-17a2 2 0 0 1 2-2M10 18.2v1.4h4v-1.4z"/></symbol>
 <symbol id="i-cal" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zM5 9.5V19h14V9.5z"/><path d="M7 11.5h3v3H7z"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20m-1.1 4.5v6.3l4.6 2.8 1.1-1.8-3.5-2.1V6.5z"/></symbol>
+<symbol id="i-card" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2m-.2 3.5v2.2h16.4V7.5zM5 15v1.6h5V15z"/></symbol>
 <symbol id="i-learn" viewBox="0 0 24 24"><path d="M12 3 1 9l11 6 9-4.9V17h2V9zM5 13.2v4L12 21l7-3.8v-4L12 17z"/></symbol>
 <symbol id="i-spark" viewBox="0 0 24 24"><path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8zM18 13l.9 2.6 2.6.9-2.6.9L18 20l-.9-2.6-2.6-.9 2.6-.9z"/></symbol>
 <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2.5 6a2 2 0 0 1 2-2h4.7l2.2 2.5h8.1a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z"/></symbol>
@@ -669,6 +681,30 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
           <div><button class="btn pri" id="cSave">Lưu thông tin</button></div>
         </div>
       </div>
+      <div class="card">
+        <h2>💳 Chuyển khoản — in mã QR trên hóa đơn</h2>
+        <p class="note" style="margin-top:-4px">Lưu ảnh mã QR nhận tiền từ app ngân hàng (chụp màn hình hoặc tải ảnh QR), rồi chọn ảnh đó ở đây. App tự cắt bớt viền trắng. Khách quét mã trên hóa đơn để chuyển khoản.</p>
+        <div class="row">
+          <div class="btns" style="align-items:flex-start">
+            <div id="qrPrev" style="width:110px;height:110px;border:1px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;background:#fff;overflow:hidden"></div>
+            <div class="btns" style="flex-direction:column;align-items:flex-start">
+              <button class="btn" id="qrPick">📂 Chọn ảnh mã QR</button>
+              <button class="btn danger hide" id="qrDel">Xóa ảnh QR</button>
+              <input type="file" id="qrFile" accept="image/*" class="hide">
+            </div>
+          </div>
+          <div class="row r2">
+            <div><label>Ngân hàng</label><input id="qrNh" placeholder="VD: ACB"></div>
+            <div><label>Tên hiển thị (chữ to)</label><input id="qrTen" placeholder="VD: VLXD CHÍ THÀNH 2"></div>
+          </div>
+          <div class="row r2">
+            <div><label>Chủ tài khoản</label><input id="qrChu" placeholder="VD: NGUYEN VAN A"></div>
+            <div><label>Số tài khoản</label><input id="qrStk" inputmode="numeric" placeholder="VD: 111110108"></div>
+          </div>
+          <label class="btns" style="margin:0;font-weight:400;color:var(--text);justify-content:flex-start"><input type="checkbox" id="qrOn"> In mã QR chuyển khoản trên hóa đơn</label>
+          <div class="btns"><button class="btn pri" id="qrSave">Lưu thông tin chuyển khoản</button><button class="btn" id="qrTry">👁️ Xem thử trên toa</button></div>
+        </div>
+      </div>
       <div class="card" id="acctCard">
         <h2>☁️ Tài khoản — dùng chung dữ liệu nhiều máy</h2>
         <div id="acctBody"></div>
@@ -723,7 +759,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 2.0.0</p>
+        <p class="note" id="verInfo">Phiên bản 2.0.1</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -763,10 +799,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='2.0.0';
+const APP_VERSION='2.0.1';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"2.0.1","d":"2026-12-17","items":["Mới: in mã QR chuyển khoản trên hóa đơn — Cài đặt → Chuyển khoản: chọn ảnh mã QR, nhập ngân hàng, chủ tài khoản, số tài khoản","Mã QR nằm trong ô trống cạnh phần tổng tiền nên toa không dài thêm","In 2 liên khổ A4: mỗi liên luôn vừa 1 trang (tự bớt dòng kẻ trống khi cần)"]},
   {"v":"2.0.0","d":"2026-12-17","items":["Bản cài máy tính: in đúng khổ giấy đã chọn (A4 / A5) — sửa lỗi toa A5 in ra bị dồn xuống dưới, lệch khoảng trống"]},
   {"v":"1.9.9","d":"2026-12-17","items":["In 2 liên: trong Xem trước bản in chọn \"Số liên: 2 liên\" — liên 1 khách giữ, liên 2 tài xế đem về cửa hàng; mỗi liên 1 trang, có chỗ ký người nhận / người giao"]},
   {"v":"1.9.8","d":"2026-12-17","items":["Mới: 🎓 Dạy AI đọc đơn hàng (nút cạnh \"Điền vào toa\" và trong Cài đặt): dạy cách khách gọi tên hàng, ghi quy tắc riêng của cửa hàng, xem đơn mẫu","Điền toa từ đơn gõ / dán rồi sửa lại cho đúng và bấm Lưu: app tự lưu làm đơn mẫu để AI học","Điện thoại: chữ to hơn, thanh mục dưới đáy dùng tên ngắn cho dễ đọc; bảng hàng trong Ghi toa thành từng thẻ, ô nhập to dễ bấm"]},
@@ -861,7 +898,7 @@ const ICO={'🏠':'home','🚚':'truck','⛵':'boat','🚤':'boat','📝':'edit'
   '☁️':'cloud','☁':'cloud','🤖':'bot','🌙':'moon','☀️':'sun','☀':'sun','🖨️':'print','🖨':'print','✔':'check','✓':'check','✅':'ok','❌':'err','⛔':'err','✕':'close',
   '🎤':'mic','⏹':'stop','🔄':'refresh','💰':'money','💵':'money','📍':'pin','⚠️':'warn','⚠':'warn','⏳':'wait','➕':'plus','⬇️':'down','⬇':'down','⬆️':'up','⬆':'up',
   '📥':'import','📄':'file','💾':'save','👁️':'eye','👁':'eye','📞':'phone','📱':'mobile','📅':'cal','🕓':'clock','🎉':'spark','✨':'spark','📂':'folder','🔀':'swap',
-  '🔒':'lock','🔐':'lock','📊':'chart','↩':'undo','⌨️':'kbd','⌨':'kbd','◀':'prev','▶':'next','🎓':'learn'};
+  '🔒':'lock','🔐':'lock','📊':'chart','↩':'undo','⌨️':'kbd','⌨':'kbd','◀':'prev','▶':'next','🎓':'learn','💳':'card'};
 const ICO_RE=new RegExp('('+Object.keys(ICO).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\uFE0F?','gu');
 const ic=n=>`<svg class="ic ic-${n}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 function icText(t){   // 1 đoạn chữ có emoji → thay bằng các biểu tượng
@@ -1394,7 +1431,7 @@ const lien=()=>pvLienOK&&+DB.shop.lien===2?2:1;
 const LIEN=['Liên 1: Giao khách','Liên 2: Lưu cửa hàng (tài xế đem về)'];
 const KY_TEN=`<div class="p-ky"><div><b>Người nhận hàng</b><i>(ký, ghi rõ họ tên)</i></div><div><b>Người giao hàng</b><i>(ký, ghi rõ họ tên)</i></div></div>`;
 // các liên cần in (mỗi liên 1 trang)
-function pvParts(){ const h=pvBuild(); return lien()===1?[h]:LIEN.map(t=>`<div class="p-lien">${t}</div>${h}${KY_TEN}`); }
+function pvParts(){ const h=pvBuild(); return (lien()===1?[h]:LIEN.map(t=>`<div class="p-lien">${t}</div>${h}${KY_TEN}`)).map(fitPage); }
 const pvHTML=()=>pvParts().map((h,i)=>`<div class="lien${i?' lien2':''}">${h}</div>`).join('');
 function openPreview(){
   const st=DB.shop.stores||[];
@@ -1552,7 +1589,7 @@ function payState(th,nt,dt){
   return {k:'thieu',t:`Trả thiếu ${fmt(th-dt)} đ`};
 }
 // dòng trống cho đẹp toa: khổ A5 đủ 10 dòng, khổ A4 đủ 16 dòng (6 dòng cuối chỉ hiện trên A4)
-function emptyRows(have,cols){ let s=''; for(let k=have;k<16;k++) s+=`<tr${k>=10?' class="fillA4"':''}>${'<td>&nbsp;</td>'.repeat(cols)}</tr>`; return s; }
+function emptyRows(have,cols){ let s=''; for(let k=have;k<16;k++) s+=`<tr class="er${k>=10?' fillA4':''}">${'<td>&nbsp;</td>'.repeat(cols)}</tr>`; return s; }
 function custInfo(ten,sdt,dc){
   return `<div class="p-info"><div>Khách hàng: <b>${esc(ten)||'....................................................'}</b></div>
     <div>SĐT: ${esc(sdt)||'..........................'} &nbsp;&nbsp; Địa chỉ: ${esc(dc)||'............................................'}</div></div>`;
@@ -1566,12 +1603,10 @@ function printToa(inv){
   <table class="p-tbl"><thead><tr><th style="width:7%">STT</th><th>Hàng hóa / Chi tiết</th><th style="width:10%">SL</th><th style="width:9%">ĐVT</th><th style="width:15%">Đơn giá</th><th style="width:18%">Thành tiền</th></tr></thead><tbody>
     ${inv.items.map((it,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(it.ten)}</td><td class="num">${fmtQ(it.sl)}</td><td style="text-align:center">${esc(it.dvt)}</td><td class="num">${fmt(it.gia)}</td><td class="num">${fmt(it.sl*it.gia)}</td></tr>`).join('')}
     ${emptyRows(inv.items.length,6)}
-    <tr class="tot"><td colspan="5" style="text-align:right">Cộng tiền hàng</td><td class="num">${fmt(th)}</td></tr>
-    <tr><td colspan="5" style="text-align:right">${noTruocLbl(sc.open)}</td><td class="num">${fmt(Math.abs(sc.open))}</td></tr>
-    <tr class="tot"><td colspan="5" style="text-align:right">TỔNG CỘNG</td><td class="num">${fmt(tong2)}</td></tr>
-    ${sc.coc?`<tr><td colspan="5" style="text-align:right">Trừ tiền cọc${sc.ngay?' ('+dvn(sc.ngay).slice(0,5)+')':''}</td><td class="num">${fmt(sc.coc)}</td></tr>`:''}
-    ${+inv.daTra?`<tr><td colspan="5" style="text-align:right">Khách trả</td><td class="num">${fmt(inv.daTra)}</td></tr>`:''}
-    ${conLai?`<tr class="tot"><td colspan="5" style="text-align:right">Còn nợ</td><td class="num">${fmt(conNo)}</td></tr>`:''}
+    ${totRows([{l:'Cộng tiền hàng',v:fmt(th),b:1},{l:noTruocLbl(sc.open),v:fmt(Math.abs(sc.open))},{l:'TỔNG CỘNG',v:fmt(tong2),b:1},
+      sc.coc&&{l:'Trừ tiền cọc'+(sc.ngay?' ('+dvn(sc.ngay).slice(0,5)+')':''),v:fmt(sc.coc)},
+      +inv.daTra&&{l:'Khách trả',v:fmt(inv.daTra)},
+      conLai&&{l:'Còn nợ',v:fmt(conNo),b:1}].filter(Boolean),6,2)}
   </tbody></table>
   <div class="p-words">Bằng chữ: ${docSo(conLai?conNo:tong2)}${+inv.daTra?' (còn nợ)':''}</div>
   ${+inv.daTra?`<div class="p-pay">Thanh toán: ${ps.t.toUpperCase()}</div>`:''}
@@ -1614,17 +1649,15 @@ function printStatement(cid,from,to){
   const tts=[...invs.filter(i=>+i.daTra).map(i=>({ngay:i.ngay,v:+i.daTra,t:'Trả khi lấy hàng'})),
     ...DB.payments.filter(p=>p.khachId===cid&&p.ngay>=from&&p.ngay<=to&&!cocPays(cid).includes(p)&&+p.soTien).map(p=>({ngay:p.ngay,v:+p.soTien,t:+p.soTien<0?'Chi lại':'Thanh toán',g:ghiChuIn(p.ghiChu)}))]
     .sort((a,b)=>a.ngay.localeCompare(b.ngay));
-  const ttRows=tts.map(x=>`<tr><td colspan="6" style="text-align:right">${esc(x.t)} ngày ${ddm(x.ngay)}${x.g?' ('+esc(x.g)+')':''}</td><td class="num">${fmt(x.v)}</td></tr>`).join('');
+  const ttRows=tts.map(x=>({l:`${esc(x.t)} ngày ${ddm(x.ngay)}${x.g?' ('+esc(x.g)+')':''}`,v:fmt(x.v)}));
   doPrint(()=>printHead('HÓA ĐƠN BÁN HÀNG',mau()==='khung'?`${modeName(c.hinhThuc).toUpperCase()} · ${rangeVN(from,to)}`:`<div>${rangeVN(from,to)}</div><div>${modeName(c.hinhThuc).toUpperCase()}</div>`,{ten:c.ten,sdt:c.sdt,dc:c.diachi})
   +`
   <table class="p-tbl"><thead><tr><th style="width:9%">Ngày</th><th style="width:6%">STT</th><th>Hàng hóa / Chi tiết</th><th style="width:9%">SL</th><th style="width:8%">ĐVT</th><th style="width:14%">Đơn giá</th><th style="width:17%">Thành tiền</th></tr></thead><tbody>
     ${rows}${emptyRows(stt,7)}
-    <tr class="tot"><td colspan="6" style="text-align:right">Cộng tiền hàng</td><td class="num">${fmt(th)}</td></tr>
-    <tr><td colspan="6" style="text-align:right">${noTruocLbl(sc.open)}</td><td class="num">${fmt(Math.abs(sc.open))}</td></tr>
-    <tr class="tot"><td colspan="6" style="text-align:right">TỔNG</td><td class="num">${fmt(tong)}</td></tr>
-    ${cocTot?`<tr><td colspan="6" style="text-align:right">Trừ tiền cọc${!cocIn&&sc.ngay?' (ngày '+ddm(sc.ngay)+')':''}</td><td class="num">${fmt(cocTot)}</td></tr>`:''}
-    ${ttRows}
-    ${coTru?`<tr class="tot"><td colspan="6" style="text-align:right">Còn nợ</td><td class="num">${fmt(conNo)}</td></tr>`:''}
+    ${totRows([{l:'Cộng tiền hàng',v:fmt(th),b:1},{l:noTruocLbl(sc.open),v:fmt(Math.abs(sc.open))},{l:'TỔNG',v:fmt(tong),b:1},
+      cocTot&&{l:'Trừ tiền cọc'+(!cocIn&&sc.ngay?' (ngày '+ddm(sc.ngay)+')':''),v:fmt(cocTot)},
+      ...ttRows,
+      coTru&&{l:'Còn nợ',v:fmt(conNo),b:1}].filter(Boolean),7,3)}
   </tbody></table>
   <div class="p-words">Bằng chữ: ${docSo(coTru?conNo:tong)}</div>`, invs.map(i=>i.id), {lien:1});
 }
@@ -2444,7 +2477,69 @@ function renderCD(){
   $('#bkLast').textContent=(DB.lastBackup?'Lần tải file sao lưu gần nhất: '+new Date(DB.lastBackup).toLocaleString('vi-VN'):'Chưa tải file sao lưu lần nào.')
     +(window.native?' · Bản cài đặt tự sao lưu mỗi ngày vào thư mục Documents/Ghi toa Chi Thanh/Sao luu (giữ 60 bản gần nhất).':'');
   $('#bkFolder').classList.toggle('hide',!window.native);
-  loadAICfgToForm(); renderAcct(); renderLim();
+  loadAICfgToForm(); renderAcct(); renderLim(); renderQrForm();
+}
+/* ===== Mã QR chuyển khoản ===== */
+let qrImgTmp;   // ảnh vừa chọn, chưa bấm Lưu (undefined = giữ ảnh cũ, '' = xóa)
+const qrCfg=()=>DB.shop.qr||{};
+function renderQrForm(){
+  const q=qrCfg(); qrImgTmp=undefined;
+  $('#qrNh').value=q.nh||''; $('#qrTen').value=q.ten||''; $('#qrChu').value=q.chu||''; $('#qrStk').value=q.stk||''; $('#qrOn').checked=q.on!==false&&!!q.img;
+  qrShowPrev(q.img||'');
+}
+function qrShowPrev(src){ $('#qrPrev').innerHTML=src?`<img src="${src}" style="max-width:100%;max-height:100%">`:'<span class="note">Chưa có mã QR</span>'; $('#qrDel').classList.toggle('hide',!src); }
+// đọc ảnh → cắt viền trắng → thu nhỏ (tối đa 480px) để lưu gọn và đồng bộ nhanh
+function qrLoad(file){ return new Promise((ok,no)=>{
+  const r=new FileReader(); r.onerror=()=>no(new Error('Không đọc được file ảnh'));
+  r.onload=()=>{ const im=new Image(); im.onerror=()=>no(new Error('File này không phải ảnh'));
+    im.onload=()=>{
+      const s=Math.min(1,1600/Math.max(im.width,im.height)), w=Math.max(1,Math.round(im.width*s)), h=Math.max(1,Math.round(im.height*s));
+      const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.drawImage(im,0,0,w,h);
+      const d=g.getImageData(0,0,w,h).data; let x0=w,y0=h,x1=-1,y1=-1;
+      for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=(y*w+x)*4; if(Math.min(d[i],d[i+1],d[i+2])<200){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } }
+      if(x1<0){ x0=0;y0=0;x1=w-1;y1=h-1; }
+      const pad=Math.round(Math.max(x1-x0,y1-y0)*.03); x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad); x1=Math.min(w-1,x1+pad); y1=Math.min(h-1,y1+pad);
+      const cw=x1-x0+1,ch=y1-y0+1,k=Math.min(1,480/Math.max(cw,ch)),o=document.createElement('canvas'); o.width=Math.round(cw*k); o.height=Math.round(ch*k);
+      const og=o.getContext('2d'); og.fillStyle='#fff'; og.fillRect(0,0,o.width,o.height); og.imageSmoothingQuality='high'; og.drawImage(c,x0,y0,cw,ch,0,0,o.width,o.height);
+      let url=o.toDataURL('image/png'); if(url.length>200000) url=o.toDataURL('image/jpeg',.92);
+      ok(url);
+    }; im.src=r.result; };
+  r.readAsDataURL(file); }); }
+$('#qrPick').onclick=()=>$('#qrFile').click();
+$('#qrFile').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{ qrImgTmp=await qrLoad(f); qrShowPrev(qrImgTmp); $('#qrOn').checked=true; toast('Đã chọn ảnh — bấm "Lưu thông tin chuyển khoản"'); }catch(err){ toast('❌ '+err.message); } };
+$('#qrDel').onclick=()=>{ qrImgTmp=''; qrShowPrev(''); $('#qrOn').checked=false; };
+function qrSaveForm(){
+  const q={...qrCfg(),nh:$('#qrNh').value.trim(),ten:$('#qrTen').value.trim(),chu:$('#qrChu').value.trim(),stk:$('#qrStk').value.trim(),on:$('#qrOn').checked};
+  if(qrImgTmp!==undefined) q.img=qrImgTmp; if(!q.img) q.on=false;
+  DB.shop.qr=q; qrImgTmp=undefined; save(); renderQrForm();
+}
+$('#qrSave').onclick=()=>{ qrSaveForm(); toast(DB.shop.qr.on?'Đã lưu — hóa đơn sẽ in kèm mã QR chuyển khoản':'Đã lưu thông tin chuyển khoản (chưa bật in mã QR)'); };
+$('#qrTry').onclick=()=>{ qrSaveForm(); $('#cPreview').click(); };
+// nội dung ô mã QR (in trong ô trống bên trái các dòng tổng tiền)
+function qrBlock(){
+  const q=qrCfg(); if(!q.on||!q.img) return '';
+  return `<div class="p-qr"><img src="${q.img}" alt="QR"><div class="q-mid"><div class="q-t">QUÉT MÃ QR ĐỂ THANH TOÁN</div>${q.ten?`<div class="q-n">${esc(q.ten)}</div>`:''}`
+    +`${q.chu?`<div>Chủ TK: <b>${esc(q.chu.toUpperCase())}</b></div>`:''}${q.stk?`<div>Số TK: <span class="q-k">${esc(q.stk)}</span></div>`:''}`
+    +`<div class="q-b">${[q.nh,'VietQR','napas 247'].filter(Boolean).map(esc).join(' • ')}</div></div></div>`;
+}
+/* các dòng tổng tiền cuối bảng: rows=[{l:nhãn,v:số,b:đậm}], cols = số cột của bảng, qcols = số cột bên trái dành cho mã QR */
+function totRows(rows,cols,qcols){
+  const q=qrBlock();
+  return rows.map((r,i)=>`<tr${r.b?' class="tot"':''}>${q&&i===0?`<td class="p-qrc" rowspan="${rows.length}" colspan="${qcols}">${q}</td>`:''}<td colspan="${cols-1-(q?qcols:0)}" style="text-align:right">${r.l}</td><td class="num">${r.v}</td></tr>`).join('');
+}
+/* mỗi liên gọn trong 1 trang: dư thì bớt dòng kẻ trống (không đụng tới hàng hóa, tổng tiền, chữ ký, mã QR) */
+function fitPage(h){
+  if(!/class="er/.test(h)) return h;
+  const A5=paper()==='A5',PX=96/25.4,wpx=Math.round(((A5?148:210)-16)*PX),hpx=((A5?210:297)-16)*PX-6;
+  const host=document.createElement('div'); host.style.cssText=`position:fixed;left:-30000px;top:0;width:${wpx}px;visibility:hidden`;
+  host.innerHTML=`<div class="${pdocClass()}" style="width:${wpx}px;margin:0;padding:0">${h}</div>`; document.body.appendChild(host);
+  try{
+    const el=host.firstChild; if(el.scrollHeight<=hpx) return h;
+    const rs=[...el.querySelectorAll('tr.er')].filter(r=>getComputedStyle(r).display!=='none');
+    while(el.scrollHeight>hpx&&rs.length) rs.pop().remove();
+    return el.innerHTML;
+  }finally{ host.remove(); }
 }
 $('#cSave').onclick=()=>{
   const stores=$('#cStores').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const [dc,...r]=l.split('|');return {dc:dc.trim(),sdt:r.join('|').trim()};});
