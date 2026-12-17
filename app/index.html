@@ -759,7 +759,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 2.0.1</p>
+        <p class="note" id="verInfo">Phiên bản 2.0.2</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -799,10 +799,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='2.0.1';
+const APP_VERSION='2.0.2';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"2.0.2","d":"2026-12-17","items":["Chọn ảnh mã QR: app tự tìm mã QR trong ảnh (kể cả ảnh chụp màn hình app ngân hàng có chữ, logo, nền màu) và cắt vuông vừa khít mã"]},
   {"v":"2.0.1","d":"2026-12-17","items":["Mới: in mã QR chuyển khoản trên hóa đơn — Cài đặt → Chuyển khoản: chọn ảnh mã QR, nhập ngân hàng, chủ tài khoản, số tài khoản","Mã QR nằm trong ô trống cạnh phần tổng tiền nên toa không dài thêm","In 2 liên khổ A4: mỗi liên luôn vừa 1 trang (tự bớt dòng kẻ trống khi cần)"]},
   {"v":"2.0.0","d":"2026-12-17","items":["Bản cài máy tính: in đúng khổ giấy đã chọn (A4 / A5) — sửa lỗi toa A5 in ra bị dồn xuống dưới, lệch khoảng trống"]},
   {"v":"1.9.9","d":"2026-12-17","items":["In 2 liên: trong Xem trước bản in chọn \"Số liên: 2 liên\" — liên 1 khách giữ, liên 2 tài xế đem về cửa hàng; mỗi liên 1 trang, có chỗ ký người nhận / người giao"]},
@@ -2495,19 +2496,73 @@ function qrLoad(file){ return new Promise((ok,no)=>{
     im.onload=()=>{
       const s=Math.min(1,1600/Math.max(im.width,im.height)), w=Math.max(1,Math.round(im.width*s)), h=Math.max(1,Math.round(im.height*s));
       const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.drawImage(im,0,0,w,h);
-      const d=g.getImageData(0,0,w,h).data; let x0=w,y0=h,x1=-1,y1=-1;
-      for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=(y*w+x)*4; if(Math.min(d[i],d[i+1],d[i+2])<200){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } }
-      if(x1<0){ x0=0;y0=0;x1=w-1;y1=h-1; }
-      const pad=Math.round(Math.max(x1-x0,y1-y0)*.03); x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad); x1=Math.min(w-1,x1+pad); y1=Math.min(h-1,y1+pad);
-      const cw=x1-x0+1,ch=y1-y0+1,k=Math.min(1,480/Math.max(cw,ch)),o=document.createElement('canvas'); o.width=Math.round(cw*k); o.height=Math.round(ch*k);
-      const og=o.getContext('2d'); og.fillStyle='#fff'; og.fillRect(0,0,o.width,o.height); og.imageSmoothingQuality='high'; og.drawImage(c,x0,y0,cw,ch,0,0,o.width,o.height);
+      let x0,y0,cw,ch;
+      const f=findQR(g,w,h);
+      if(f){ ({x:x0,y:y0,s:cw}=f); ch=cw; }   // tìm thấy mã QR: cắt vuông vừa khít mã (chừa 1 chút lề trắng)
+      else{   // không thấy: cắt bớt viền trắng
+        const d=g.getImageData(0,0,w,h).data; let x1=-1,y1=-1; x0=w; y0=h;
+        for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=(y*w+x)*4; if(Math.min(d[i],d[i+1],d[i+2])<200){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } }
+        if(x1<0){ x0=0;y0=0;x1=w-1;y1=h-1; }
+        const pad=Math.round(Math.max(x1-x0,y1-y0)*.03); x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad); x1=Math.min(w-1,x1+pad); y1=Math.min(h-1,y1+pad);
+        cw=x1-x0+1; ch=y1-y0+1;
+      }
+      // cắt từ ảnh gốc (không phải ảnh đã thu nhỏ) để mã QR nhỏ trong ảnh lớn vẫn nét
+      const W=cw/s,H=ch/s,k=Math.min(1,480/Math.max(W,H)),o=document.createElement('canvas'); o.width=Math.max(1,Math.round(W*k)); o.height=Math.max(1,Math.round(H*k));
+      const og=o.getContext('2d'); og.fillStyle='#fff'; og.fillRect(0,0,o.width,o.height); og.imageSmoothingQuality='high';
+      const sx=x0/s,sy=y0/s,cx0=Math.max(0,sx),cy0=Math.max(0,sy),cx1=Math.min(im.width,sx+W),cy1=Math.min(im.height,sy+H);   // phần nằm ngoài ảnh để trắng
+      if(cx1>cx0&&cy1>cy0) og.drawImage(im,cx0,cy0,cx1-cx0,cy1-cy0,(cx0-sx)*k,(cy0-sy)*k,(cx1-cx0)*k,(cy1-cy0)*k);
+      if(f){ const b=Math.max(1,f.m/s*k*.6); og.fillStyle='#fff';   // lề trắng quanh mã: xóa nền màu / khung của app ngân hàng lọt vào
+        og.fillRect(0,0,o.width,b); og.fillRect(0,o.height-b,o.width,b); og.fillRect(0,0,b,o.height); og.fillRect(o.width-b,0,b,o.height); }
       let url=o.toDataURL('image/png'); if(url.length>200000) url=o.toDataURL('image/jpeg',.92);
-      ok(url);
+      ok({url,found:!!f});
     }; im.src=r.result; };
   r.readAsDataURL(file); }); }
 $('#qrPick').onclick=()=>$('#qrFile').click();
 $('#qrFile').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
-  try{ qrImgTmp=await qrLoad(f); qrShowPrev(qrImgTmp); $('#qrOn').checked=true; toast('Đã chọn ảnh — bấm "Lưu thông tin chuyển khoản"'); }catch(err){ toast('❌ '+err.message); } };
+  try{ const r=await qrLoad(f); qrImgTmp=r.url; qrShowPrev(qrImgTmp); $('#qrOn').checked=true;
+    toast(r.found?'Đã tìm thấy mã QR và cắt vừa khung — bấm "Lưu thông tin chuyển khoản"':'Không nhận ra mã QR trong ảnh, đã cắt bớt viền trắng — nên chọn ảnh QR rõ hơn',5000); }catch(err){ toast('❌ '+err.message); } };
+/* Tìm mã QR trong ảnh (ảnh chụp màn hình app ngân hàng có chữ, logo, khung màu…):
+   dò 3 ô vuông định vị ở 3 góc mã QR (đen-trắng-đen theo tỉ lệ 1:1:3:1:1 cả chiều ngang lẫn dọc),
+   chọn 3 ô tạo thành góc vuông → suy ra khung vuông của mã. Trả về {x,y,s} (ô vuông cần cắt) hoặc null. */
+function findQR(g,w,h){
+  const d=g.getImageData(0,0,w,h).data,N=w*h,L=new Uint8Array(N),hist=new Float64Array(256);
+  for(let i=0,j=0;i<N;i++,j+=4){ const v=(d[j]*299+d[j+1]*587+d[j+2]*114)/1000|0; L[i]=v; hist[v]++; }
+  let sum=0; for(let i=0;i<256;i++) sum+=i*hist[i];
+  let sB=0,wB=0,best=-1,th=128;   // ngưỡng đen / trắng (Otsu)
+  for(let t=0;t<256;t++){ wB+=hist[t]; if(!wB) continue; const wF=N-wB; if(!wF) break; sB+=t*hist[t]; const v=wB*wF*(sB/wB-(sum-sB)/wF)**2; if(v>best){ best=v; th=t; } }
+  const B=new Uint8Array(N); for(let i=0;i<N;i++) B[i]=L[i]<=th?1:0;
+  const ratio=r=>{ const t=r[0]+r[1]+r[2]+r[3]+r[4]; if(t<7) return 0; const m=t/7,e=m*.6;
+    return Math.abs(r[0]-m)<e&&Math.abs(r[1]-m)<e&&Math.abs(r[2]-3*m)<e*2.5&&Math.abs(r[3]-m)<e&&Math.abs(r[4]-m)<e?m:0; };
+  const vcheck=(x,y)=>{ const at=yy=>B[yy*w+x]; if(!at(y)) return 0;
+    let y0=y; while(y0>0&&at(y0-1)) y0--; let y1=y; while(y1<h-1&&at(y1+1)) y1++;
+    let a=y0-1,wu=0,bu=0; while(a>=0&&!at(a)){ wu++; a--; } while(a>=0&&at(a)){ bu++; a--; }
+    let b=y1+1,wd=0,bd=0; while(b<h&&!at(b)){ wd++; b++; } while(b<h&&at(b)){ bd++; b++; }
+    const m=ratio([bu,wu,y1-y0+1,wd,bd]); return m?{m,cy:(y0+y1)/2}:0; };
+  const cl=[];
+  for(let y=0;y<h;y++){
+    const rs=[]; let x=0; const row=y*w;
+    while(x<w){ const v=B[row+x],s=x; while(x<w&&B[row+x]===v) x++; rs.push(v,s,x-s); }
+    for(let i=0;i+14<rs.length;i+=3){ if(!rs[i]) continue;
+      const m=ratio([rs[i+2],rs[i+5],rs[i+8],rs[i+11],rs[i+14]]); if(!m) continue;
+      const cx=Math.round(rs[i+7]+rs[i+8]/2),v=vcheck(cx,y); if(!v||Math.abs(v.m-m)>m*.5) continue;
+      const c={x:cx,y:v.cy,m:(m+v.m)/2}, k=cl.find(q=>Math.hypot(q.x-c.x,q.y-c.y)<q.m*3);
+      if(k){ k.n++; k.sx+=c.x; k.sy+=c.y; k.sm+=c.m; k.x=k.sx/k.n; k.y=k.sy/k.n; k.m=k.sm/k.n; } else cl.push({...c,n:1,sx:c.x,sy:c.y,sm:c.m});
+    }
+  }
+  const P=cl.filter(c=>c.n>=2).sort((a,b)=>b.n-a.n).slice(0,15); let T=null,bs=.2;
+  for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++) for(let k=j+1;k<P.length;k++){
+    const t=[P[i],P[j],P[k]],ms=t.map(p=>p.m); if(Math.max(...ms)/Math.min(...ms)>1.6) continue;
+    const m=(ms[0]+ms[1]+ms[2])/3;
+    for(let a=0;a<3;a++){ const A=t[a],Bp=t[(a+1)%3],C=t[(a+2)%3], l1=Math.hypot(Bp.x-A.x,Bp.y-A.y),l2=Math.hypot(C.x-A.x,C.y-A.y),hy=Math.hypot(Bp.x-C.x,Bp.y-C.y);
+      if(Math.min(l1,l2)<13*m) continue;   // mã QR nhỏ nhất: 2 ô định vị cách nhau 14 ô
+      const err=Math.abs(l1-l2)/Math.max(l1,l2)+Math.abs(hy-Math.SQRT2*(l1+l2)/2)/hy;
+      if(err<bs){ bs=err; T={A,B:Bp,C,m}; } }
+  }
+  if(!T) return null;
+  const D={x:T.B.x+T.C.x-T.A.x,y:T.B.y+T.C.y-T.A.y}, pts=[T.A,T.B,T.C,D], pad=T.m*4.5;   // tâm ô định vị → mép mã: 3.5 ô, thêm 1 ô lề trắng
+  const xa=Math.min(...pts.map(p=>p.x))-pad,xb=Math.max(...pts.map(p=>p.x))+pad,ya=Math.min(...pts.map(p=>p.y))-pad,yb=Math.max(...pts.map(p=>p.y))+pad;
+  const s=Math.round(Math.max(xb-xa,yb-ya)); return {x:Math.round((xa+xb-s)/2),y:Math.round((ya+yb-s)/2),s,m:T.m};
+}
 $('#qrDel').onclick=()=>{ qrImgTmp=''; qrShowPrev(''); $('#qrOn').checked=false; };
 function qrSaveForm(){
   const q={...qrCfg(),nh:$('#qrNh').value.trim(),ten:$('#qrTen').value.trim(),chu:$('#qrChu').value.trim(),stk:$('#qrStk').value.trim(),on:$('#qrOn').checked};
