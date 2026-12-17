@@ -764,7 +764,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 2.1.0</p>
+        <p class="note" id="verInfo">Phiên bản 2.1.1</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -804,10 +804,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='2.1.0';
+const APP_VERSION='2.1.1';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"2.1.1","d":"2026-12-17","items":["Bản cài máy tính: file sao lưu trong thư mục Sao luu được ghi lại cả khi nhận dữ liệu từ máy khác và khi bấm Đồng bộ ngay","Bản sao lưu trước khi Xóa toàn bộ dữ liệu được giữ thành file riêng, không bị ghi đè"]},
   {"v":"2.1.0","d":"2026-12-17","items":["Bỏ nút \"Kiểm tra lại toàn bộ\" (không cần: đồng bộ tự bù phần thiếu mỗi lần mở app)"]},
   {"v":"2.0.9","d":"2026-12-17","items":["Cài đặt → Sao lưu: hiện trên máy này đang lưu bao nhiêu toa / khách / phiếu thu, chiếm bao nhiêu chỗ, còn trống bao nhiêu"]},
   {"v":"2.0.8","d":"2026-12-17","items":["\"Kiểm tra lại toàn bộ\": hiện bảng đang kiểm tra và báo kết quả (trên tài khoản có bao nhiêu toa / khách, máy này nhận thêm hay gửi lên bao nhiêu, hay đã khớp)"]},
@@ -901,8 +902,11 @@ function save(){
   if(!DB_OK) return;
   persist(); schedulePush();   // ghi vào máy + tự gửi lên tài khoản nếu đã đăng nhập
   if(typeof updGiaoNum==='function') try{ updGiaoNum(); }catch(e){}
-  if(window.native?.backup){ clearTimeout(bkTimer); bkTimer=setTimeout(()=>window.native.backup(JSON.stringify(DB)).catch(()=>{}),4000); }
+  bkSoon();
 }
+// bản cài máy tính: ghi file sao lưu của ngày hôm nay (Tài liệu\Ghi toa Chi Thanh\Sao luu) vài giây sau mỗi thay đổi
+// — cả thay đổi trên máy này lẫn dữ liệu vừa nhận từ máy khác
+function bkSoon(ms=4000){ if(!DB_OK||!window.native?.backup) return; clearTimeout(bkTimer); bkTimer=setTimeout(()=>window.native.backup(JSON.stringify(DB)).catch(()=>{}),ms); }
 /* ================= LƯU TRÊN MÁY (IndexedDB) =================
    Trước bản 2.0.5 cả dữ liệu nằm chung một chuỗi trong localStorage (chỉ chứa được ~5 MB, mỗi lần lưu ghi lại tất cả).
    Giờ: mỗi toa / khách / phiếu thu / mặt hàng là 1 mục riêng trong IndexedDB (chứa được hàng trăm MB trở lên), chỉ ghi mục đã đổi.
@@ -3461,7 +3465,7 @@ async function firstSync(){
       if(mode==='merge') COLS.forEach(c=>DB[c].forEach(r=>{ if(!nd[c].some(x=>x.id===r.id)) nd[c].push(r); }));
       if(!nd.products.length) nd.products=DB.products;
       nd.nextSo=Math.max(+nd.nextSo||1,mode==='merge'?+DB.nextSo||1:1); nd.seq=Math.max(+nd.seq||0,+DB.seq||0);
-      DB=migrate(nd); sortProds(); persist(); fillProdList(); setBrand(); newToa(); remoteRefresh();
+      DB=migrate(nd); sortProds(); persist(); fillProdList(); setBrand(); newToa(); remoteRefresh(); bkSoon();
     }
     localStorage.setItem('chithanh_sync_uid',uid); saveSynced();
   }
@@ -3486,7 +3490,7 @@ function askEmpty(){
 async function wipeBackup(tag){
   const j=JSON.stringify(DB,null,1);
   try{ await kvSet('truoc_xoa',j); }catch(e){}
-  try{ if(window.native?.backup) await window.native.backup(JSON.stringify(DB)); }catch(e){}
+  try{ if(window.native?.backup) await window.native.backup(JSON.stringify(DB),tag); }catch(e){}
   download(`saoluu-chithanh-${tag}-${today()}.json`,j,'application/json');
 }
 function clearCols(cols){ cols.forEach(c=>DB[c]=[]); }
@@ -3612,7 +3616,7 @@ function startListeners(){
       changed=true;
     });
     saveSynced();
-    if(changed){ sortProds(); persist(); remoteRefresh(); }
+    if(changed){ sortProds(); persist(); remoteRefresh(); bkSoon(); }
     if(!SYNC.pushing) setSync('ok');
     schedulePush();
   },e=>setSync('err',e)));
@@ -3630,7 +3634,7 @@ function startListeners(){
       DB[col].splice(i,1); delete SYNC.synced[k]; SYNC.same.delete(k); changed=true;
     });
     saveSynced();
-    if(changed){ persist(); remoteRefresh(); }
+    if(changed){ persist(); remoteRefresh(); bkSoon(); }
   },e=>console.warn('del',e)));
 }
 // app ẩn / mất mạng lâu (>20 phút) rồi quay lại: mở lại bộ nhận với mốc mới (Firebase tính đọc lại toàn bộ kết quả nếu mất kết nối quá 30 phút)
@@ -3708,7 +3712,7 @@ $('#tab-cd').addEventListener('click',async e=>{
       if($('#acPass2').value!==pass){ msg('Hai lần nhập mật khẩu không khớp'); return; }
       msg('Đang tạo tài khoản…'); await auth.createUserWithEmailAndPassword(au,email,pass); toast('Đã tạo tài khoản và đăng nhập'); }
     if(id==='acForgot'){ if(!email){ msg('Nhập email trước'); return; } await auth.sendPasswordResetEmail(au,email); msg('Đã gửi thư đặt lại mật khẩu tới '+email); }
-    if(id==='acNow'){ SYNC.synced={...SYNC.synced}; SYNC.same=new Map(); restartListeners(); cloudPush(); toast('Đang đồng bộ…'); }
+    if(id==='acNow'){ SYNC.synced={...SYNC.synced}; SYNC.same=new Map(); restartListeners(); cloudPush(); bkSoon(3000); toast(window.native?.backup?'Đang đồng bộ… (file sao lưu trên máy cũng được ghi lại)':'Đang đồng bộ…'); }
     if(id==='acOut'&&await hoi('Đăng xuất tài khoản trên máy này? Dữ liệu vẫn còn trên máy và trên tài khoản.','Đăng xuất')){ await auth.signOut(au); toast('Đã đăng xuất'); }
   }catch(err){ msg(authMsg(err)); }
 });

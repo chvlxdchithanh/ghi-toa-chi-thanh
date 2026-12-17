@@ -105,11 +105,13 @@ ipcMain.handle('mic:ask', async () => {
 });
 
 // Tự sao lưu mỗi ngày một file vào Documents/Ghi toa Chi Thanh/Sao luu
-ipcMain.handle('backup:write', async (_e, json) => {
+ipcMain.handle('backup:write', async (_e, json, tag) => {
   if (typeof json !== 'string' || json.length < 2) return null;
   const dir = backupDir();
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, `saoluu-${localDate()}.json`), json, 'utf8');
+  // tag (vd "truoc-khi-xoa"): file riêng kèm giờ, không bị ghi đè và không bị tự xóa
+  const t = /^[a-z0-9-]{1,40}$/.test(tag || '') ? `-${tag}-${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}` : '';
+  fs.writeFileSync(path.join(dir, `saoluu-${localDate()}${t}.json`), json, 'utf8');
   const files = fs.readdirSync(dir).filter(f => /^saoluu-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
   files.slice(0, Math.max(0, files.length - KEEP_BACKUPS)).forEach(f => fs.unlinkSync(path.join(dir, f)));
   return dir;
