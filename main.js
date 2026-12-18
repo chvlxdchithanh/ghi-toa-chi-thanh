@@ -16,7 +16,10 @@ const backupDir = () => { const d = readCfg().backupDir; return typeof d === 'st
 const canWrite = dir => { try { fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, '.thu-ghi-' + process.pid); fs.writeFileSync(f, '1'); fs.unlinkSync(f); return true; } catch (e) { return false; } };
 const countBk = dir => { try { return fs.readdirSync(dir).filter(f => /^saoluu-.*\.json$/.test(f)).length; } catch (e) { return 0; } };
 let bkFell = false;   // lần ghi gần nhất không ghi được vào thư mục đã chọn → đã ghi tạm vào thư mục mặc định
-const bkInfo = () => { const dir = backupDir(), def = defBackupDir(); return { dir, def, custom: dir !== def, ok: canWrite(dir), fell: bkFell, n: countBk(dir) }; };
+// thư mục cài app (Windows: chỗ có file .exe; macOS: gói .app) — mỗi lần cập nhật, trình cài có thể xóa sạch → không để file sao lưu trong đó
+const appDir = () => process.platform === 'darwin' ? path.resolve(app.getPath('exe'), '..', '..', '..') : path.dirname(app.getPath('exe'));
+const inAppDir = d => { if (!app.isPackaged) return false; const n = s => { s = path.resolve(s); return process.platform === 'win32' ? s.toLowerCase() : s; }; const a = n(appDir()), x = n(d); return x === a || x.startsWith(a + path.sep); };
+const bkInfo = () => { const dir = backupDir(), def = defBackupDir(), inApp = inAppDir(dir); return { dir, def, custom: dir !== def, ok: !inApp && canWrite(dir), inApp, appDir: appDir(), fell: bkFell, n: countBk(dir) }; };
 const localDate = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -119,7 +122,7 @@ ipcMain.handle('backup:write', async (_e, json, tag) => {
   let dir = backupDir();
   // thư mục đã chọn không ghi được (rút USB, ổ mạng mất…) → ghi tạm vào thư mục mặc định để không mất bản sao lưu
   bkFell = false;
-  if (dir !== defBackupDir() && !canWrite(dir)) { dir = defBackupDir(); bkFell = true; }
+  if (dir !== defBackupDir() && (inAppDir(dir) || !canWrite(dir))) { dir = defBackupDir(); bkFell = true; }
   fs.mkdirSync(dir, { recursive: true });
   // tag (vd "truoc-khi-xoa"): file riêng kèm giờ, không bị ghi đè và không bị tự xóa
   const t = /^[a-z0-9-]{1,40}$/.test(tag || '') ? `-${tag}-${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}` : '';
@@ -136,6 +139,7 @@ ipcMain.handle('backup:choose', async () => {
   if (r.canceled || !r.filePaths || !r.filePaths[0]) return { cancel: true };
   let nd = path.resolve(r.filePaths[0]);
   if (path.parse(nd).root === nd) nd = path.join(nd, 'Sao luu Ghi Toa');   // chọn cả ổ đĩa (D:\) → tạo thư mục riêng bên trong
+  if (inAppDir(nd)) return { err: 'Không chọn được thư mục này vì đây là thư mục cài app (' + appDir() + ').\nMỗi lần cập nhật app, thư mục cài có thể bị xóa sạch, file sao lưu sẽ mất theo.\n\nHãy chọn hoặc tạo một thư mục khác, ví dụ: ' + path.join(path.parse(appDir()).root, 'Sao luu Ghi Toa') };
   if (!canWrite(nd)) return { err: 'Không ghi được vào thư mục "' + nd + '". Hãy chọn thư mục khác.' };
   let copied = 0;
   if (path.resolve(old) !== nd) {
