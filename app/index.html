@@ -732,7 +732,8 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>📱 Dùng trên điện thoại / iPad</h2>
-        <p class="note" style="margin-top:-4px">Mở địa chỉ <b><a href="https://chvlxdchithanh.github.io/ghi-toa-chi-thanh/" target="_blank" rel="noopener">chvlxdchithanh.github.io/ghi-toa-chi-thanh</a></b> trên điện thoại rồi cài lên màn hình chính:</p>
+        <p class="note" style="margin-top:-4px">Mở địa chỉ <b><a href="https://ghi-toa-chi-thanh.web.app/" target="_blank" rel="noopener">ghi-toa-chi-thanh.web.app</a></b> trên điện thoại rồi cài lên màn hình chính.
+          Địa chỉ dự phòng (cùng app, cùng bản mới): <a href="https://chvlxdchithanh.github.io/ghi-toa-chi-thanh/" target="_blank" rel="noopener">chvlxdchithanh.github.io/ghi-toa-chi-thanh</a> — mỗi địa chỉ giữ dữ liệu riêng trên máy, nên đăng nhập tài khoản để có đủ dữ liệu.</p>
         <ul class="note" style="margin:0;padding-left:18px;line-height:1.7">
           <li><b>iPhone / iPad</b> (Safari): bấm nút Chia sẻ ⬆️ → <b>Thêm vào MH chính</b>.</li>
           <li><b>Android</b> (Chrome): bấm ⋮ → <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>.</li>
@@ -792,7 +793,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 2.1.8</p>
+        <p class="note" id="verInfo">Phiên bản 2.1.9</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -832,10 +833,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='2.1.8';
+const APP_VERSION='2.1.9';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"2.1.9","d":"2026-12-18","items":["Bản web có thêm địa chỉ ghi-toa-chi-thanh.web.app (Firebase Hosting), tự cập nhật cùng lúc với địa chỉ GitHub cũ"]},
   {"v":"2.1.8","d":"2026-12-18","items":["Thư mục tự sao lưu: bỏ nút Về thư mục mặc định; không cho chọn thư mục cài app (mỗi lần cập nhật thư mục này có thể bị xóa sạch) — nếu đang để trong đó, app báo và tạm ghi vào thư mục Tài liệu cho tới khi chọn thư mục khác"]},
   {"v":"2.1.7","d":"2026-12-18","items":["Ghi toa: nút xóa dòng (×) nằm thẳng một cột, dù dòng có nút quy cách tôn hay không"]},
   {"v":"2.1.6","d":"2026-12-18","items":["Bản cài máy tính: đổi được thư mục tự sao lưu (Cài đặt → Sao lưu dữ liệu → Đổi thư mục…), các file sao lưu cũ tự chép sang thư mục mới; thư mục chọn bị rút ra (USB) thì tạm ghi vào thư mục mặc định và báo"]},
