@@ -1,5 +1,5 @@
 // Ứng dụng máy tính (Electron) bọc quanh app/index.html
-const { app, BrowserWindow, ipcMain, shell, Menu, session, systemPreferences } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, session, systemPreferences, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -7,7 +7,16 @@ const fs = require('fs');
 const AI_HOSTS = ['generativelanguage.googleapis.com', 'api.groq.com', 'api.openai.com'];
 const KEEP_BACKUPS = 60;
 
-const backupDir = () => path.join(app.getPath('documents'), 'Ghi toa Chi Thanh', 'Sao luu');
+// thư mục tự sao lưu: mặc định Documents/Ghi toa Chi Thanh/Sao luu, đổi được trong Cài đặt (lưu ở cau-hinh.json trong thư mục dữ liệu của app)
+const defBackupDir = () => path.join(app.getPath('documents'), 'Ghi toa Chi Thanh', 'Sao luu');
+const cfgFile = () => path.join(app.getPath('userData'), 'cau-hinh.json');
+const readCfg = () => { try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')) || {}; } catch (e) { return {}; } };
+const writeCfg = c => { fs.mkdirSync(path.dirname(cfgFile()), { recursive: true }); fs.writeFileSync(cfgFile(), JSON.stringify(c, null, 2), 'utf8'); };
+const backupDir = () => { const d = readCfg().backupDir; return typeof d === 'string' && path.isAbsolute(d) ? d : defBackupDir(); };
+const canWrite = dir => { try { fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, '.thu-ghi-' + process.pid); fs.writeFileSync(f, '1'); fs.unlinkSync(f); return true; } catch (e) { return false; } };
+const countBk = dir => { try { return fs.readdirSync(dir).filter(f => /^saoluu-.*\.json$/.test(f)).length; } catch (e) { return 0; } };
+let bkFell = false;   // lần ghi gần nhất không ghi được vào thư mục đã chọn → đã ghi tạm vào thư mục mặc định
+const bkInfo = () => { const dir = backupDir(), def = defBackupDir(); return { dir, def, custom: dir !== def, ok: canWrite(dir), fell: bkFell, n: countBk(dir) }; };
 const localDate = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -107,15 +116,35 @@ ipcMain.handle('mic:ask', async () => {
 // Tự sao lưu mỗi ngày một file vào Documents/Ghi toa Chi Thanh/Sao luu
 ipcMain.handle('backup:write', async (_e, json, tag) => {
   if (typeof json !== 'string' || json.length < 2) return null;
-  const dir = backupDir();
+  let dir = backupDir();
+  // thư mục đã chọn không ghi được (rút USB, ổ mạng mất…) → ghi tạm vào thư mục mặc định để không mất bản sao lưu
+  bkFell = false;
+  if (dir !== defBackupDir() && !canWrite(dir)) { dir = defBackupDir(); bkFell = true; }
   fs.mkdirSync(dir, { recursive: true });
   // tag (vd "truoc-khi-xoa"): file riêng kèm giờ, không bị ghi đè và không bị tự xóa
   const t = /^[a-z0-9-]{1,40}$/.test(tag || '') ? `-${tag}-${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}` : '';
   fs.writeFileSync(path.join(dir, `saoluu-${localDate()}${t}.json`), json, 'utf8');
   const files = fs.readdirSync(dir).filter(f => /^saoluu-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
   files.slice(0, Math.max(0, files.length - KEEP_BACKUPS)).forEach(f => fs.unlinkSync(path.join(dir, f)));
-  return dir;
+  return { dir, fell: bkFell };
 });
+ipcMain.handle('backup:info', () => bkInfo());
+// chọn thư mục sao lưu mới: chép các file sao lưu cũ sang (không xóa bản cũ, không ghi đè file trùng tên)
+ipcMain.handle('backup:choose', async () => {
+  const old = backupDir();
+  const r = await dialog.showOpenDialog(win, { title: 'Chọn thư mục để lưu file sao lưu', defaultPath: old, buttonLabel: 'Chọn thư mục này', properties: ['openDirectory', 'createDirectory', 'promptToCreate'] });
+  if (r.canceled || !r.filePaths || !r.filePaths[0]) return { cancel: true };
+  let nd = path.resolve(r.filePaths[0]);
+  if (path.parse(nd).root === nd) nd = path.join(nd, 'Sao luu Ghi Toa');   // chọn cả ổ đĩa (D:\) → tạo thư mục riêng bên trong
+  if (!canWrite(nd)) return { err: 'Không ghi được vào thư mục "' + nd + '". Hãy chọn thư mục khác.' };
+  let copied = 0;
+  if (path.resolve(old) !== nd) {
+    try { fs.readdirSync(old).filter(f => /^saoluu-.*\.json$/.test(f)).forEach(f => { try { fs.copyFileSync(path.join(old, f), path.join(nd, f), fs.constants.COPYFILE_EXCL); copied++; } catch (e) {} }); } catch (e) {}
+  }
+  const c = readCfg(); if (nd === defBackupDir()) delete c.backupDir; else c.backupDir = nd; writeCfg(c);
+  return { ...bkInfo(), copied, old };
+});
+ipcMain.handle('backup:reset', () => { const c = readCfg(); delete c.backupDir; writeCfg(c); bkFell = false; return bkInfo(); });
 ipcMain.handle('backup:open', () => { fs.mkdirSync(backupDir(), { recursive: true }); return shell.openPath(backupDir()); });
 ipcMain.handle('app:version', () => app.getVersion());
 

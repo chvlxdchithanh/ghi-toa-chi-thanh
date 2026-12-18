@@ -769,6 +769,12 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
           <button class="btn hide" id="bkFolder">📂 Mở thư mục tự sao lưu</button>
           <input type="file" id="bkFile" accept=".json" class="hide">
         </div>
+        <div class="hide" id="bkDirBox" style="margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px">
+          <div style="font-size:14px">📂 Thư mục tự sao lưu trên máy này:</div>
+          <div style="font-weight:700;word-break:break-all;margin:2px 0 6px" id="bkDir"></div>
+          <div class="note" id="bkDirNote" style="margin:0 0 6px"></div>
+          <div class="btns" style="justify-content:flex-start"><button class="btn sm pri" id="bkDirPick">Đổi thư mục…</button><button class="btn sm hide" id="bkDirReset">Về thư mục mặc định</button></div>
+        </div>
         <p class="note" id="bkLast"></p>
         <p class="note" id="bkLocal"></p>
         <hr style="margin:16px 0">
@@ -786,7 +792,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 2.1.5</p>
+        <p class="note" id="verInfo">Phiên bản 2.1.6</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -826,10 +832,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='2.1.5';
+const APP_VERSION='2.1.6';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"2.1.6","d":"2026-12-18","items":["Bản cài máy tính: đổi được thư mục tự sao lưu (Cài đặt → Sao lưu dữ liệu → Đổi thư mục…), các file sao lưu cũ tự chép sang thư mục mới; thư mục chọn bị rút ra (USB) thì tạm ghi vào thư mục mặc định và báo"]},
   {"v":"2.1.5","d":"2026-12-18","items":["Quy cách (dài × số tấm) chỉ hiện với mặt hàng tôn / tol; các mặt hàng khác không có nút quy cách"]},
   {"v":"2.1.4","d":"2026-12-18","items":["Quy cách cho tôn / xà gồ: bấm nút thước cạnh dòng hàng, nhập từng dòng dài × số tấm (VD 7.2m x7, 2m40 - 9T), app tự cộng ra tổng số mét; quy cách in ngay dưới tên hàng trên toa","Nhật ký sửa / xóa (Cài đặt): ghi lại mỗi lần thêm, sửa, xóa toa, phiếu thu, khách, giá hàng — máy nào, lúc nào, đổi gì; xóa hay sửa nhầm thì bấm Lấy lại. Đặt tên cho từng máy để biết máy nào sửa"]},
   {"v":"2.1.3","d":"2026-12-17","items":["In toa tổng hợp có ô tích In dòng Tiền giữ riêng: tích thì in thêm dòng tiền giữ riêng (không trừ nợ), không tích thì không in. App nhớ lựa chọn theo từng khách"]},
@@ -935,7 +942,9 @@ function save(){
 }
 // bản cài máy tính: ghi file sao lưu của ngày hôm nay (Tài liệu\Ghi toa Chi Thanh\Sao luu) vài giây sau mỗi thay đổi
 // — cả thay đổi trên máy này lẫn dữ liệu vừa nhận từ máy khác
-function bkSoon(ms=4000){ if(!DB_OK||!window.native?.backup) return; clearTimeout(bkTimer); bkTimer=setTimeout(()=>window.native.backup(JSON.stringify(DB)).catch(()=>{}),ms); }
+let bkFellWarned=false;
+function bkSoon(ms=4000){ if(!DB_OK||!window.native?.backup) return; clearTimeout(bkTimer); bkTimer=setTimeout(()=>window.native.backup(JSON.stringify(DB)).then(bkFellChk).catch(()=>{}),ms); }
+function bkFellChk(r){ if(r&&r.fell&&!bkFellWarned){ bkFellWarned=true; toast('⚠️ Không ghi được vào thư mục sao lưu đã chọn (USB đã rút ra?) — tạm ghi vào thư mục Tài liệu. Xem Cài đặt → Sao lưu dữ liệu.',8000); } if(r&&!r.fell) bkFellWarned=false; }
 /* ================= LƯU TRÊN MÁY (IndexedDB) =================
    Trước bản 2.0.5 cả dữ liệu nằm chung một chuỗi trong localStorage (chỉ chứa được ~5 MB, mỗi lần lưu ghi lại tất cả).
    Giờ: mỗi toa / khách / phiếu thu / mặt hàng là 1 mục riêng trong IndexedDB (chứa được hàng trăm MB trở lên), chỉ ghi mục đã đổi.
@@ -2671,10 +2680,31 @@ function renderCD(){
   $('#cTheme').value=document.documentElement.dataset.theme; $('#cPaper').value=paper(); $('#cMau').value=mau(); fillInCH();
   showLocalInfo();
   $('#bkLast').textContent=(DB.lastBackup?'Lần tải file sao lưu gần nhất: '+new Date(DB.lastBackup).toLocaleString('vi-VN'):'Chưa tải file sao lưu lần nào.')
-    +(window.native?' · Bản cài đặt tự sao lưu mỗi ngày vào thư mục Documents/Ghi toa Chi Thanh/Sao luu (giữ 60 bản gần nhất).':'');
+    +(window.native?' · Bản cài đặt tự sao lưu mỗi ngày một file vào thư mục bên trên (giữ 60 ngày gần nhất).':'');
   $('#bkFolder').classList.toggle('hide',!window.native);
+  bkDirShow();
   loadAICfgToForm(); renderAcct(); renderLim(); renderQrForm();
 }
+/* bản cài máy tính: hiện / đổi thư mục tự sao lưu (bản cài cũ chưa có chức năng này thì ẩn) */
+async function bkDirShow(){
+  const box=$('#bkDirBox'); if(!window.native?.backupInfo){ box.classList.add('hide'); return; }
+  box.classList.remove('hide');
+  try{ const i=await window.native.backupInfo();
+    $('#bkDir').textContent=i.dir; $('#bkDirReset').classList.toggle('hide',!i.custom);
+    $('#bkDirNote').innerHTML=!i.ok?`<span style="color:var(--danger)">⚠️ Hiện không ghi được vào thư mục này (USB / ổ đĩa chưa cắm?). File sao lưu đang được ghi tạm vào: ${esc(i.def)}</span>`
+      :`${i.custom?'Thư mục do anh/chị chọn':'Thư mục mặc định (trong Tài liệu)'} · đang có ${i.n} file sao lưu.`;
+  }catch(e){ box.classList.add('hide'); }
+}
+$('#bkDirPick').onclick=async()=>{
+  const r=await window.native.backupChoose().catch(e=>({err:e?.message||String(e)}));
+  if(!r||r.cancel) return; if(r.err){ say(r.err); return; }
+  bkFellWarned=false; bkSoon(300); bkDirShow();
+  say(`✅ Từ giờ file sao lưu được ghi vào:\n${r.dir}\n\n${r.copied?`Đã chép ${r.copied} file sao lưu cũ sang thư mục mới.`:'Không có file sao lưu cũ nào cần chép.'}${r.copied?`\nCác file cũ vẫn còn ở thư mục trước (${r.old}); kiểm tra xong có thể tự xóa bớt.`:''}`);
+};
+$('#bkDirReset').onclick=async()=>{
+  if(!await hoi('Quay lại ghi file sao lưu vào thư mục mặc định (Tài liệu\\Ghi toa Chi Thanh\\Sao luu)?\nCác file trong thư mục đang dùng vẫn giữ nguyên.','Về mặc định')) return;
+  await window.native.backupReset(); bkFellWarned=false; bkSoon(300); bkDirShow(); toast('Đã quay về thư mục sao lưu mặc định');
+};
 /* ===== Mã QR chuyển khoản ===== */
 let qrImgTmp;   // ảnh vừa chọn, chưa bấm Lưu (undefined = giữ ảnh cũ, '' = xóa)
 const qrCfg=()=>DB.shop.qr||{};

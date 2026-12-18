@@ -7,6 +7,9 @@ contextBridge.exposeInMainWorld('native', {
   askMic: () => ipcRenderer.invoke('mic:ask'),
   backup: (json, tag) => ipcRenderer.invoke('backup:write', json, tag),
   openBackupFolder: () => ipcRenderer.invoke('backup:open'),
+  backupInfo: () => ipcRenderer.invoke('backup:info'),
+  backupChoose: () => ipcRenderer.invoke('backup:choose'),
+  backupReset: () => ipcRenderer.invoke('backup:reset'),
   version: () => ipcRenderer.invoke('app:version'),
   refocus: () => ipcRenderer.send('win:refocus'),
   print: (opts) => ipcRenderer.invoke('win:print', opts),   // in đúng khổ giấy A4 / A5
