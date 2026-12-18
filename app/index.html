@@ -793,7 +793,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 2.1.9</p>
+        <p class="note" id="verInfo">Phiên bản 2.2.0</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -833,10 +833,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='2.1.9';
+const APP_VERSION='2.2.0';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"2.2.0","d":"2026-12-18","items":["Đăng nhập Google trên bản cài (máy tính, Android, iPhone) mở trang ở ghi-toa-chi-thanh.web.app, không vào được thì tự dùng trang dự phòng trên GitHub","Danh sách Có gì mới cũng lấy từ web.app, dự phòng GitHub"]},
   {"v":"2.1.9","d":"2026-12-18","items":["Bản web có thêm địa chỉ ghi-toa-chi-thanh.web.app (Firebase Hosting), tự cập nhật cùng lúc với địa chỉ GitHub cũ"]},
   {"v":"2.1.8","d":"2026-12-18","items":["Thư mục tự sao lưu: bỏ nút Về thư mục mặc định; không cho chọn thư mục cài app (mỗi lần cập nhật thư mục này có thể bị xóa sạch) — nếu đang để trong đó, app báo và tạm ghi vào thư mục Tài liệu cho tới khi chọn thư mục khác"]},
   {"v":"2.1.7","d":"2026-12-18","items":["Ghi toa: nút xóa dòng (×) nằm thẳng một cột, dù dòng có nút quy cách tôn hay không"]},
@@ -3850,7 +3851,13 @@ $('#syncChip').onclick=()=>{ showTab('cd'); setTimeout(()=>$('#acctCard').scroll
    Bản cài (Windows/Mac, Android/iPhone): cửa sổ Google không chạy bên trong app → mở trang google.html trên trình duyệt,
    chọn tài khoản xong trang gửi giấy xác nhận của Google về app (máy tính: qua 127.0.0.1; điện thoại: qua đường dẫn vn.chithanh.ghitoa://),
    app dùng giấy đó để đăng nhập / liên kết. */
-const G_PAGE='https://chvlxdchithanh.github.io/ghi-toa-chi-thanh/google.html';
+// trang đăng nhập Google cho bản cài: web.app (Firebase Hosting) trước, không vào được thì dùng GitHub Pages
+const G_PAGES=['https://ghi-toa-chi-thanh.web.app/google.html','https://chvlxdchithanh.github.io/ghi-toa-chi-thanh/google.html'];
+async function gPage(){
+  for(const u of G_PAGES){ try{ const c=new AbortController(), t=setTimeout(()=>c.abort(),4000);
+    await fetch(u,{method:'HEAD',mode:'no-cors',cache:'no-store',signal:c.signal}); clearTimeout(t); return u; }catch(e){} }
+  return G_PAGES[0];
+}
 const G_SVG='<svg class="gIco" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 const gMsg=t=>{ const m=$('#acMsg'); if(m) m.textContent=t; else if(t) toast(t,5000); };
 const gProv=()=>{ const p=new SYNC.fb.auth.GoogleAuthProvider(); p.setCustomParameters({prompt:'select_account'}); return p; };
@@ -3882,7 +3889,7 @@ async function gStart(link){
       const st=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
       localStorage.setItem('chithanh_gst',JSON.stringify({st,link,t:Date.now()}));
       gMsg('Đang mở trình duyệt — chọn tài khoản Google ở đó rồi bấm "Quay lại app Ghi Toa"…');
-      location.href=G_PAGE+'#for=app&st='+st+(link?'&link=1':''); return;
+      location.href=(await gPage())+'#for=app&st='+st+(link?'&link=1':''); return;
     }
     // bản web
     if(link){ await auth.linkWithPopup(au.currentUser,gProv()); await gAfterLink(); return; }
@@ -4041,7 +4048,9 @@ if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!window.nat
 /* ================= BÁO CÓ BẢN MỚI =================
    Bản web / điện thoại: đọc bản web mới nhất, có bản mới thì hiện thanh "Cập nhật ngay" (tải lại trang).
    Bản cài trên máy tính: hỏi GitHub Releases, có bản mới thì hiện nút tải đúng file cài cho Windows / macOS. */
-const REPO='chvlxdchithanh/ghi-toa-chi-thanh',WEB_URL='https://chvlxdchithanh.github.io/ghi-toa-chi-thanh/';
+const REPO='chvlxdchithanh/ghi-toa-chi-thanh',WEB_URLS=['https://ghi-toa-chi-thanh.web.app/','https://chvlxdchithanh.github.io/ghi-toa-chi-thanh/'];
+// đọc trang web mới nhất (để lấy danh sách "Có gì mới"): web.app trước, lỗi thì GitHub Pages
+async function webIndex(){ for(const u of WEB_URLS){ try{ const r=await fetch(u+'index.html?check='+Date.now(),{cache:'no-store'}); if(r.ok) return await r.text(); }catch(e){} } throw new Error('web'); }
 // bản web thật (trình duyệt). App Android / iPhone (Capacitor) cũng chạy ở https://localhost nhưng KHÔNG phải bản web: phải hỏi GitHub để biết bản mới
 const IS_WEB=/^https?:/.test(location.protocol)&&!window.native&&!IS_CAP;
 const verCmp=(a,b)=>{ const x=String(a).replace(/^v/,'').split('.').map(Number),y=String(b).replace(/^v/,'').split('.').map(Number); for(let i=0;i<3;i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
@@ -4057,7 +4066,7 @@ async function fetchLatest(){
   const j=await r.json(),v=String(j.tag_name||'').replace(/^v/,''),ua=navigator.userAgent;
   const want=IS_CAP?/Android\.apk$/:!window.native?/KhongCanCai\.zip$/:/Mac/.test(ua)?/macOS.*\.dmg$/:/Windows-Setup\.exe$/;
   const a=(j.assets||[]).find(x=>want.test(x.name));
-  let news=[]; try{ news=newsSince(changesFrom(await (await fetch(WEB_URL+'index.html?check='+Date.now(),{cache:'no-store'})).text()),APP_VERSION); }catch(e){}
+  let news=[]; try{ news=newsSince(changesFrom(await webIndex()),APP_VERSION); }catch(e){}
   return {v,news,url:a?a.browser_download_url:j.html_url,page:j.html_url,file:a?a.name:''};
 }
 let updLast=0,updManual=false;
@@ -4066,7 +4075,7 @@ const updSnoozed=v=>{ let l={}; try{ l=JSON.parse(localStorage.getItem('chithanh
 const NATIVE_UPD=!!window.native?.updCheck;
 let updNews={};
 async function newsFor(v){ if(updNews[v]) return updNews[v];
-  try{ updNews[v]=newsSince(changesFrom(await (await fetch(WEB_URL+'index.html?check='+Date.now(),{cache:'no-store'})).text()),APP_VERSION); }catch(e){ updNews[v]=[]; } return updNews[v]; }
+  try{ updNews[v]=newsSince(changesFrom(await webIndex()),APP_VERSION); }catch(e){ updNews[v]=[]; } return updNews[v]; }
 async function onNativeUpd(s){
   const msg=t=>{ if(updManual) $('#updMsg').textContent=t; };
   if(s.state==='none') msg(`✅ Bạn đang dùng bản mới nhất (${APP_VERSION}).`);

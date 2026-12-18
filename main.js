@@ -154,7 +154,14 @@ ipcMain.handle('app:version', () => app.getVersion());
 
 // Đăng nhập Google: cửa sổ Google không cho đăng nhập bên trong app → mở trang đăng nhập trên trình duyệt mặc định,
 // trang đó gửi giấy xác nhận của Google về đây qua 127.0.0.1 (chỉ trong máy này, kèm mã phiên ngẫu nhiên).
-const G_PAGE = 'https://chvlxdchithanh.github.io/ghi-toa-chi-thanh/google.html';
+// trang đăng nhập Google: web.app (Firebase Hosting) trước, không vào được thì dùng GitHub Pages
+const G_PAGES = ['https://ghi-toa-chi-thanh.web.app/google.html', 'https://chvlxdchithanh.github.io/ghi-toa-chi-thanh/google.html'];
+async function gPage() {
+  for (const u of G_PAGES) {
+    try { const r = await fetch(u, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(4000) }); if (r.ok) return u; } catch (e) {}
+  }
+  return G_PAGES[0];
+}
 const G_DONE = '<!DOCTYPE html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Xong</title>'
   + '<body style="font:18px system-ui,Segoe UI,Arial;display:flex;min-height:90vh;align-items:center;justify-content:center;background:#f3f5f8;color:#1d2430">'
   + '<div style="background:#fff;padding:28px 30px;border-radius:16px;box-shadow:0 6px 30px rgba(0,0,0,.08);text-align:center;max-width:420px">'
@@ -182,9 +189,9 @@ ipcMain.handle('google:login', (_e, opts) => new Promise((ok) => {
   function stop(err) { finish({ err }); }
   gWait = { stop };
   srv.on('error', () => stop('net'));
-  srv.listen(0, '127.0.0.1', () => {
-    const url = G_PAGE + '#for=pc&port=' + srv.address().port + '&st=' + st + (opts && opts.link ? '&link=1' : '');
-    shell.openExternal(url).catch(() => stop('net'));
+  srv.listen(0, '127.0.0.1', async () => {
+    const url = (await gPage()) + '#for=pc&port=' + srv.address().port + '&st=' + st + (opts && opts.link ? '&link=1' : '');
+    if (!done) shell.openExternal(url).catch(() => stop('net'));
   });
 }));
 ipcMain.handle('google:cancel', () => { if (gWait) gWait.stop('cancel'); });

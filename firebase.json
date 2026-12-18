@@ -9,6 +9,10 @@
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },
       {
+        "source": "**/*.html",
+        "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+      },
+      {
         "source": "**/*.@(png|jpg|webp|svg|woff2)",
         "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
       }
