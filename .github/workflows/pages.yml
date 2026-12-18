@@ -1,10 +1,14 @@
-# Đăng bản web (PWA cho iPhone, iPad, Android) lên GitHub Pages mỗi khi cập nhật app/
+# Đăng bản web (PWA cho iPhone, iPad, Android) mỗi khi cập nhật app/:
+#  - GitHub Pages:      https://chvlxdchithanh.github.io/ghi-toa-chi-thanh/
+#  - Firebase Hosting:  https://ghi-toa-chi-thanh.web.app/  (chỉ chạy khi đã có secret FIREBASE_SERVICE_ACCOUNT)
+# Secret FIREBASE_SERVICE_ACCOUNT: nội dung file .json chìa khóa của tài khoản dịch vụ có vai trò "Firebase Hosting Admin"
+# (Google Cloud → dự án ghi-toa-chi-thanh → IAM → Service Accounts → Keys → Add key → JSON).
 name: Bản web (điện thoại)
 
 on:
   push:
     branches: [main]
-    paths: ['app/**', '.github/workflows/pages.yml']
+    paths: ['app/**', 'firebase.json', '.firebaserc', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -30,3 +34,32 @@ jobs:
           path: app
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  firebase:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - name: Chưa có chìa khóa Firebase thì bỏ qua
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::Chưa có secret FIREBASE_SERVICE_ACCOUNT — bỏ qua bước đưa lên Firebase Hosting."
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
+      - uses: actions/setup-node@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          node-version: 20
+      - name: Đưa lên Firebase Hosting (ghi-toa-chi-thanh.web.app)
+        if: env.HAS_KEY == 'true'
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools@14 deploy --only hosting --project ghi-toa-chi-thanh --non-interactive --message "${GITHUB_SHA::7}"
+          rm -f "$RUNNER_TEMP/sa.json"
+      - name: Kiểm tra trang đã lên
+        if: env.HAS_KEY == 'true'
+        run: |
+          sleep 5
+          curl -fsS "https://ghi-toa-chi-thanh.web.app/?x=$RANDOM" | grep -o "APP_VERSION='[0-9.]*'"
