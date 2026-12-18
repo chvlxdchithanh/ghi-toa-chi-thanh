@@ -636,7 +636,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       <div class="quick">
         <div><label>Ngày</label><input type="date" id="lgNgay"></div>
         <div><label>Hàng hóa / Chi tiết</label><input id="lgTen" data-ac="lg" autocomplete="off" placeholder="Gõ vài chữ, VD: 40 ha tien"></div>
-        <div><label>Số lượng <button class="qcb" id="lgQC" type="button" title="Quy cách: dài × số tấm (tự tính tổng số mét)">📏</button></label><input id="lgSl" class="num" inputmode="decimal"></div>
+        <div><label>Số lượng <button class="qcb hide" id="lgQC" type="button" title="Quy cách: dài × số tấm (tự tính tổng số mét)">📏</button></label><input id="lgSl" class="num" inputmode="decimal"></div>
         <div><label>ĐVT</label><input id="lgDvt"></div>
         <div><label>Đơn giá</label><input id="lgGia" class="num"></div>
         <div class="btns" style="flex-wrap:nowrap"><button class="btn hide" id="lgCancel" title="Hủy sửa (Esc)">Hủy</button><button class="btn pri" id="lgAdd">+ Ghi hàng</button></div>
@@ -786,7 +786,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 2.1.4</p>
+        <p class="note" id="verInfo">Phiên bản 2.1.5</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -826,10 +826,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='2.1.4';
+const APP_VERSION='2.1.5';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"2.1.5","d":"2026-12-18","items":["Quy cách (dài × số tấm) chỉ hiện với mặt hàng tôn / tol; các mặt hàng khác không có nút quy cách"]},
   {"v":"2.1.4","d":"2026-12-18","items":["Quy cách cho tôn / xà gồ: bấm nút thước cạnh dòng hàng, nhập từng dòng dài × số tấm (VD 7.2m x7, 2m40 - 9T), app tự cộng ra tổng số mét; quy cách in ngay dưới tên hàng trên toa","Nhật ký sửa / xóa (Cài đặt): ghi lại mỗi lần thêm, sửa, xóa toa, phiếu thu, khách, giá hàng — máy nào, lúc nào, đổi gì; xóa hay sửa nhầm thì bấm Lấy lại. Đặt tên cho từng máy để biết máy nào sửa"]},
   {"v":"2.1.3","d":"2026-12-17","items":["In toa tổng hợp có ô tích In dòng Tiền giữ riêng: tích thì in thêm dòng tiền giữ riêng (không trừ nợ), không tích thì không in. App nhớ lựa chọn theo từng khách"]},
   {"v":"2.1.2","d":"2026-12-17","items":["Thu tiền có ô tích Trừ vào toa: bỏ tích thì số tiền chỉ ghi nhận / giữ riêng, không trừ vào công nợ và không in vào toa","Lưu đồ: phiếu thu có nút đổi qua lại Trừ vào toa / Không trừ; ô Tiền giữ riêng hiện tổng số tiền đang giữ"]},
@@ -1326,6 +1327,7 @@ $('#itemBody').addEventListener('change',e=>{
     if(p&&it.hoc){ learnAlias(p,it.hoc); delete it.hoc; }
     const q=el.dataset.qty?+el.dataset.qty:0;
     if(p){ it.ten=p.ten; it.dvt=p.dvt; it.gia=priceFor(p,cur.mode,custById(cur.khachId)); it.auto=true; if(q) it.sl=q; else if(it.sl==='') it.sl=1; }
+    if(it.qc&&!qcHint(it)) delete it.qc;   // đổi sang hàng không phải tôn → bỏ quy cách
     refreshRow(i); recalc();
     if(document.activeElement&&document.activeElement!==el&&document.activeElement!==document.body) return;   // người dùng đã bấm sang ô khác: để yên ở đó
     if(p&&q){ const n=$(`#itemBody tr[data-i="${i+1}"] .i-ten`); if(n) n.focus(); return; }   // đã gõ số lượng trước -> xuống dòng mới luôn
@@ -1433,8 +1435,9 @@ function qcParse(txt){
 }
 const qcSum=qc=>Math.round((qc&&qc.d||[]).reduce((a,[l,n])=>a+l*n,0)*1000)/1000;
 const qcTxt=qc=>(qc.k?qc.k+': ':'')+(qc.d||[]).map(([l,n])=>fmtQ(l)+'m x'+fmtQ(n)+'T').join(', ');
-const qcHint=it=>/\b(ton|tol|xa go)\b/.test(norm(it.ten||''));
-const xCell=it=>it.ten?`<button class="qcb${it.qc?' on':qcHint(it)?' hint':''}" title="Quy cách: dài × số tấm (tự tính tổng số mét)">📏</button><button class="del" title="Xóa dòng">×</button>`:'';
+// chỉ mặt hàng tôn (tên có chữ "tôn" / "tol" / "tole") mới có quy cách
+const qcHint=it=>/\b(ton|tol|tole)\b/.test(norm(it.ten||''));
+const xCell=it=>it.ten?`${it.qc||qcHint(it)?`<button class="qcb${it.qc?' on':' hint'}" title="Quy cách tôn: dài × số tấm (tự tính tổng số mét)">📏</button>`:''}<button class="del" title="Xóa dòng">×</button>`:'';
 function dlgQC(it,done){
   const q=it.qc||{k:'',d:[]};
   openDlg(`<h3>Quy cách — ${esc(it.ten||'hàng hóa')}</h3>
@@ -2196,14 +2199,14 @@ function renderKD(keep){
 }
 /* Lưu đồ: nhấp đúp dòng hàng → đưa lên ô nhập phía trên để sửa; "Lưu sửa" ghi đè đúng dòng đó */
 let LGEDIT=null, LGQC=null;   // LGQC: quy cách đang nhập cho dòng hàng ở ô ghi nhanh
-function lgQCUpd(){ const b=$('#lgQC'); b.classList.toggle('on',!!LGQC); b.classList.toggle('hint',!LGQC&&qcHint({ten:$('#lgTen').value})); b.title=LGQC?'Quy cách: '+qcTxt(LGQC)+' (bấm để sửa)':'Quy cách: dài × số tấm (tự tính tổng số mét)'; }
+function lgQCUpd(){ const b=$('#lgQC'), h=qcHint({ten:$('#lgTen').value}); b.classList.toggle('hide',!LGQC&&!h); b.classList.toggle('on',!!LGQC); b.classList.toggle('hint',!LGQC&&h); b.title=LGQC?'Quy cách: '+qcTxt(LGQC)+' (bấm để sửa)':'Quy cách: dài × số tấm (tự tính tổng số mét)'; }
 $('#lgQC').onclick=e=>{ e.preventDefault(); dlgQC({ten:$('#lgTen').value.trim(),qc:LGQC},(qc,sum)=>{ LGQC=qc; if(qc){ $('#lgSl').value=fmtQ(sum); if(!$('#lgDvt').value.trim()) $('#lgDvt').value='m'; } lgQCUpd(); $('#lgSl').focus(); }); };
 $('#lgSl').addEventListener('change',()=>{ if(LGQC&&Math.abs(parseNum($('#lgSl').value)-qcSum(LGQC))>1e-6){ LGQC=null; lgQCUpd(); toast('Đã bỏ quy cách vì sửa số lượng bằng tay'); } });
-$('#lgTen').addEventListener('input',()=>{ if(!LGQC) lgQCUpd(); });
+['input','change'].forEach(ev=>$('#lgTen').addEventListener(ev,()=>setTimeout(lgQCUpd,0)));
 function lgEdit(key){
   const [iid,k]=key.split('|'), inv=DB.invoices.find(i=>i.id===iid), it=inv&&inv.items[+k]; if(!it) return;
   LGEDIT={iid,k:+k};
-  LGQC=it.qc||null; lgQCUpd();
+  LGQC=it.qc||null; setTimeout(lgQCUpd,0);
   $('#lgNgay').value=inv.ngay; $('#lgTen').value=it.ten; $('#lgSl').value=fmtQ(it.sl); $('#lgDvt').value=it.dvt||''; $('#lgGia').value=fmt(it.gia);
   $('#lgAdd').textContent='💾 Lưu sửa'; $('#lgCancel').classList.remove('hide');
   $('#lgBody').querySelectorAll('tr.editing').forEach(r=>r.classList.remove('editing'));
@@ -2248,7 +2251,7 @@ $('#lgAdd').onclick=()=>{
   if(!ten){ toast('Chọn hàng hóa'); $('#lgTen').focus(); return; } if(!sl){ toast('Nhập số lượng'); $('#lgSl').focus(); return; }
   const p0=prodByName(ten),gia=parseNum($('#lgGia').value)||(p0?priceFor(p0,c.hinhThuc,c):0);
   const p=p0||ensureProd(ten,$('#lgDvt').value,gia),moi=p&&p.moi; if(p) delete p.moi;
-  const nit={ten:p?p.ten:ten,sl,dvt:$('#lgDvt').value.trim()||(p?p.dvt:''),gia,auto:!!p&&gia===priceFor(p,c.hinhThuc,c),...(LGQC&&Math.abs(qcSum(LGQC)-sl)<1e-6?{qc:LGQC}:{})};
+  const nit={ten:p?p.ten:ten,sl,dvt:$('#lgDvt').value.trim()||(p?p.dvt:''),gia,auto:!!p&&gia===priceFor(p,c.hinhThuc,c),...(LGQC&&qcHint({ten})&&Math.abs(qcSum(LGQC)-sl)<1e-6?{qc:LGQC}:{})};
   LGQC=null; lgQCUpd();
   const moiTxt=moi?` — đã thêm vào bảng giá (nhóm ${p.nhom})`:'';
   if(LGEDIT){   // lưu dòng đang sửa
