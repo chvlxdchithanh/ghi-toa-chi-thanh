@@ -152,7 +152,7 @@ td.num,th.num{text-align:right}
 .items input{padding:6px 8px}
 .items .stt{width:36px;text-align:center;color:var(--muted)}
 .items .sl{width:90px}.items .dvt{width:70px}.items .gia{width:120px}.items .tt{width:130px;font-weight:600}
-.items .x{width:66px;white-space:nowrap}
+.items .x{width:66px;white-space:nowrap;text-align:right}   /* nút × luôn nằm cùng 1 cột, dù dòng có nút quy cách hay không */
 .qcb{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:1px 4px;cursor:pointer;font-size:13px;margin-right:2px;color:var(--muted)}
 .qcb.hint{border-color:var(--pri,#2563eb);color:var(--pri,#2563eb)}
 .qcb.on{background:var(--pri,#2563eb);color:#fff;border-color:var(--pri,#2563eb)}
@@ -792,7 +792,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 2.1.6</p>
+        <p class="note" id="verInfo">Phiên bản 2.1.7</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -832,10 +832,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='2.1.6';
+const APP_VERSION='2.1.7';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"2.1.7","d":"2026-12-18","items":["Ghi toa: nút xóa dòng (×) nằm thẳng một cột, dù dòng có nút quy cách tôn hay không"]},
   {"v":"2.1.6","d":"2026-12-18","items":["Bản cài máy tính: đổi được thư mục tự sao lưu (Cài đặt → Sao lưu dữ liệu → Đổi thư mục…), các file sao lưu cũ tự chép sang thư mục mới; thư mục chọn bị rút ra (USB) thì tạm ghi vào thư mục mặc định và báo"]},
   {"v":"2.1.5","d":"2026-12-18","items":["Quy cách (dài × số tấm) chỉ hiện với mặt hàng tôn / tol; các mặt hàng khác không có nút quy cách"]},
   {"v":"2.1.4","d":"2026-12-18","items":["Quy cách cho tôn / xà gồ: bấm nút thước cạnh dòng hàng, nhập từng dòng dài × số tấm (VD 7.2m x7, 2m40 - 9T), app tự cộng ra tổng số mét; quy cách in ngay dưới tên hàng trên toa","Nhật ký sửa / xóa (Cài đặt): ghi lại mỗi lần thêm, sửa, xóa toa, phiếu thu, khách, giá hàng — máy nào, lúc nào, đổi gì; xóa hay sửa nhầm thì bấm Lấy lại. Đặt tên cho từng máy để biết máy nào sửa"]},
