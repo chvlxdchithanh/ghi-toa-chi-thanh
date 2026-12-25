@@ -322,7 +322,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 /* Khổ giấy chọn trong phần mềm (A4 / A5) được ép cho hộp thoại in:
    A4 chữ to, kẻ kín trang; A5 chữ gọn, ít dòng trống hơn */
 /* .pdoc = trang in, dùng chung cho bản in thật (#printArea) và khung xem trước */
-.pdoc{--fs:13pt;--fs-shop:19pt;--fs-line:11.5pt;--fs-title:22pt;--fs-tbl:12.5pt;--pad:6px 8px;--gap:10px;color:#000;background:#fff;font-size:var(--fs)}
+.pdoc{--fs:13pt;--fs-shop:19pt;--fs-line:11.5pt;--fs-title:22pt;--fs-tbl:12.5pt;--pad:6px 8px;--gap:10px;color:#000;background:#fff;font-size:var(--fs);line-height:1.34}   /* giãn dòng cố định: không theo cỡ màn hình (điện thoại / máy tính bảng khác nhau) */
 .pdoc.a5{--fs:10pt;--fs-shop:12pt;--fs-line:8.5pt;--fs-title:13.5pt;--fs-tbl:9.5pt;--pad:3px 5px;--gap:6px}
 .pdoc.a5 .fillA4{display:none}
 .pdoc.khung{font-family:"Times New Roman",Times,serif}
@@ -793,7 +793,7 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
       </div>
       <div class="card">
         <h2>Phiên bản</h2>
-        <p class="note" id="verInfo">Phiên bản 2.2.0</p>
+        <p class="note" id="verInfo">Phiên bản 2.2.1</p>
         <div class="btns" style="margin-bottom:8px"><button class="btn" id="updCheck">🔄 Kiểm tra bản mới</button><span class="note" id="updMsg"></span></div>
         <p class="note">Tải bản mới nhất cho Windows / macOS / Android (file .apk) tại: <a href="https://github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases/latest" target="_blank">github.com/chvlxdchithanh/ghi-toa-chi-thanh/releases</a></p>
       </div>
@@ -833,10 +833,11 @@ dialog::backdrop{background:rgba(10,15,25,.5)}
 
 <script>
 /* ================= DỮ LIỆU ================= */
-const APP_VERSION='2.2.0';
+const APP_VERSION='2.2.1';
 // Nhật ký thay đổi — mỗi lần phát hành thêm 1 dòng ở đầu. Giữ đúng dạng JSON (ngoặc kép):
 // app đọc danh sách này từ bản web mới nhất để báo "có gì mới".
 const CHANGES=[
+  {"v":"2.2.1","d":"2026-12-25","items":["Sửa lỗi in / lưu PDF khổ A5 trên máy tính bảng bị mất phần cuối toa (dòng Bằng chữ, ghi chú, chỗ ký tên)"]},
   {"v":"2.2.0","d":"2026-12-18","items":["Đăng nhập Google trên bản cài (máy tính, Android, iPhone) mở trang ở ghi-toa-chi-thanh.web.app, không vào được thì tự dùng trang dự phòng trên GitHub","Danh sách Có gì mới cũng lấy từ web.app, dự phòng GitHub"]},
   {"v":"2.1.9","d":"2026-12-18","items":["Bản web có thêm địa chỉ ghi-toa-chi-thanh.web.app (Firebase Hosting), tự cập nhật cùng lúc với địa chỉ GitHub cũ"]},
   {"v":"2.1.8","d":"2026-12-18","items":["Thư mục tự sao lưu: bỏ nút Về thư mục mặc định; không cho chọn thư mục cài app (mỗi lần cập nhật thư mục này có thể bị xóa sạch) — nếu đang để trong đó, app báo và tạm ghi vào thư mục Tài liệu cho tới khi chọn thư mục khác"]},
@@ -1695,13 +1696,15 @@ async function makeToaPDF(){
   host.innerHTML=`<div class="${pdocClass()}" style="width:${wpx}px;margin:0;padding:0">${part}</div>`;
   document.body.appendChild(host);
   try{
-    const el=host.firstChild,top0=el.getBoundingClientRect().top,total=Math.ceil(el.scrollHeight);
-    // chỗ được phép ngắt trang: cuối mỗi dòng bảng / mỗi khối, để không cắt ngang chữ
-    const brk=[...el.querySelectorAll('tr'),...el.children].map(x=>x.getBoundingClientRect().bottom-top0);
+    const el=host.firstChild; let total=0,brk=[];
+    // đo chiều cao + chỗ được phép ngắt trang (cuối mỗi dòng bảng / mỗi khối, để không cắt ngang chữ).
+    // Phải đo trên chính bản sao mà html2canvas chụp: khung chụp hẹp hơn màn hình nên chữ có thể xuống dòng / giãn dòng khác → đo trên màn hình thì mất phần cuối toa
+    const measure=e=>{ const t0=e.getBoundingClientRect().top; total=Math.ceil(Math.max(e.scrollHeight,e.getBoundingClientRect().height)); brk=[...e.querySelectorAll('tr'),...e.children].map(x=>x.getBoundingClientRect().bottom-t0); };
+    measure(el);
     // ảnh càng nét chữ in càng rõ (A5 hay bị máy in phóng lên A4 nên cần nét hơn); iPhone giới hạn kích thước ảnh
     const scale=Math.min(A5?5:4,Math.sqrt(14e6/(wpx*total)));
-    const cv=await html2canvas(el,{scale,backgroundColor:'#fff',logging:false,windowWidth:wpx+40});
-    const k=cv.width/wpx; let y=0;
+    const cv=await html2canvas(el,{scale,backgroundColor:'#fff',logging:false,windowWidth:wpx+40,onclone:(_d,e)=>{ if(e) measure(e); }});
+    const k=cv.width/wpx; let y=0; total=Math.max(total,Math.floor(cv.height/k));
     while(y<total-2){
       let end=y+pagePx;
       if(end<total){ const ok=brk.filter(b=>b>y+pagePx*.4&&b<=end+.5); if(ok.length) end=Math.max(...ok); } else end=total;
